@@ -48,7 +48,7 @@
           <div>
             <p class="dashboard-panel-kicker">Feature</p>
             <h1>Wiki Editor</h1>
-            <p class="dashboard-panel-copy">BookStack provides the editor itself. Use this launcher to jump into the SurvivalFun wiki login and then edit pages directly inside the wiki UI.</p>
+            <p class="dashboard-panel-copy">BookStack provides the live editor, while the repo now also has a synced file-backed wiki content source. Use this launcher to jump into the live SurvivalFun wiki or its login page.</p>
           </div>
           <div class="dashboard-panel-actions">
             <a class="dashboard-panel-link" href="https://survivalfun.net/wiki/login" target="_blank" rel="noopener">Open wiki editor</a>
@@ -63,7 +63,8 @@
             <li>`survivalfun.net/wiki` is the public wiki surface.</li>
             <li>`survivalfun.net/wiki/login` is the fastest entry point for editing.</li>
             <li>Once signed in, BookStack’s built-in editor handles page creation, edits, shelves, books, and chapter organization.</li>
-            <li>The repo workflow added for `survivalfun/site/wiki/**` is meant for future wiki-side files you decide to track, but the first BookStack install on Ubuntu should still be done directly on the server.</li>
+            <li>`survivalfun/site/bookstack` now holds the BookStack app source in the repo.</li>
+            <li>`survivalfun/site/wiki` now holds repo-backed wiki content files that sync into the BookStack database on deploy.</li>
           </ul>
         </div>
 

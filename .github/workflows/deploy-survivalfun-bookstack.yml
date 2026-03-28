@@ -1,0 +1,51 @@
+name: Deploy SurvivalFun BookStack App
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'survivalfun/site/bookstack/**'
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare BookStack target
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          passphrase: ${{ secrets.SSH_PASSPHRASE }}
+          script: |
+            mkdir -p /var/www/bookstack
+
+      - name: Deploy BookStack app
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          passphrase: ${{ secrets.SSH_PASSPHRASE }}
+          source: "survivalfun/site/bookstack/*,survivalfun/site/bookstack/.env.example,survivalfun/site/bookstack/.env.example.complete,survivalfun/site/bookstack/.gitattributes,survivalfun/site/bookstack/.gitignore"
+          target: "/var/www/bookstack"
+          strip_components: 3
+
+      - name: Refresh BookStack app
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          passphrase: ${{ secrets.SSH_PASSPHRASE }}
+          script: |
+            cd /var/www/bookstack
+            composer install --no-dev --no-interaction
+            chown -R www-data:www-data /var/www/bookstack
+            sudo -u www-data php artisan migrate --force
+            sudo -u www-data php artisan cache:clear
+            sudo -u www-data php artisan config:clear
+            sudo -u www-data php artisan view:clear
+            sudo -u www-data php artisan survivalfun:sync-wiki --source=/var/www/survivalfun/site/wiki

@@ -1,4 +1,7 @@
 <!DOCTYPE html>
+@php
+    $wikiFaviconSvgData = base64_encode(file_get_contents(resource_path('Chunk.svg')));
+@endphp
 <html lang="{{ isset($locale) ? $locale->htmlLang() : config('app.default_locale') }}"
       dir="{{ isset($locale) ? $locale->htmlDirection() : 'auto' }}"
       class="{{ setting()->getForCurrentUser('dark-mode-enabled') ? 'dark-mode ' : '' }}">
@@ -21,12 +24,8 @@
     <link rel="stylesheet" href="{{ versioned_asset('dist/styles.css') }}">
 
     <!-- Icons -->
-    <link rel="icon" type="image/png" sizes="256x256" href="{{ setting('app-icon') ?: url('/icon.png') }}">
-    <link rel="icon" type="image/png" sizes="180x180" href="{{ setting('app-icon-180') ?: url('/icon-180.png') }}">
-    <link rel="apple-touch-icon" sizes="180x180" href="{{ setting('app-icon-180') ?: url('/icon-180.png') }}">
-    <link rel="icon" type="image/png" sizes="128x128" href="{{ setting('app-icon-128') ?: url('/icon-128.png') }}">
-    <link rel="icon" type="image/png" sizes="64x64" href="{{ setting('app-icon-64') ?: url('/icon-64.png') }}">
-    <link rel="icon" type="image/png" sizes="32x32" href="{{ setting('app-icon-32') ?: url('/icon-32.png') }}">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,{{ $wikiFaviconSvgData }}">
+    <link rel="shortcut icon" href="data:image/svg+xml;base64,{{ $wikiFaviconSvgData }}">
 
     <!-- PWA -->
     <link rel="manifest" href="{{ url('/manifest.json') }}" crossorigin="use-credentials">
