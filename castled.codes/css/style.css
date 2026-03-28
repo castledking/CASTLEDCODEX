@@ -2133,9 +2133,10 @@ body.auth-open {
 }
 .dashboard-home-group-add {
   opacity: 1;
-  transform: none;
-  font-size: 1.4rem;
-  line-height: 1;
+  transform: translateY(-1px);
+  font-size: 1.5rem;
+  line-height: 0;
+  padding-left: 1px;
 }
 .dashboard-home-group-drag {
   display: inline-grid;

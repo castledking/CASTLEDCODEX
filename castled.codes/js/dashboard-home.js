@@ -365,14 +365,6 @@
 
     controls.appendChild(dragBtn);
 
-    var addLinkBtn = document.createElement("button");
-    addLinkBtn.type = "button";
-    addLinkBtn.className = "dashboard-home-group-add";
-    addLinkBtn.dataset.addLink = group.id;
-    addLinkBtn.setAttribute("aria-label", "Add link to " + group.name);
-    addLinkBtn.textContent = "+";
-    controls.appendChild(addLinkBtn);
-
     var manageBtn = document.createElement("button");
     manageBtn.type = "button";
     manageBtn.className = "dashboard-home-group-manage";
@@ -380,6 +372,14 @@
     manageBtn.setAttribute("aria-label", "Manage " + group.name);
     manageBtn.textContent = "✎";
     controls.appendChild(manageBtn);
+
+    var addLinkBtn = document.createElement("button");
+    addLinkBtn.type = "button";
+    addLinkBtn.className = "dashboard-home-group-add";
+    addLinkBtn.dataset.addLink = group.id;
+    addLinkBtn.setAttribute("aria-label", "Add link to " + group.name);
+    addLinkBtn.textContent = "+";
+    controls.appendChild(addLinkBtn);
     head.appendChild(controls);
 
     card.appendChild(head);
