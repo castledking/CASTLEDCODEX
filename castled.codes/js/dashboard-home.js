@@ -60,10 +60,16 @@
   var groupImageInput = document.getElementById("dashboard-home-group-image");
   var linkNameInput = document.getElementById("dashboard-home-link-name");
   var linkUrlInput = document.getElementById("dashboard-home-link-url");
+  var linkIconFileInput = document.getElementById("dashboard-home-link-icon-file");
+  var linkIconRemoveBtn = document.getElementById("dashboard-home-link-icon-remove-btn");
+  var linkIconFallback = document.getElementById("dashboard-home-link-icon-fallback");
+  var linkIconImage = document.getElementById("dashboard-home-link-icon-image");
 
   var state = loadState();
   var activeLinkMenu = null;
   var activeGroupMenu = null;
+  var draggedGroupId = null;
+  var pendingLinkIcon = "";
 
   function showAlert(message, tone) {
     if (!alertEl) return;
@@ -113,6 +119,7 @@
             id: sanitizeText(link.id, uid("link")),
             name: sanitizeText(link.name, "Untitled"),
             url: normalizeUrl(link.url),
+            icon: String(link.icon || "").trim(),
           };
         }).filter(function (link) {
           return link.url;
@@ -204,6 +211,30 @@
     return text.replace(/[^a-z0-9]/gi, "").slice(0, 2).toUpperCase() || "GO";
   }
 
+  function faviconUrlFor(linkUrl) {
+    try {
+      var url = new URL(normalizeUrl(linkUrl));
+      return "https://www.google.com/s2/favicons?domain=" + encodeURIComponent(url.hostname) + "&sz=64";
+    } catch (_error) {
+      return "";
+    }
+  }
+
+  function renderLinkIconPreview(name) {
+    if (!linkIconFallback || !linkIconImage) return;
+
+    linkIconFallback.textContent = iconLabelFor({ name: name || "GO", url: "" });
+    if (pendingLinkIcon) {
+      linkIconImage.src = pendingLinkIcon;
+      linkIconImage.hidden = false;
+      linkIconFallback.hidden = true;
+    } else {
+      linkIconImage.src = "";
+      linkIconImage.hidden = true;
+      linkIconFallback.hidden = false;
+    }
+  }
+
   function renderClock() {
     if (!clockToggleBtn || !clockCard) return;
     clockCard.hidden = !state.showClock;
@@ -262,7 +293,20 @@
 
     var icon = document.createElement("span");
     icon.className = "dashboard-home-link-icon";
-    icon.textContent = iconLabelFor(link);
+    var iconSource = link.icon || faviconUrlFor(link.url);
+    if (iconSource) {
+      var image = document.createElement("img");
+      image.className = "dashboard-home-link-icon-image";
+      image.src = iconSource;
+      image.alt = "";
+      image.addEventListener("error", function () {
+        image.remove();
+        icon.textContent = iconLabelFor(link);
+      }, { once: true });
+      icon.appendChild(image);
+    } else {
+      icon.textContent = iconLabelFor(link);
+    }
     anchor.appendChild(icon);
 
     var label = document.createElement("span");
@@ -273,29 +317,13 @@
     return anchor;
   }
 
-  function buildAddLinkButton(group) {
-    var button = document.createElement("button");
-    button.type = "button";
-    button.className = "dashboard-home-link dashboard-home-link-add";
-    button.dataset.addLink = group.id;
-
-    var icon = document.createElement("span");
-    icon.className = "dashboard-home-link-icon";
-    icon.textContent = "+";
-    button.appendChild(icon);
-
-    var label = document.createElement("span");
-    label.className = "dashboard-home-link-label";
-    label.textContent = "Add link";
-    button.appendChild(label);
-
-    return button;
-  }
-
   function buildGroupCard(group) {
+    var itemCount = Math.max(group.links.length, 1);
+    var columns = Math.max(1, Math.min(itemCount, 6));
     var card = document.createElement("section");
     card.className = "dashboard-home-group";
     card.dataset.groupId = group.id;
+    card.style.setProperty("--group-columns", String(columns));
     card.style.setProperty("--group-tint", hexToRgba(group.color, group.opacity));
     card.style.setProperty("--group-accent", group.color);
     if (group.image) {
@@ -319,13 +347,40 @@
     titleWrap.appendChild(meta);
     head.appendChild(titleWrap);
 
+    var controls = document.createElement("div");
+    controls.className = "dashboard-home-group-controls";
+
+    var dragBtn = document.createElement("button");
+    dragBtn.type = "button";
+    dragBtn.className = "dashboard-home-group-drag";
+    dragBtn.dataset.groupDrag = group.id;
+    dragBtn.draggable = true;
+    dragBtn.setAttribute("aria-label", "Drag to rearrange " + group.name);
+
+    for (var dotIndex = 0; dotIndex < 6; dotIndex += 1) {
+      var dot = document.createElement("span");
+      dot.className = "dashboard-home-group-drag-dot";
+      dragBtn.appendChild(dot);
+    }
+
+    controls.appendChild(dragBtn);
+
+    var addLinkBtn = document.createElement("button");
+    addLinkBtn.type = "button";
+    addLinkBtn.className = "dashboard-home-group-add";
+    addLinkBtn.dataset.addLink = group.id;
+    addLinkBtn.setAttribute("aria-label", "Add link to " + group.name);
+    addLinkBtn.textContent = "+";
+    controls.appendChild(addLinkBtn);
+
     var manageBtn = document.createElement("button");
     manageBtn.type = "button";
     manageBtn.className = "dashboard-home-group-manage";
     manageBtn.dataset.groupMenuTrigger = group.id;
     manageBtn.setAttribute("aria-label", "Manage " + group.name);
     manageBtn.textContent = "✎";
-    head.appendChild(manageBtn);
+    controls.appendChild(manageBtn);
+    head.appendChild(controls);
 
     card.appendChild(head);
 
@@ -334,7 +389,6 @@
     group.links.forEach(function (link) {
       dock.appendChild(buildLinkButton(group, link));
     });
-    dock.appendChild(buildAddLinkButton(group));
     card.appendChild(dock);
 
     return card;
@@ -358,6 +412,33 @@
   function render() {
     renderClock();
     renderGroups();
+  }
+
+  function clearDropTargets() {
+    if (!groupsEl) return;
+    Array.prototype.forEach.call(groupsEl.querySelectorAll(".dashboard-home-group.is-drop-target"), function (card) {
+      card.classList.remove("is-drop-target");
+    });
+  }
+
+  function moveGroup(sourceId, targetId) {
+    if (!sourceId || !targetId || sourceId === targetId) return false;
+
+    var sourceIndex = state.groups.findIndex(function (group) {
+      return group.id === sourceId;
+    });
+    var targetIndex = state.groups.findIndex(function (group) {
+      return group.id === targetId;
+    });
+
+    if (sourceIndex < 0 || targetIndex < 0) return false;
+
+    var moved = state.groups.splice(sourceIndex, 1)[0];
+    if (sourceIndex < targetIndex) {
+      targetIndex -= 1;
+    }
+    state.groups.splice(targetIndex, 0, moved);
+    return true;
   }
 
   function openGroupMenu(groupId, trigger) {
@@ -432,6 +513,9 @@
 
     linkNameInput.value = link ? link.name : "";
     linkUrlInput.value = link ? link.url : "";
+    pendingLinkIcon = link && link.icon ? link.icon : "";
+    if (linkIconFileInput) linkIconFileInput.value = "";
+    renderLinkIconPreview(linkNameInput.value);
     openModal();
     linkNameInput.focus();
   }
@@ -483,9 +567,6 @@
     var link = getLink(group, activeLinkMenu.linkId);
     if (!group || !link) return;
 
-    if (action === "open") {
-      window.open(normalizeUrl(link.url), "_blank", "noopener");
-    }
     if (action === "edit") {
       openLinkModal(group.id, link);
     }
@@ -556,6 +637,7 @@
           id: uid("link"),
           name: linkName,
           url: linkUrl,
+          icon: pendingLinkIcon,
         });
         persist("Link added.");
       } else {
@@ -563,6 +645,7 @@
         if (!existingLink) return;
         existingLink.name = linkName;
         existingLink.url = linkUrl;
+        existingLink.icon = pendingLinkIcon;
         persist("Link updated.");
       }
 
@@ -590,6 +673,34 @@
     syncOpacityText();
   }
 
+  if (linkNameInput) {
+    linkNameInput.addEventListener("input", function () {
+      renderLinkIconPreview(linkNameInput.value);
+    });
+  }
+
+  if (linkIconFileInput) {
+    linkIconFileInput.addEventListener("change", function () {
+      var file = linkIconFileInput.files && linkIconFileInput.files[0];
+      if (!file) return;
+
+      var reader = new FileReader();
+      reader.onload = function () {
+        pendingLinkIcon = typeof reader.result === "string" ? reader.result : "";
+        renderLinkIconPreview(linkNameInput ? linkNameInput.value : "");
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  if (linkIconRemoveBtn) {
+    linkIconRemoveBtn.addEventListener("click", function () {
+      pendingLinkIcon = "";
+      if (linkIconFileInput) linkIconFileInput.value = "";
+      renderLinkIconPreview(linkNameInput ? linkNameInput.value : "");
+    });
+  }
+
   if (groupsEl) {
     groupsEl.addEventListener("click", function (event) {
       var addLinkTrigger = event.target.closest("[data-add-link]");
@@ -615,6 +726,53 @@
         event.pageX,
         event.pageY
       );
+    });
+
+    groupsEl.addEventListener("dragstart", function (event) {
+      var dragHandle = event.target.closest("[data-group-drag]");
+      if (!dragHandle) return;
+
+      draggedGroupId = dragHandle.getAttribute("data-group-drag");
+      var card = dragHandle.closest(".dashboard-home-group");
+      if (card) card.classList.add("is-dragging");
+
+      if (event.dataTransfer) {
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", draggedGroupId);
+      }
+    });
+
+    groupsEl.addEventListener("dragend", function () {
+      clearDropTargets();
+      Array.prototype.forEach.call(groupsEl.querySelectorAll(".dashboard-home-group.is-dragging"), function (card) {
+        card.classList.remove("is-dragging");
+      });
+      draggedGroupId = null;
+    });
+
+    groupsEl.addEventListener("dragover", function (event) {
+      if (!draggedGroupId) return;
+
+      var targetCard = event.target.closest(".dashboard-home-group");
+      if (!targetCard || targetCard.getAttribute("data-group-id") === draggedGroupId) return;
+
+      event.preventDefault();
+      clearDropTargets();
+      targetCard.classList.add("is-drop-target");
+    });
+
+    groupsEl.addEventListener("drop", function (event) {
+      if (!draggedGroupId) return;
+
+      var targetCard = event.target.closest(".dashboard-home-group");
+      clearDropTargets();
+      if (!targetCard) return;
+
+      var targetGroupId = targetCard.getAttribute("data-group-id");
+      if (!moveGroup(draggedGroupId, targetGroupId)) return;
+
+      draggedGroupId = null;
+      persist("Group order updated.");
     });
   }
 

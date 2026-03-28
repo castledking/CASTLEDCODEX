@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>castled.codes Dashboard - Home</title>
   <link rel="icon" type="image/svg+xml" href="/assets/logo.svg" />
-  <link rel="stylesheet" href="/css/style.css?v=13" />
+  <link rel="stylesheet" href="/css/style.css?v=15" />
 </head>
 <body class="dashboard-page" data-dashboard-route="home">
   <div class="dashboard-shell">
@@ -64,13 +64,12 @@
 
         <div class="dashboard-home-groups" id="dashboard-home-groups"></div>
 
-        <p class="dashboard-panel-note">Right-click any saved link for quick actions. Use the pen icon on a group to rename it, adjust transparency, set a tint, or add a background image.</p>
+        <p class="dashboard-panel-note">Right-click any saved link to edit its icon, name, or URL. Use the six-dot handle to rearrange groups, and the header `+` control to add new links.</p>
       </section>
     </main>
   </div>
 
   <div class="dashboard-context-menu" id="dashboard-link-menu" hidden>
-    <button type="button" class="dashboard-context-menu-item" data-link-action="open">Open link</button>
     <button type="button" class="dashboard-context-menu-item" data-link-action="edit">Edit link</button>
     <button type="button" class="dashboard-context-menu-item is-danger" data-link-action="delete">Delete link</button>
   </div>
@@ -128,6 +127,19 @@
             <span>Link URL</span>
             <input type="url" id="dashboard-home-link-url" placeholder="https://example.com" required />
           </label>
+
+          <div class="dashboard-home-link-icon-editor">
+            <div class="dashboard-home-link-icon-preview" id="dashboard-home-link-icon-preview">
+              <span class="dashboard-home-link-icon-preview-fallback" id="dashboard-home-link-icon-fallback">GO</span>
+              <img src="" alt="" id="dashboard-home-link-icon-image" hidden />
+            </div>
+
+            <div class="dashboard-home-link-icon-actions">
+              <label class="dashboard-panel-link dashboard-panel-link--button dashboard-home-file-label" for="dashboard-home-link-icon-file">Choose local icon</label>
+              <input type="file" id="dashboard-home-link-icon-file" accept="image/*" hidden />
+              <button type="button" class="dashboard-panel-link dashboard-panel-link--button" id="dashboard-home-link-icon-remove-btn">Remove icon</button>
+            </div>
+          </div>
         </div>
 
         <div class="dashboard-home-form-actions">
@@ -140,6 +152,6 @@
 
   <script src="/js/main.js?v=1"></script>
   <script src="/js/dashboard.js?v=4"></script>
-  <script src="/js/dashboard-home.js?v=1"></script>
+  <script src="/js/dashboard-home.js?v=4"></script>
 </body>
 </html>
