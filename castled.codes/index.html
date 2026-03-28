@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>castled.codes – Plugins &amp; Open Source</title>
   <link rel="icon" type="image/svg+xml" href="/assets/logo.svg" />
-  <link rel="stylesheet" href="/css/style.css?v=20" />
+  <link rel="stylesheet" href="/css/style.css?v=21" />
 </head>
 <body class="profile-page">
   <header class="site-header">
@@ -77,7 +77,13 @@
     </section>
 
     <div class="profile-avatar">
-      <img src="/assets/logo.svg" alt="" class="profile-logo" width="160" height="160" />
+      <a href="https://discord.com/invite/pCKdCX6nYr" class="profile-logo-link" aria-label="Join the castled.codes Discord" target="_blank" rel="noopener">
+        <img src="/assets/logo.svg" alt="" class="profile-logo" width="160" height="160" />
+        <span class="profile-discord-presence" id="profile-discord-presence" aria-live="polite">
+          <span class="profile-discord-dot" aria-hidden="true"></span>
+          <span class="profile-discord-count" id="profile-discord-count">...</span>
+        </span>
+      </a>
       <button
         type="button"
         class="profile-pic-wrap profile-pic-trigger"
@@ -151,6 +157,6 @@
   </footer>
 
   <script src="/js/main.js?v=1"></script>
-  <script src="/js/profile.js?v=9"></script>
+  <script src="/js/profile.js?v=10"></script>
 </body>
 </html>

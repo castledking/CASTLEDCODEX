@@ -15,6 +15,8 @@
   ];
 
   var DASHBOARD_PATH = "/dashboard/home/";
+  var DISCORD_INVITE_URL = "https://discord.com/invite/pCKdCX6nYr";
+  var DISCORD_GUILD_ID = "1399829626431340718";
 
   var quoteEl = document.getElementById("profile-quote");
   var pluginSelect = document.getElementById("plugin-select");
@@ -22,6 +24,8 @@
   var downloadLogo = document.getElementById("plugin-download-logo");
   var profileVideo = document.querySelector(".profile-pic-wrap video.profile-pic");
   var profileImg = document.querySelector(".profile-pic-wrap .profile-pic-img");
+  var discordPresence = document.getElementById("profile-discord-presence");
+  var discordCount = document.getElementById("profile-discord-count");
 
   var authTrigger = document.getElementById("admin-auth-trigger");
   var authShell = document.getElementById("admin-auth-shell");
@@ -53,6 +57,27 @@
     downloadBtn.href = url;
     downloadLogo.src = logo;
     downloadLogo.alt = opt.textContent.trim();
+  }
+
+  async function loadDiscordPresence() {
+    if (!discordPresence || !discordCount) return;
+
+    try {
+      var response = await fetch("https://discord.com/api/guilds/" + DISCORD_GUILD_ID + "/widget.json", {
+        headers: { Accept: "application/json" },
+      });
+
+      if (!response.ok) throw new Error("Discord widget unavailable");
+
+      var data = await response.json();
+      if (!data || typeof data.presence_count !== "number") throw new Error("Invalid Discord widget payload");
+
+      discordCount.textContent = String(data.presence_count);
+      discordPresence.title = data.presence_count + " members online on Discord";
+    } catch (_error) {
+      discordCount.textContent = "Join";
+      discordPresence.title = "Open the Discord invite";
+    }
   }
 
   function showAlert(message, tone) {
@@ -276,6 +301,10 @@
   if (pluginSelect) {
     pluginSelect.addEventListener("change", updateDownloadFromSelect);
     updateDownloadFromSelect();
+  }
+
+  if (discordPresence) {
+    loadDiscordPresence();
   }
 
   if (profileVideo && profileImg) {

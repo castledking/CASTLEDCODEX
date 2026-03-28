@@ -1389,6 +1389,14 @@ img.logo-icon {
   position: relative;
   z-index: 5;
 }
+.profile-logo-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  border-radius: 999px;
+}
 .profile-logo {
   width: 80px;
   height: 80px;
@@ -1396,6 +1404,45 @@ img.logo-icon {
   border-radius: 50%;
   background: var(--bg-card);
   border: 2px solid var(--border);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+.profile-logo-link:hover .profile-logo,
+.profile-logo-link:focus-visible .profile-logo {
+  transform: translateY(-1px);
+  border-color: rgba(97, 241, 255, 0.72);
+  box-shadow: 0 0 0 5px rgba(97, 241, 255, 0.12), 0 16px 34px rgba(0, 0, 0, 0.3);
+}
+.profile-logo-link:focus-visible {
+  outline: none;
+}
+.profile-discord-presence {
+  position: absolute;
+  left: -0.6rem;
+  bottom: -0.4rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 1.85rem;
+  padding: 0.35rem 0.6rem 0.35rem 0.48rem;
+  border-radius: 999px;
+  border: 1px solid rgba(90, 112, 140, 0.26);
+  background: rgba(8, 12, 22, 0.92);
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.28);
+}
+.profile-discord-dot {
+  width: 0.72rem;
+  height: 0.72rem;
+  border-radius: 50%;
+  background: #39d353;
+  box-shadow: 0 0 0 4px rgba(57, 211, 83, 0.16), 0 0 18px rgba(57, 211, 83, 0.42);
+  flex-shrink: 0;
+}
+.profile-discord-count {
+  min-width: 2ch;
 }
 .profile-pic-wrap {
   position: relative;
