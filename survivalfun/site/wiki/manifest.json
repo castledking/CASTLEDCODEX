@@ -45,6 +45,18 @@
               "source": "drop-rates/mob-head-drop-rates.md"
             }
           ]
+        },
+        {
+          "slug": "relics-crafting-recipies",
+          "name": "Relics Crafting Recipies",
+          "description": "Placeholder for future relic crafting recipes.",
+          "pages": [
+            {
+              "slug": "relics-crafting-recipies",
+              "name": "Relics Crafting Recipies",
+              "source": "drop-rates/relics-crafting-recipies.md"
+            }
+          ]
         }
       ]
     }
