@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Survival Fun • Minecraft Server</title>
+  <link rel="icon" href="/assets/Chunk.svg?v=1">
+  <style>
+    :root{
+      --bg1:#0b1020; --bg2:#060814;
+      --card: rgba(255,255,255,.08);
+      --card2: rgba(255,255,255,.12);
+      --text: rgba(255,255,255,.92);
+      --muted: rgba(255,255,255,.68);
+      --stroke: rgba(255,255,255,.14);
+      --shadow: 0 18px 60px rgba(0,0,0,.45);
+      --radius: 18px;
+      --accent: #10b981;
+      --accent-glow: 0 0 20px rgba(16,185,129,.3);
+    }
+    [data-theme="light"]{
+      --bg1:#f7f8ff; --bg2:#eef1ff;
+      --card: rgba(0,0,0,.06);
+      --card2: rgba(0,0,0,.08);
+      --text: rgba(0,0,0,.88);
+      --muted: rgba(0,0,0,.62);
+      --stroke: rgba(0,0,0,.12);
+      --shadow: 0 18px 60px rgba(0,0,0,.12);
+      --accent: #059669;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      color:var(--text);
+      background: radial-gradient(1200px 700px at 20% 10%, rgba(99,102,241,.30), transparent 60%),
+                  radial-gradient(900px 600px at 80% 30%, rgba(16,185,129,.22), transparent 60%),
+                  linear-gradient(180deg, var(--bg1), var(--bg2));
+      min-height:100vh;
+      line-height:1.5;
+    }
+    .wrap{
+      max-width:1000px;
+      margin:0 auto;
+      padding:24px;
+      min-height:100vh;
+      display:flex;
+      flex-direction:column;
+    }
+    .main-content{
+      flex:1;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      text-align:center;
+      padding:40px 0;
+    }
+    .hero{
+      max-width:800px;
+      margin:0 auto;
+    }
+    .logo{
+      width:120px;
+      height:120px;
+      border-radius:24px;
+      background: url("/assets/Chunk.png") center / contain no-repeat;
+      margin:0 auto 30px;
+      box-shadow: 0 20px 40px rgba(0,0,0,.3), var(--accent-glow);
+      border:2px solid var(--stroke);
+    }
+    h1{
+      font-size:3.5rem;
+      margin:0 0 16px;
+      background: linear-gradient(135deg, #10b981 0%, #3b82f6 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .tagline{
+      font-size:1.25rem;
+      color:var(--muted);
+      margin:0 auto 40px;
+      max-width:600px;
+      line-height:1.6;
+      text-align: center;
+    }
+    .server-info{
+      background:var(--card);
+      border:1px solid var(--stroke);
+      border-radius:var(--radius);
+      padding:20px 30px;
+      margin:30px auto 40px;
+      backdrop-filter: blur(10px);
+      box-shadow: var(--shadow);
+      display:inline-flex;
+      align-items:center;
+      gap:20px;
+      flex-wrap:wrap;
+      justify-content:center;
+    }
+    .server-ip{
+      font-family:monospace;
+      font-size:1.5rem;
+      font-weight:600;
+      color:var(--text);
+    }
+    .copy-btn{
+      background:var(--accent);
+      color:white;
+      border:none;
+      padding:10px 20px;
+      border-radius:12px;
+      font-weight:600;
+      cursor:pointer;
+      transition: all .2s ease;
+      font-size:1rem;
+    }
+    .copy-btn:hover{
+      transform:translateY(-2px);
+      box-shadow:0 8px 20px rgba(16,185,129,.3);
+    }
+    .copy-btn.copied{
+      background:#10b981;
+    }
+    .links-grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));
+      gap:20px;
+      width:100%;
+      max-width:900px;
+      margin:40px auto 0;
+    }
+    .store-disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      pointer-events: none;
+      position: relative;
+    }
+
+    .store-disabled:hover {
+      transform: translateY(0) !important;
+      background: var(--card) !important;
+      border-color: var(--stroke) !important;
+    }
+
+    .store-disabled::after {
+      content: "Coming Soon";
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(0,0,0,0.5);
+      color: white;
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-weight: 600;
+    }
+
+    [data-theme="light"] .store-disabled::after {
+      background: rgba(0,0,0,0.2);
+      color: var(--text);
+    }
+    .link-card{
+      background:var(--card);
+      border:1px solid var(--stroke);
+      border-radius:var(--radius);
+      padding:30px;
+      text-decoration:none;
+      color:var(--text);
+      transition:all .2s ease;
+      backdrop-filter: blur(10px);
+      box-shadow: var(--shadow);
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      gap:16px;
+    }
+    .link-card:hover{
+      transform:translateY(-4px);
+      background:var(--card2);
+      border-color:var(--accent);
+    }
+    .link-icon{
+      font-size:2.5rem;
+      margin-bottom:10px;
+    }
+    .link-card h2{
+      margin:0;
+      font-size:1.5rem;
+    }
+    .link-card p{
+      margin:0;
+      color:var(--muted);
+      text-align:center;
+      line-height:1.5;
+    }
+    .theme-toggle{
+      position:fixed;
+      top:20px;
+      right:20px;
+      background:var(--card);
+      border:1px solid var(--stroke);
+      border-radius:12px;
+      padding:10px 14px;
+      cursor:pointer;
+      backdrop-filter: blur(10px);
+      transition:all .2s ease;
+      z-index:100;
+    }
+    .theme-toggle:hover{
+      background:var(--card2);
+      transform:translateY(-1px);
+    }
+    .footer{
+      text-align:center;
+      color:var(--muted);
+      padding:30px 0 20px;
+      margin-top:40px;
+      border-top:1px solid var(--stroke);
+      font-size:0.9rem;
+    }
+    @media (max-width: 768px){
+      h1{font-size:2.5rem;}
+      .tagline{font-size:1.1rem;}
+      .server-info{
+        flex-direction:column;
+        gap:15px;
+        padding:20px;
+      }
+      .server-ip{font-size:1.3rem;}
+      .links-grid{grid-template-columns:1fr;}
+    }
+  </style>
+</head>
+<body>
+  <button class="theme-toggle" id="themeBtn" type="button" aria-label="Toggle theme">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+    </svg>
+  </button>
+
+  <div class="wrap">
+    <div class="main-content">
+      <div class="hero">
+        <div class="logo" aria-label="Survival Fun Logo"></div>
+        
+        <h1>Survival Fun</h1>
+        
+        <p class="tagline">
+          An immersive Minecraft survival experience with custom features, 
+          friendly community, and regular updates. Join us today!
+        </p>
+        
+        <div class="server-info">
+          <span class="server-ip" id="serverIp">play.survivalfun.net</span>
+          <button class="copy-btn" id="copyBtn" type="button">Copy IP</button>
+        </div>
+        
+        <div class="links-grid">
+          <a href="/vote/" class="link-card">
+            <div class="link-icon">🎮</div>
+            <h2>Vote for Rewards</h2>
+            <p>Vote daily for in-game rewards and help grow our server</p>
+          </a>
+          
+          <a href="/map/" class="link-card">
+            <div class="link-icon">🗺️</div>
+            <h2>Live Map</h2>
+            <p>Explore our world in real-time with our interactive map</p>
+          </a>
+          
+          <a href="#" class="link-card store-disabled" id="storeLink">
+            <div class="link-icon">🛒</div>
+            <h2>Store</h2>
+            <p>Will be available soon</p>
+          </a>
+          
+          <a href="https://discord.com/invite/TNNfvpM" class="link-card" target="_blank" rel="noopener">
+            <div class="link-icon">💬</div>
+            <h2>Join Discord</h2>
+            <p>Chat with our community, get support, and stay updated</p>
+          </a>
+        </div>
+      </div>
+    </div>
+    
+    <footer class="footer">
+      <p>© <span id="year"></span> SurvivalFun • survivalfun.net</p>
+      <p>Not affiliated with Mojang Studios. Minecraft is a trademark of Mojang AB.</p>
+    </footer>
+  </div>
+
+  <script>
+    // Theme handling
+    const root = document.documentElement;
+    const saved = localStorage.getItem("theme");
+    if(saved) root.setAttribute("data-theme", saved);
+    else root.setAttribute("data-theme", "dark"); // Default to dark
+
+    document.getElementById("themeBtn").onclick = () => {
+      const cur = root.getAttribute("data-theme") || "dark";
+      const next = cur === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      localStorage.setItem("theme", next);
+    };
+
+    // Copy IP functionality
+    document.getElementById("copyBtn").onclick = async () => {
+      const ip = document.getElementById("serverIp").textContent.trim();
+      const btn = document.getElementById("copyBtn");
+      const originalText = btn.textContent;
+      
+      try {
+        await navigator.clipboard.writeText(ip);
+        btn.textContent = "Copied!";
+        btn.classList.add("copied");
+        
+        setTimeout(() => {
+          btn.textContent = originalText;
+          btn.classList.remove("copied");
+        }, 2000);
+      } catch {
+        // Fallback for browsers that don't support clipboard API
+        prompt("Copy this IP:", ip);
+      }
+    };
+
+    // Set current year
+    document.getElementById("year").textContent = new Date().getFullYear();
+
+    // Add smooth hover effects
+    document.querySelectorAll('.link-card').forEach(card => {
+      card.addEventListener('mouseenter', () => {
+        card.style.transform = 'translateY(-4px)';
+      });
+      card.addEventListener('mouseleave', () => {
+        card.style.transform = 'translateY(0)';
+      });
+    });
+    // Prevent any clicks on disabled store link
+    document.getElementById('storeLink').addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      alert('Store will be available soon!');
+    });
+  </script>
+</body>
+</html>

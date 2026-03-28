@@ -1,0 +1,34 @@
+name: Deploy Web Files
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'castled.codes/**'
+      - 'survivalfun/**'
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy castled.codes
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          source: "castled.codes/*"
+          target: "/var/www/castled.codes"
+          strip_components: 1
+
+      - name: Deploy survivalfun
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          source: "survivalfun/*"
+          target: "/var/www/survivalfun"
+          strip_components: 1

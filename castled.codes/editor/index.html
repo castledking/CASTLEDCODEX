@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Web Editor – ServerManager</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/logo2.svg" />
+  <link rel="stylesheet" href="/css/style.css?v=20260318" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/codemirror.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/theme/material-darker.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/mode/yaml/yaml.min.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-left">
+      <a href="/" class="logo-wrap">
+        <span class="logo-icon-wrap"><img src="/assets/logo2.svg" alt="" class="logo-icon" width="40" height="40" /></span>
+        <span class="logo-text">ServerManager</span>
+      </a>
+    </div>
+    <nav class="header-nav">
+      <a href="https://github.com/towkio/ServerManager/releases" class="nav-link" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0zM4.5 7.5a.5.5 0 0 0 0 1h5.793l-2.147 2.146a.5.5 0 0 0 .708.708l3-3a.5.5 0 0 0 0-.708l-3-3a.5.5 0 1 0-.708.708L10.293 7.5H4.5z"/></svg> Download</a>
+      <a href="https://github.com/towkio/ServerManager/wiki" class="nav-link" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M1 2.828c.885.37 2.154.769 3.227 1.235C6.37 4.758 7.5 5 8.5 5s2.13-.242 3.273-.632c1.073-.466 2.342-.865 3.227-1.235v9.647a.5.5 0 0 1-.757.429L8 12.5l-4.243 2.257A.5.5 0 0 1 3 12.475V2.828z"/></svg> Wiki</a>
+      <div class="tools-wrap">
+        <button type="button" class="tools-trigger" aria-haspopup="true" aria-expanded="false">
+          <svg class="tools-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M8 4.754a3.246 3.246 0 1 0 0 6.492 3.246 3.246 0 0 0 0-6.492zM5.754 8a2.246 2.246 0 1 1 4.492 0 2.246 2.246 0 0 1-4.492 0z"/><path d="M9.796 1.343c-.527-1.79-3.065-1.79-3.592 0l-.094.319a.873.873 0 0 1-1.255.52l-.292-.16c-1.64-.892-3.433.902-2.54 2.541l.159.292a.873.873 0 0 1-.52 1.255l-.319.094c-1.79.527-1.79 3.065 0 3.592l.319.094a.873.873 0 0 1 .52 1.255l-.16.292c-.892 1.64.901 3.434 2.541 2.54l.292-.159a.873.873 0 0 1 1.255.52l.094.319c.527 1.79 3.065 1.79 3.592 0l.094-.319a.873.873 0 0 1 1.255-.52l.292.16c1.64.893 3.434-.902 2.54-2.541l-.159-.292a.873.873 0 0 1 .52-1.255l.319-.094c1.79-.527 1.79-3.065 0-3.592l-.319-.094a.873.873 0 0 1-.52-1.255l.16-.292c.893-1.64-.902-3.433-2.541-2.54l-.292.159a.873.873 0 0 1-1.255-.52l-.094-.319z"/></svg>
+          Tools
+          <svg class="chevron" width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z"/></svg>
+        </button>
+        <div class="tools-dropdown" role="menu">
+          <a href="/editor" role="menuitem"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M12.854.146a.5.5 0 0 0-.707 0L10.5 1.793 14.207 5.5l1.647-1.646a.5.5 0 0 0 0-.708l-3-3zm.646 6.061L9.793 2.5 3.293 9H3.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.207l6.5-6.5zm-7.468 7.468A.5.5 0 0 1 6 13.5V13h-.5a.5.5 0 0 1-.5-.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.5-.5V10h-.5a.499.499 0 0 1-.175-.032l-.179.178a.5.5 0 0 0-.11.168l-2 5a.5.5 0 0 0 .65.65l5-2a.5.5 0 0 0 .168-.11l.178-.178z"/></svg> Editor</a>
+        </div>
+      </div>
+      <div class="header-icons">
+        <a href="https://github.com/towkio/ServerManager" aria-label="GitHub" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
+        <a href="#" aria-label="Discord"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z"/></svg></a>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Editor landing: View Demo + in-game commands -->
+  <div id="editor-landing" class="editor-landing">
+    <div class="editor-card">
+      <span class="logo-icon-wrap logo-icon-wrap--hero"><img src="/assets/logo2.svg" alt="" class="logo-icon" width="72" height="72" /></span>
+      <h1>ServerManager</h1>
+      <p class="subtitle">Web Editor</p>
+      <a href="/editor/demo" class="btn-download btn-demo">View Demo</a>
+      <p class="instructions" style="margin-top:0.5rem;"><small>Instant link to Skript folder: <a href="/editor/demo#plugins/Skript/">castled.codes/editor/demo#plugins/Skript/</a></small></p>
+      <p class="instructions">To start a new editor session, use one of the following commands in-game:</p>
+      <ul class="command-list">
+        <li><code>/sm editor</code> — main editor</li>
+        <li><code>/sm &lt;location-name&gt; editor</code> — opens editor in that location</li>
+        <li><code>/sm skript editor</code> — opens editor for Skript</li>
+        <li><code>/sm rp editor</code> — opens editor for resource packs</li>
+      </ul>
+      <p class="instructions" style="margin-top:1rem;">Then open the link shown in-game: <strong>castled.codes/editor/&lt;token&gt;</strong></p>
+    </div>
+  </div>
+
+  <!-- Editor session: shown when URL is /editor/<token> -->
+  <div id="editor-session" class="editor-session-view hidden">
+    <h1>Editor session</h1>
+    <p class="token-badge" id="session-token">token</p>
+    <p class="help-text hidden">This page is shown when you visit castled.codes/editor/&lt;token&gt; after running one of the in-game commands. The token is generated when you start an editor session on your server. Connect your server’s web editor to use this session, or run <code>/sm editor</code> in-game to get a new link.</p>
+    <p class="help-text">Session invalid or expired. Run <code>/sm editor</code> or <code>/sm skript editor</code> in-game to get a new link.</p>
+  </div>
+
+  <!-- Editor workspace: file tree + text editor + apply (when token + server) -->
+  <div id="editor-workspace" class="editor-workspace hidden">
+    <div id="editor-trust-banner" class="editor-trust-banner hidden">
+      <span>Run in-game to trust this session (one-click apply):</span>
+      <code class="trust-command">/sm trusteditor &lt;token&gt;</code>
+    </div>
+    <p id="editor-snapshot-note" class="editor-snapshot-note hidden" style="font-size:0.85rem;color:#888;margin:0.25rem 0;" aria-live="polite"></p>
+    <div class="editor-toolbar">
+      <div class="editor-toolbar-main">
+        <div id="editor-breadcrumb" class="editor-breadcrumb"></div>
+        <div class="editor-folder-jump">
+          <input
+            type="text"
+            id="editor-folder-jump-input"
+            class="editor-folder-jump-input"
+            placeholder="Go to folder..."
+            autocomplete="off"
+            spellcheck="false"
+            aria-label="Go to folder"
+            aria-expanded="false"
+            aria-controls="editor-folder-jump-results"
+          />
+          <div id="editor-folder-jump-results" class="editor-folder-jump-results hidden" role="listbox"></div>
+        </div>
+      </div>
+      <div class="editor-toolbar-actions">
+        <button type="button" id="editor-node-toggle" class="editor-node-toggle" title="Switch to node editor for Skript">Node editor</button>
+        <button type="button" id="editor-apply-btn" class="btn-download editor-apply-btn" disabled>Apply changes</button>
+      </div>
+    </div>
+    <div class="editor-panes">
+      <div class="editor-sidebar">
+        <div class="file-tree-header">Files</div>
+        <div id="file-tree-list" class="file-tree-list"></div>
+      </div>
+      <div id="editor-pane" class="editor-pane hidden">
+        <div class="editor-pane-header"><span id="editor-path" class="editor-path"></span></div>
+        <div class="editor-content-wrap">
+          <textarea id="editor-content" class="editor-content" spellcheck="false" placeholder="Open a file from the tree"></textarea>
+        </div>
+      </div>
+      <div id="editor-node-pane" class="editor-pane editor-node-pane hidden">
+        <div class="editor-pane-header"><span id="editor-node-path" class="editor-path"></span><span class="editor-node-badge">Node editor</span></div>
+        <div class="editor-node-canvas-wrap">
+          <aside id="editor-node-sidebar" class="editor-node-sidebar">
+            <div id="editor-node-library" class="editor-node-sidebar-panel">
+              <h2 class="editor-node-sidebar-title">LIBRARY</h2>
+              <div class="editor-node-library-section">
+                <h3 class="editor-node-library-heading">Triggers</h3>
+                <button type="button" class="editor-node-palette-btn editor-node-palette-trigger" data-type="trigger" draggable="true" title="Drag onto canvas">+ Trigger</button>
+              </div>
+              <div class="editor-node-library-section">
+                <h3 class="editor-node-library-heading">Conditions</h3>
+                <button type="button" class="editor-node-palette-btn editor-node-palette-condition" data-type="condition" draggable="true" title="Drag onto canvas">+ Condition</button>
+              </div>
+              <div class="editor-node-library-section">
+                <h3 class="editor-node-library-heading">Effects</h3>
+                <button type="button" class="editor-node-palette-btn editor-node-palette-effect" data-type="effect" draggable="true" title="Drag onto canvas">+ Effect</button>
+              </div>
+              <div class="editor-node-library-section editor-node-addons">
+                <h3 class="editor-node-library-heading">Addons</h3>
+                <p class="editor-node-addons-note">More syntax (SkBee, etc.) can be added later.</p>
+              </div>
+            </div>
+            <div id="editor-node-inspector" class="editor-node-sidebar-panel hidden">
+              <div class="editor-node-inspector-header">
+                <h2 class="editor-node-sidebar-title">INSPECTOR</h2>
+                <button type="button" id="editor-node-clear-selection" class="editor-node-clear-btn">Clear selection</button>
+              </div>
+              <input type="text" id="editor-node-inspector-search" class="editor-node-inspector-search" placeholder="Search triggers, effects..." autocomplete="off" />
+              <div class="editor-node-inspector-section">
+                <label class="editor-node-inspector-label">NODE TYPE</label>
+                <span id="editor-node-inspector-type-pill" class="editor-node-type-pill"></span>
+              </div>
+              <div class="editor-node-inspector-section">
+                <label class="editor-node-inspector-label" for="editor-node-inspector-preset">Preset</label>
+                <select id="editor-node-inspector-preset" class="editor-node-inspector-select"></select>
+              </div>
+              <div class="editor-node-inspector-section">
+                <label class="editor-node-inspector-label" for="editor-node-inspector-label">LABEL</label>
+                <textarea id="editor-node-inspector-label" class="editor-node-inspector-textarea" rows="3" placeholder="e.g. on break, command /x &lt;text&gt;"></textarea>
+              </div>
+            </div>
+          </aside>
+          <div id="editor-node-canvas" class="editor-node-canvas">
+            <div id="editor-node-canvas-inner" class="editor-node-canvas-inner">
+              <svg id="editor-node-connections" class="editor-node-connections" aria-hidden="true"></svg>
+              <div id="editor-node-nodes" class="editor-node-nodes"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="editor-modal" class="editor-modal hidden">
+      <div class="editor-modal-backdrop"></div>
+      <div class="editor-modal-box">
+        <p id="editor-modal-message"></p>
+        <input type="text" id="editor-modal-input" class="editor-modal-input hidden" placeholder="e.g. welcome" autocomplete="off" />
+        <div class="editor-modal-actions">
+          <button type="button" id="editor-modal-cancel" class="btn-download">Cancel</button>
+          <button type="button" id="editor-modal-confirm" class="btn-download">Create</button>
+        </div>
+      </div>
+    </div>
+    <div id="editor-toast" class="editor-toast hidden"></div>
+    <div id="editor-context-menu" class="editor-context-menu hidden" role="menu"></div>
+  </div>
+
+  <footer class="site-footer">
+    <span>castled.codes</span>
+    <span>Copyright © 2025 ServerManager contributors.</span>
+  </footer>
+
+  <script src="/js/main.js"></script>
+  <script src="editor.js?v=20260318"></script>
+  <script>
+    (function () {
+      var editorLanding = document.getElementById("editor-landing");
+      var editorSession = document.getElementById("editor-session");
+      var params = new URLSearchParams(window.location.search);
+      var path = window.location.pathname.replace(/\/$/, "");
+      var match = path.match(/^\/editor\/([a-zA-Z0-9]+)$/);
+      var token = match ? match[1] : null;
+      var server = params.get("server");
+
+      // Hide landing for any editor session (real or demo) - editor.js will handle display
+      if (token) {
+        if (editorLanding) editorLanding.classList.add("hidden");
+      } else {
+        if (editorLanding) editorLanding.classList.remove("hidden");
+        if (editorSession) editorSession.classList.add("hidden");
+      }
+    })();
+  </script>
+</body>
+</html>

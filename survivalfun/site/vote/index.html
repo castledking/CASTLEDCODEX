@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Vote • Survival Fun</title>
+  <link rel="icon" href="../assets/Chunk.svg?v=1">
+  <style>
+    :root{
+      --bg1:#0b1020; --bg2:#060814;
+      --card: rgba(255,255,255,.08);
+      --card2: rgba(255,255,255,.12);
+      --text: rgba(255,255,255,.92);
+      --muted: rgba(255,255,255,.68);
+      --stroke: rgba(255,255,255,.14);
+      --shadow: 0 18px 60px rgba(0,0,0,.45);
+      --radius: 18px;
+      --cooldown-glow: 0 0 8px #10b981, 0 0 16px #10b98144;
+    }
+    [data-theme="light"]{
+      --bg1:#f7f8ff; --bg2:#eef1ff;
+      --card: rgba(0,0,0,.06);
+      --card2: rgba(0,0,0,.08);
+      --text: rgba(0,0,0,.88);
+      --muted: rgba(0,0,0,.62);
+      --stroke: rgba(0,0,0,.12);
+      --shadow: 0 18px 60px rgba(0,0,0,.12);
+      --cooldown-glow: 0 0 6px #059669, 0 0 12px #05966944;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      color:var(--text);
+      background: radial-gradient(1200px 700px at 20% 10%, rgba(99,102,241,.30), transparent 60%),
+                  radial-gradient(900px 600px at 80% 30%, rgba(16,185,129,.22), transparent 60%),
+                  linear-gradient(180deg, var(--bg1), var(--bg2));
+      min-height:100vh;
+    }
+    .wrap{max-width:1100px;margin:0 auto;padding:24px}
+    .topbar{
+      display:flex;align-items:center;justify-content:space-between;gap:12px;
+      padding:14px 16px;border:1px solid var(--stroke);border-radius:var(--radius);
+      background:var(--card);backdrop-filter: blur(10px); box-shadow: var(--shadow);
+    }
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{
+      width:38px;height:38px;border-radius:10px;
+      background: url("/assets/Chunk.png") center / cover no-repeat;
+      box-shadow: 0 12px 30px rgba(0,0,0,.25);
+    }
+    .brand h1{font-size:16px;margin:0}
+    .brand p{font-size:12px;margin:2px 0 0;color:var(--muted)}
+    .btn{
+      border:1px solid var(--stroke); background:var(--card2); color:var(--text);
+      padding:10px 12px;border-radius:14px; cursor:pointer;
+      transition: transform .12s ease, background .12s ease;
+      text-decoration:none; display:inline-block;
+      font-size:14px;
+    }
+    .btn:hover{transform: translateY(-1px); background:var(--card)}
+    .grid{display:grid;grid-template-columns: 1.1fr .9fr; gap:18px; margin-top:18px}
+    @media (max-width: 900px){ .grid{grid-template-columns:1fr} }
+    .card{
+      border:1px solid var(--stroke); background:var(--card);
+      border-radius:var(--radius); padding:24px;
+      backdrop-filter: blur(10px); box-shadow: var(--shadow);
+    }
+    .title{margin:0 0 6px;font-size:22px;font-weight:600}
+    .subtitle{margin:0;color:var(--muted);line-height:1.45;font-size:15px}
+    .voteList{display:grid; gap:10px; margin-top:20px}
+    
+    a.vote{
+      display:flex;align-items:center;justify-content:space-between;gap:12px;
+      text-decoration:none;
+      border:1px solid var(--stroke); background:rgba(255,255,255,.06);
+      padding:14px 16px; border-radius:16px; color:var(--text);
+      transition: transform .12s ease, background .12s ease, opacity .3s ease;
+      position:relative;
+    }
+    [data-theme="light"] a.vote{ background: rgba(0,0,0,.04); }
+    a.vote:hover{transform: translateY(-1px); background:rgba(255,255,255,.10)}
+    a.vote.disabled,
+    a.vote.disabled:hover{
+      opacity:0.45;
+      cursor:not-allowed;
+      transform:none;
+      background:rgba(255,255,255,.03);
+      pointer-events:none;
+    }
+    
+    .vote-content{
+      display:flex;align-items:center;gap:12px;
+      flex:1;
+    }
+
+    /* Add text truncation for site names */
+    .vote-content span:first-child {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 1; /* Add this */
+    }
+
+    /* Add this new rule for the pill container */
+    .vote-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto; /* Push to right */
+    }
+    
+    .pill{
+      font-size:12px;color:var(--muted); border:1px solid var(--stroke);
+      padding:4px 10px;border-radius:999px;
+      white-space:nowrap;
+      transition: all .12s ease;
+    }
+    
+    a.vote:hover .pill{
+      background:rgba(255,255,255,.05);
+      border-color:rgba(255,255,255,.2);
+    }
+    
+    .cooldown-pill{
+      font-size:12px;
+      color:white;
+      background:#10b981;
+      border:1px solid #059669;
+      padding:5px 11px;
+      border-radius:999px;
+      white-space:nowrap;
+      font-weight:600;
+      box-shadow: var(--cooldown-glow);
+      /* Removed pulsating animation for static glow */
+      margin-right:0; /* Push to left side */
+    }
+    
+    [data-theme="light"] .cooldown-pill {
+      background:#059669;
+      border-color:#047857;
+    }
+
+    .tiny{font-size:12px;color:var(--muted);margin-top:16px;line-height:1.5}
+    
+    /* Quick links improvements */
+    .kv{
+      margin:24px 0;
+      border:1px solid var(--stroke);
+      border-radius:14px;
+      overflow:hidden;
+    }
+    
+    .row{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:14px 16px;
+      border-bottom:1px solid var(--stroke);
+      transition: background .12s ease;
+    }
+    
+    .row:last-child{
+      border-bottom:none;
+    }
+    
+    .row:hover{
+      background:rgba(255,255,255,.03);
+    }
+    
+    .row span{
+      font-size:14px;
+      color:var(--muted);
+    }
+    
+    .row strong,
+    .row a{
+      font-size:14px;
+      font-weight:500;
+      color:var(--text);
+      text-decoration:none;
+      transition: color .12s ease;
+    }
+    
+    .row a:hover{
+      color:#10b981;
+      text-decoration:underline;
+    }
+    
+    .copy{
+      display:flex;
+      gap:10px;
+      margin:24px 0;
+      align-items:center;
+    }
+    
+    .copy code{
+      flex:1;
+      background:var(--card2);
+      border:1px solid var(--stroke);
+      padding:12px 16px;
+      border-radius:12px;
+      font-family:monospace;
+      font-size:14px;
+      color:var(--text);
+    }
+    
+    .copy .btn{
+      white-space:nowrap;
+      padding:12px 16px;
+    }
+    
+    footer{
+      font-size:12px;
+      color:var(--muted);
+      text-align:center;
+      padding-top:16px;
+      border-top:1px solid var(--stroke);
+      margin-top:20px;
+    }
+    
+    .maintenance-notice{
+      background:rgba(245,158,11,.18);
+      border:1px solid rgba(245,158,11,.35);
+      color:#fbbf24;
+      padding:16px 20px;
+      border-radius:16px;
+      margin:18px 0;
+      text-align:center;
+      font-weight:500;
+      line-height:1.5;
+    }
+    [data-theme="light"] .maintenance-notice {
+      background:rgba(245,158,11,.12);
+      border-color:rgba(245,158,11,.3);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>Survival Fun</h1>
+          <p>Vote daily for rewards • Join Discord • Visit the store</p>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <a class="btn" href="/" aria-label="Home">Home</a>
+        <a class="btn" href="https://shop.survivalfun.net" aria-label="Store">Store</a>
+        <button class="btn" id="themeBtn" type="button">Toggle theme</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2 class="title">Vote for Survival Fun</h2>
+        <p class="subtitle">
+          Click each site, enter your Minecraft username, and claim your in-game rewards.
+          Each vote resets every 24 hours.
+        </p>
+
+        <div id="maintenanceNotice" class="maintenance-notice" style="display:none">
+          Sorry for the inconvenience!<br>
+          Vote services are currently down for maintenance. We'll be back soon! ⚙️
+        </div>
+
+        <div class="voteList" id="voteList">
+          <a class="vote" data-id="1" target="_blank" rel="noopener" href="https://survivalfun.net/vote1">
+            <div class="vote-content">
+              <span>Minecraft Menu</span>
+              <div class="vote-pills">
+                <span class="pill">Vote →</span>
+              </div>
+            </div>
+          </a>
+          <a class="vote" data-id="2" target="_blank" rel="noopener" href="https://survivalfun.net/vote2">
+            <div class="vote-content">
+              <span>Minecraft Servers</span>
+              <div class="vote-pills">
+                <span class="cooldown-pill">12h cooldown</span>
+                <span class="pill">Vote →</span>
+              </div>
+            </div>
+          </a>
+          <a class="vote" data-id="3" target="_blank" rel="noopener" href="https://survivalfun.net/vote3">
+            <div class="vote-content">
+              <span>MC-Like</span>
+              <div class="vote-pills">
+                <span class="pill">Vote →</span>
+              </div>
+            </div>
+          </a>
+          <a class="vote" data-id="4" target="_blank" rel="noopener" href="https://survivalfun.net/vote4">
+            <div class="vote-content">
+              <span>Planet Minecraft</span>
+              <div class="vote-pills">
+                <span class="pill">Vote →</span>
+              </div>
+            </div>
+          </a>
+          <a class="vote" data-id="5" target="_blank" rel="noopener" href="https://survivalfun.net/vote5">
+            <div class="vote-content">
+              <span>Minerank</span>
+              <div class="vote-pills">
+                <span class="cooldown-pill">12h cooldown</span>
+                <span class="pill">Vote →</span>
+              </div>
+            </div>
+          </a>
+          <a class="vote" data-id="6" target="_blank" rel="noopener" href="https://survivalfun.net/vote6">
+            <div class="vote-content">
+              <span>Minecraft-MP</span>
+              <div class="vote-pills">
+                <span class="pill">Vote →</span>
+              </div>
+            </div>
+          </a>
+        </div>
+
+        <p class="tiny">
+          <strong>Tip:</strong> Voting usually resets every 24 hours (depends on each list).<br>
+          Cooldown sites (marked green) reset every 12 hours.
+        </p>
+      </div>
+
+      <!-- Improved Quick links card -->
+      <div class="card">
+        <h2 class="title">Quick Links</h2>
+        <p class="subtitle">Everything you need in one place.</p>
+
+        <div class="kv">
+          <div class="row">
+            <span>Server IP</span>
+            <strong id="ipText">play.survivalfun.net</strong>
+          </div>
+          <div class="row">
+            <span>Discord</span>
+            <a href="https://discord.com/invite/TNNfvpM" target="_blank" rel="noopener">discord.gg/TNNfvpM</a>
+          </div>
+          <div class="row">
+            <span>Store</span>
+            <a href="https://shop.survivalfun.net" target="_blank" rel="noopener">shop.survivalfun.net</a>
+          </div>
+          <div class="row">
+            <span>Vote Page</span>
+            <a href="/vote/">survivalfun.net/vote</a>
+          </div>
+        </div>
+
+        <div class="copy">
+          <code id="ipCode">play.survivalfun.net</code>
+          <button class="btn" id="copyBtn" type="button">Copy IP</button>
+        </div>
+
+        <footer>Not affiliated with Mojang Studios.</footer>
+      </div>
+    </div>
+
+    <footer style="margin-top:24px;text-align:center;color:var(--muted);font-size:13px">
+      © <span id="year"></span> SurvivalFun • survivalfun.net
+    </footer>
+  </div>
+
+  <script>
+    // Theme handling
+    const root = document.documentElement;
+    const saved = localStorage.getItem("theme");
+    if(saved) root.setAttribute("data-theme", saved);
+
+    document.getElementById("themeBtn").onclick = () => {
+      const cur = root.getAttribute("data-theme") || "dark";
+      const next = cur === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      localStorage.setItem("theme", next);
+    };
+
+    // Copy IP
+    document.getElementById("copyBtn").onclick = async () => {
+      const ip = document.getElementById("ipCode").textContent.trim();
+      const originalText = document.getElementById("copyBtn").textContent;
+      
+      try {
+        await navigator.clipboard.writeText(ip);
+        document.getElementById("copyBtn").textContent = "Copied!";
+        document.getElementById("copyBtn").style.background = "var(--card)";
+        
+        setTimeout(() => {
+          document.getElementById("copyBtn").textContent = originalText;
+          document.getElementById("copyBtn").style.background = "";
+        }, 1500);
+      } catch {
+        prompt("Copy this IP:", ip);
+      }
+    };
+
+    document.getElementById("year").textContent = new Date().getFullYear();
+
+    // ── Maintenance & per-link disable logic ─────────────────────────────────
+    const urlParams = new URLSearchParams(window.location.search);
+
+    const isMaintenance = urlParams.get("maintenance") === "1";
+    const maintenanceNotice = document.getElementById("maintenanceNotice");
+    const voteLinks = document.querySelectorAll(".vote");
+
+    if (isMaintenance) {
+      maintenanceNotice.style.display = "block";
+      voteLinks.forEach(link => link.classList.add("disabled"));
+    } else {
+      // Individual disables (for testing / temporary manual control)
+      const disabledIds = new Set();
+      if (urlParams.get("disable2") === "1") disabledIds.add("2");
+      if (urlParams.get("disable5") === "1") disabledIds.add("5");
+
+      voteLinks.forEach(link => {
+        const id = link.dataset.id;
+        if (disabledIds.has(id)) {
+          link.classList.add("disabled");
+          link.removeAttribute("href");
+        }
+      });
+    }
+  </script>
+</body>
+</html>

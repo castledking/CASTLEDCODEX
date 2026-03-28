@@ -1,0 +1,53 @@
+name: Deploy to Pterodactyl
+
+on:
+  workflow_dispatch:
+    inputs:
+      server:
+        description: 'Which server to deploy to'
+        required: true
+        default: 'both'
+        type: choice
+        options:
+          - prod
+          - dev
+          - both
+
+jobs:
+  deploy-prod:
+    runs-on: ubuntu-latest
+    if: ${{ github.event.inputs.server == 'prod' || github.event.inputs.server == 'both' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Zip prod files
+        run: cd servers/prod && zip -r ../../prod.zip .
+
+      - name: Upload to prod
+        uses: rexlmanu/pterodactyl-upload-action@v2.1
+        with:
+          panel-host: ${{ secrets.PANEL_HOST }}
+          api-key: ${{ secrets.PTERODACTYL_API_KEY }}
+          server-id: "b051a35f"
+          source: "prod.zip"
+          target: "./"
+          decompress-target: true
+
+  deploy-dev:
+    runs-on: ubuntu-latest
+    if: ${{ github.event.inputs.server == 'dev' || github.event.inputs.server == 'both' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Zip dev files
+        run: cd servers/dev && zip -r ../../dev.zip .
+
+      - name: Upload to dev
+        uses: rexlmanu/pterodactyl-upload-action@v2.1
+        with:
+          panel-host: ${{ secrets.PANEL_HOST }}
+          api-key: ${{ secrets.PTERODACTYL_API_KEY }}
+          server-id: "fb565a09"
+          source: "dev.zip"
+          target: "./"
+          decompress-target: true
