@@ -72,6 +72,11 @@
   var draggedGroupOriginIndex = null;
   var dropInsertionIndex = null;
   var dropMarker = null;
+  var draggedLinkId = null;
+  var draggedLinkGroupId = null;
+  var draggedLinkOriginIndex = null;
+  var linkDropTarget = null;
+  var linkDropMarker = null;
   var pendingLinkIcon = "";
 
   function showAlert(message, tone) {
@@ -290,6 +295,7 @@
     anchor.href = normalizeUrl(link.url);
     anchor.target = "_blank";
     anchor.rel = "noopener";
+    anchor.draggable = true;
     anchor.dataset.groupId = group.id;
     anchor.dataset.linkId = link.id;
     anchor.title = link.name;
@@ -389,6 +395,7 @@
 
     var dock = document.createElement("div");
     dock.className = "dashboard-home-dock";
+    dock.dataset.groupId = group.id;
     group.links.forEach(function (link) {
       dock.appendChild(buildLinkButton(group, link));
     });
@@ -422,6 +429,19 @@
     return Array.prototype.slice.call(groupsEl.querySelectorAll(".dashboard-home-group"));
   }
 
+  function getDockLinks(dock) {
+    if (!dock) return [];
+    return Array.prototype.slice.call(dock.querySelectorAll(".dashboard-home-link"));
+  }
+
+  function getNextDockLink(linkNode) {
+    var sibling = linkNode ? linkNode.nextElementSibling : null;
+    while (sibling && !sibling.classList.contains("dashboard-home-link")) {
+      sibling = sibling.nextElementSibling;
+    }
+    return sibling;
+  }
+
   function getNextGroupCard(card) {
     var sibling = card ? card.nextElementSibling : null;
     while (sibling && !sibling.classList.contains("dashboard-home-group")) {
@@ -437,6 +457,20 @@
     dropInsertionIndex = null;
   }
 
+  function clearDockDropHighlights() {
+    Array.prototype.forEach.call(document.querySelectorAll(".dashboard-home-dock.is-link-drop-active"), function (dock) {
+      dock.classList.remove("is-link-drop-active");
+    });
+  }
+
+  function removeLinkDropMarker() {
+    if (linkDropMarker && linkDropMarker.parentNode) {
+      linkDropMarker.parentNode.removeChild(linkDropMarker);
+    }
+    clearDockDropHighlights();
+    linkDropTarget = null;
+  }
+
   function ensureDropMarker(width, height) {
     if (!dropMarker) {
       dropMarker = document.createElement("div");
@@ -447,6 +481,18 @@
     if (width) dropMarker.style.width = Math.round(width) + "px";
     if (height) dropMarker.style.minHeight = Math.round(height) + "px";
     return dropMarker;
+  }
+
+  function ensureLinkDropMarker(width, height) {
+    if (!linkDropMarker) {
+      linkDropMarker = document.createElement("div");
+      linkDropMarker.className = "dashboard-home-link-drop-marker";
+      linkDropMarker.innerHTML = '<span class="dashboard-home-link-drop-marker-copy">Drop link here</span>';
+    }
+
+    if (width) linkDropMarker.style.width = Math.round(width) + "px";
+    if (height) linkDropMarker.style.minHeight = Math.round(height) + "px";
+    return linkDropMarker;
   }
 
   function computeInsertionIndex(referenceNode) {
@@ -484,6 +530,57 @@
     dropInsertionIndex = insertionIndex;
   }
 
+  function computeLinkInsertionIndex(dock, referenceNode) {
+    if (!dock) return null;
+
+    var targetGroupId = dock.getAttribute("data-group-id");
+    var targetGroup = getGroup(targetGroupId);
+    if (!targetGroup) return null;
+
+    var linkNodes = getDockLinks(dock);
+    var insertionIndex = referenceNode ? linkNodes.indexOf(referenceNode) : linkNodes.length;
+    if (insertionIndex < 0) return null;
+
+    if (targetGroupId === draggedLinkGroupId && draggedLinkOriginIndex !== null && draggedLinkOriginIndex < insertionIndex) {
+      insertionIndex -= 1;
+    }
+
+    return Math.max(0, insertionIndex);
+  }
+
+  function placeLinkDropMarker(dock, referenceNode) {
+    if (!dock || !draggedLinkId) return;
+
+    var targetGroupId = dock.getAttribute("data-group-id");
+    var insertionIndex = computeLinkInsertionIndex(dock, referenceNode);
+
+    if (
+      !targetGroupId ||
+      insertionIndex === null ||
+      (targetGroupId === draggedLinkGroupId && insertionIndex === draggedLinkOriginIndex)
+    ) {
+      removeLinkDropMarker();
+      return;
+    }
+
+    clearDockDropHighlights();
+    dock.classList.add("is-link-drop-active");
+
+    var sourceLink = groupsEl.querySelector('.dashboard-home-link[data-link-id="' + draggedLinkId + '"]');
+    var marker = ensureLinkDropMarker(sourceLink ? sourceLink.offsetWidth : 98, sourceLink ? sourceLink.offsetHeight : 112);
+
+    if (referenceNode) {
+      dock.insertBefore(marker, referenceNode);
+    } else {
+      dock.appendChild(marker);
+    }
+
+    linkDropTarget = {
+      groupId: targetGroupId,
+      insertionIndex: insertionIndex,
+    };
+  }
+
   function resolveReferenceNodeFromPointer(clientX, clientY) {
     var cards = getGroupCards();
     var targetCard = document.elementFromPoint(clientX, clientY);
@@ -514,6 +611,52 @@
     return clientX < nearestRect.left + nearestRect.width / 2 ? nearestCard : getNextGroupCard(nearestCard);
   }
 
+  function resolveDockFromPointer(clientX, clientY) {
+    var target = document.elementFromPoint(clientX, clientY);
+    if (!target) return null;
+
+    var dock = target.closest(".dashboard-home-dock");
+    if (dock) return dock;
+
+    var card = target.closest(".dashboard-home-group");
+    if (!card) return null;
+    return card.querySelector(".dashboard-home-dock");
+  }
+
+  function resolveLinkReferenceNodeFromPointer(dock, clientX, clientY) {
+    if (!dock) return null;
+
+    var target = document.elementFromPoint(clientX, clientY);
+    var targetLink = target && target.closest(".dashboard-home-link");
+    if (targetLink && targetLink.closest(".dashboard-home-dock") === dock && targetLink.getAttribute("data-link-id") !== draggedLinkId) {
+      var targetRect = targetLink.getBoundingClientRect();
+      return clientX < targetRect.left + targetRect.width / 2 ? targetLink : getNextDockLink(targetLink);
+    }
+
+    var links = getDockLinks(dock).filter(function (linkNode) {
+      return linkNode.getAttribute("data-link-id") !== draggedLinkId;
+    });
+    if (!links.length) return null;
+
+    var nearestLink = null;
+    var nearestDistance = Infinity;
+    links.forEach(function (linkNode) {
+      var rect = linkNode.getBoundingClientRect();
+      var centerX = rect.left + rect.width / 2;
+      var centerY = rect.top + rect.height / 2;
+      var distance = Math.abs(clientX - centerX) + Math.abs(clientY - centerY) * 0.35;
+      if (distance < nearestDistance) {
+        nearestDistance = distance;
+        nearestLink = linkNode;
+      }
+    });
+
+    if (!nearestLink) return null;
+
+    var nearestRect = nearestLink.getBoundingClientRect();
+    return clientX < nearestRect.left + nearestRect.width / 2 ? nearestLink : getNextDockLink(nearestLink);
+  }
+
   function clearDragState() {
     removeDropMarker();
     Array.prototype.forEach.call(document.querySelectorAll(".dashboard-home-group.is-drag-origin"), function (card) {
@@ -521,6 +664,16 @@
     });
     draggedGroupId = null;
     draggedGroupOriginIndex = null;
+  }
+
+  function clearLinkDragState() {
+    removeLinkDropMarker();
+    Array.prototype.forEach.call(document.querySelectorAll(".dashboard-home-link.is-drag-origin"), function (linkNode) {
+      linkNode.classList.remove("is-drag-origin");
+    });
+    draggedLinkId = null;
+    draggedLinkGroupId = null;
+    draggedLinkOriginIndex = null;
   }
 
   function moveGroupToIndex(sourceId, insertionIndex) {
@@ -535,6 +688,24 @@
     var moved = state.groups.splice(sourceIndex, 1)[0];
     insertionIndex = Math.max(0, Math.min(insertionIndex, state.groups.length));
     state.groups.splice(insertionIndex, 0, moved);
+    return true;
+  }
+
+  function moveLinkToPosition(sourceGroupId, linkId, targetGroupId, insertionIndex) {
+    var sourceGroup = getGroup(sourceGroupId);
+    var targetGroup = getGroup(targetGroupId);
+    if (!sourceGroup || !targetGroup || insertionIndex === null || insertionIndex === undefined) return false;
+
+    var sourceIndex = sourceGroup.links.findIndex(function (link) {
+      return link.id === linkId;
+    });
+    if (sourceIndex < 0) return false;
+
+    if (sourceGroupId === targetGroupId && sourceIndex === insertionIndex) return false;
+
+    var movedLink = sourceGroup.links.splice(sourceIndex, 1)[0];
+    insertionIndex = Math.max(0, Math.min(insertionIndex, targetGroup.links.length));
+    targetGroup.links.splice(insertionIndex, 0, movedLink);
     return true;
   }
 
@@ -827,26 +998,51 @@
 
     groupsEl.addEventListener("dragstart", function (event) {
       var dragHandle = event.target.closest("[data-group-drag]");
-      if (!dragHandle) return;
+      if (dragHandle) {
+        draggedGroupId = dragHandle.getAttribute("data-group-drag");
+        var card = dragHandle.closest(".dashboard-home-group");
+        draggedGroupOriginIndex = state.groups.findIndex(function (group) {
+          return group.id === draggedGroupId;
+        });
+        if (card) card.classList.add("is-drag-origin");
 
-      draggedGroupId = dragHandle.getAttribute("data-group-drag");
-      var card = dragHandle.closest(".dashboard-home-group");
-      draggedGroupOriginIndex = state.groups.findIndex(function (group) {
-        return group.id === draggedGroupId;
-      });
-      if (card) card.classList.add("is-drag-origin");
+        if (event.dataTransfer) {
+          event.dataTransfer.effectAllowed = "move";
+          event.dataTransfer.setData("text/plain", draggedGroupId);
+        }
+        return;
+      }
 
+      var linkNode = event.target.closest("[data-link-id]");
+      if (!linkNode) return;
+
+      draggedLinkId = linkNode.getAttribute("data-link-id");
+      draggedLinkGroupId = linkNode.getAttribute("data-group-id");
+      var sourceGroup = getGroup(draggedLinkGroupId);
+      draggedLinkOriginIndex = sourceGroup ? sourceGroup.links.findIndex(function (link) {
+        return link.id === draggedLinkId;
+      }) : null;
+      linkNode.classList.add("is-drag-origin");
       if (event.dataTransfer) {
         event.dataTransfer.effectAllowed = "move";
-        event.dataTransfer.setData("text/plain", draggedGroupId);
+        event.dataTransfer.setData("text/plain", draggedLinkId);
       }
     });
 
     groupsEl.addEventListener("dragend", function () {
+      clearLinkDragState();
       clearDragState();
     });
 
     groupsEl.addEventListener("dragover", function (event) {
+      if (draggedLinkId) {
+        event.preventDefault();
+        var dock = resolveDockFromPointer(event.clientX, event.clientY);
+        if (!dock) return;
+        placeLinkDropMarker(dock, resolveLinkReferenceNodeFromPointer(dock, event.clientX, event.clientY));
+        return;
+      }
+
       if (!draggedGroupId) return;
       event.preventDefault();
 
@@ -854,6 +1050,19 @@
     });
 
     groupsEl.addEventListener("drop", function (event) {
+      if (draggedLinkId) {
+        event.preventDefault();
+
+        var sourceGroupId = draggedLinkGroupId;
+        var sourceLinkId = draggedLinkId;
+        var target = linkDropTarget;
+        clearLinkDragState();
+        if (!target || !moveLinkToPosition(sourceGroupId, sourceLinkId, target.groupId, target.insertionIndex)) return;
+        saveState();
+        render();
+        return;
+      }
+
       if (!draggedGroupId) return;
       event.preventDefault();
 
