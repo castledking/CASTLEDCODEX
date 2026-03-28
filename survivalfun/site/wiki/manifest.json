@@ -1,25 +1,6 @@
 {
   "shelves": [
     {
-      "slug": "drop-rates",
-      "name": "Drop Rates",
-      "description": "Gameplay reference pages for Survival Fun drop odds and other probability-based systems.",
-      "books": [
-        {
-          "slug": "mob-head-drop-rates",
-          "name": "Mob Head Drop Rates",
-          "description": "Mob head drop odds sourced from the Allium mob head listener.",
-          "pages": [
-            {
-              "slug": "mob-head-drop-rates",
-              "name": "Mob Head Drop Rates",
-              "source": "drop-rates/mob-head-drop-rates.md"
-            }
-          ]
-        }
-      ]
-    },
-    {
       "slug": "rules",
       "name": "Rules",
       "description": "Staff-facing moderation and gameplay enforcement references.",
@@ -43,6 +24,25 @@
               "slug": "punishment-tags",
               "name": "Punishment Tags",
               "source": "rules/punishment-tags.md"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "drop-rates",
+      "name": "Drop Rates",
+      "description": "Gameplay reference pages for Survival Fun drop odds and other probability-based systems.",
+      "books": [
+        {
+          "slug": "mob-head-drop-rates",
+          "name": "Mob Head Drop Rates",
+          "description": "Mob head drop odds sourced from the Allium mob head listener.",
+          "pages": [
+            {
+              "slug": "mob-head-drop-rates",
+              "name": "Mob Head Drop Rates",
+              "source": "drop-rates/mob-head-drop-rates.md"
             }
           ]
         }
