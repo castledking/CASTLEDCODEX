@@ -2001,6 +2001,22 @@ body.auth-open {
 .dashboard-list li + li {
   margin-top: 0.5rem;
 }
+.dashboard-cheatsheet-card {
+  padding: 1.2rem;
+}
+.dashboard-cheatsheet-media {
+  overflow: hidden;
+  border-radius: 20px;
+  border: 1px solid rgba(87, 105, 131, 0.24);
+  background:
+    radial-gradient(circle at top left, rgba(97, 241, 255, 0.08), transparent 38%),
+    rgba(7, 10, 16, 0.92);
+}
+.dashboard-cheatsheet-image {
+  display: block;
+  width: 100%;
+  height: auto;
+}
 .dashboard-home-panel {
   display: grid;
   gap: 1.25rem;

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>castled.codes Dashboard - Cheatsheet</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/logo.svg" />
+  <link rel="stylesheet" href="/css/style.css?v=19" />
+</head>
+<body class="dashboard-page" data-dashboard-route="cheatsheet">
+  <div class="dashboard-shell">
+    <aside class="dashboard-sidebar">
+      <a href="/" class="dashboard-brand">
+        <span class="logo-icon-wrap"><img src="/assets/logo.svg" alt="" class="logo-icon" width="40" height="40" /></span>
+        <span>
+          <strong>castled.codes</strong>
+          <small>Admin dashboard</small>
+        </span>
+      </a>
+
+      <div class="dashboard-sidebar-block">
+        <span class="dashboard-sidebar-label">Signed in as</span>
+        <strong class="dashboard-sidebar-email" id="dashboard-email">Checking session...</strong>
+      </div>
+
+      <nav class="dashboard-nav" aria-label="Dashboard features">
+        <a class="dashboard-tab" data-route-link="home" href="/dashboard/home/">Home</a>
+        <a class="dashboard-tab" data-route-link="embed" href="/dashboard/embed/">Embed Generator</a>
+        <a class="dashboard-tab" data-route-link="converter" href="/dashboard/converter/">Converter</a>
+        <a class="dashboard-tab" data-route-link="audio" href="/dashboard/audio/">Audio Replacer</a>
+        <a class="dashboard-tab" data-route-link="video" href="/dashboard/video/">Video Transformer</a>
+        <a class="dashboard-tab" data-route-link="wiki" href="/dashboard/wiki/">Wiki Editor</a>
+        <a class="dashboard-tab" data-route-link="cheatsheet" href="/dashboard/cheatsheet/">Cheatsheet</a>
+      </nav>
+
+      <div class="dashboard-sidebar-spacer"></div>
+
+      <div class="dashboard-sidebar-actions">
+        <a href="/editor" class="dashboard-sidebar-link">Open web editor</a>
+        <button type="button" class="dashboard-logout-btn" id="dashboard-logout-btn">Sign out</button>
+      </div>
+    </aside>
+
+    <main class="dashboard-workspace">
+      <div class="dashboard-alert" id="dashboard-alert" hidden></div>
+
+      <section class="dashboard-panel">
+        <div class="dashboard-panel-head">
+          <div>
+            <p class="dashboard-panel-kicker">Reference</p>
+            <h1>Cheatsheet</h1>
+            <p class="dashboard-panel-copy">A quick fullscreen reference for your local Neovim shortcuts without leaving the dashboard.</p>
+          </div>
+          <div class="dashboard-panel-actions">
+            <a class="dashboard-panel-link" href="/assets/cheatsheet.png" target="_blank" rel="noopener">Open image</a>
+          </div>
+        </div>
+
+        <div class="dashboard-editor-card dashboard-cheatsheet-card">
+          <div class="dashboard-cheatsheet-media">
+            <img class="dashboard-cheatsheet-image" src="/assets/cheatsheet.png" alt="Neovim cheatsheet" loading="eager" />
+          </div>
+        </div>
+
+        <p class="dashboard-panel-note">The image is served directly from `castled.codes/assets/cheatsheet.png` so replacing that file updates the reference page.</p>
+      </section>
+    </main>
+  </div>
+
+  <script src="/js/main.js?v=1"></script>
+  <script src="/js/dashboard.js?v=4"></script>
+</body>
+</html>
