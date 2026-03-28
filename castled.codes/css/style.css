@@ -1703,6 +1703,172 @@ body.auth-open {
   overflow: hidden;
 }
 
+.dashboard-page {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at top, rgba(36, 92, 105, 0.18), transparent 32%),
+    linear-gradient(180deg, #0d1117 0%, #101720 100%);
+}
+.dashboard-main {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 3rem;
+}
+.dashboard-hero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+}
+.dashboard-kicker {
+  margin: 0 0 0.4rem;
+  color: #61f1ff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.dashboard-hero h1 {
+  margin: 0;
+  font-size: clamp(2rem, 5vw, 3.4rem);
+  line-height: 0.95;
+}
+.dashboard-lead {
+  max-width: 620px;
+  margin: 0.7rem 0 0;
+  color: var(--text-muted);
+  font-size: 1rem;
+}
+.dashboard-identity {
+  min-width: 240px;
+  padding: 1rem 1.15rem;
+  border-radius: 18px;
+  border: 1px solid rgba(87, 105, 131, 0.3);
+  background: rgba(255, 255, 255, 0.04);
+}
+.dashboard-identity-label {
+  display: block;
+  margin-bottom: 0.35rem;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+.dashboard-identity strong {
+  font-size: 1.05rem;
+}
+.dashboard-logout-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.dashboard-logout-btn:hover,
+.dashboard-logout-btn:focus-visible {
+  border-color: rgba(97, 241, 255, 0.75);
+  color: #61f1ff;
+  outline: none;
+}
+.dashboard-alert {
+  margin-bottom: 1.5rem;
+  padding: 0.95rem 1rem;
+  border-radius: 14px;
+  border: 1px solid rgba(87, 105, 131, 0.28);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+}
+.dashboard-alert.is-success {
+  border-color: rgba(63, 185, 80, 0.4);
+  background: rgba(63, 185, 80, 0.12);
+  color: #c7ffd0;
+}
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+.dashboard-card {
+  padding: 1.4rem;
+  border-radius: 22px;
+  border: 1px solid rgba(87, 105, 131, 0.28);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.02)),
+    rgba(13, 19, 29, 0.92);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.22);
+}
+.dashboard-card--accent {
+  background:
+    radial-gradient(circle at top right, rgba(97, 241, 255, 0.14), transparent 28%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.02)),
+    rgba(13, 19, 29, 0.92);
+}
+.dashboard-card-label {
+  margin: 0 0 0.5rem;
+  color: #61f1ff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.dashboard-card h2 {
+  margin: 0 0 1rem;
+  font-size: 1.45rem;
+}
+.dashboard-actions {
+  display: grid;
+  gap: 0.85rem;
+}
+.dashboard-action {
+  display: block;
+  padding: 1rem 1.05rem;
+  border-radius: 16px;
+  border: 1px solid rgba(87, 105, 131, 0.28);
+  background: rgba(255, 255, 255, 0.03);
+  text-decoration: none;
+}
+.dashboard-action:hover {
+  text-decoration: none;
+  border-color: rgba(97, 241, 255, 0.55);
+}
+.dashboard-action-title {
+  display: block;
+  color: var(--text);
+  font-weight: 700;
+}
+.dashboard-action-copy {
+  display: block;
+  margin-top: 0.35rem;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+.dashboard-list {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--text);
+}
+.dashboard-list li + li {
+  margin-top: 0.5rem;
+}
+.dashboard-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+.dashboard-tags span {
+  padding: 0.48rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid rgba(87, 105, 131, 0.28);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font-size: 0.88rem;
+}
+
 @media (max-width: 700px) {
   .profile-main {
     padding-top: 1.25rem;
@@ -1746,6 +1912,14 @@ body.auth-open {
 
   .auth-title {
     font-size: 1.65rem;
+  }
+
+  .dashboard-main {
+    padding-top: 1.5rem;
+  }
+
+  .dashboard-grid {
+    grid-template-columns: 1fr;
   }
 }
 

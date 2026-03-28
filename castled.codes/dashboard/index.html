@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>castled.codes Admin Dashboard</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/logo.svg" />
+  <link rel="stylesheet" href="/css/style.css?v=9" />
+</head>
+<body class="dashboard-page">
+  <header class="site-header">
+    <div class="header-left">
+      <a href="/" class="logo-wrap">
+        <span class="logo-icon-wrap"><img src="/assets/logo.svg" alt="" class="logo-icon" width="40" height="40" /></span>
+        <span class="logo-text">castled.codes</span>
+      </a>
+    </div>
+    <nav class="header-nav">
+      <a href="/editor" class="nav-link">Web Editor</a>
+      <button type="button" class="dashboard-logout-btn" id="dashboard-logout-btn">Sign out</button>
+    </nav>
+  </header>
+
+  <main class="dashboard-main">
+    <section class="dashboard-hero">
+      <div>
+        <p class="dashboard-kicker">Private workspace</p>
+        <h1>Admin dashboard</h1>
+        <p class="dashboard-lead">A protected workspace for deployments, quick access, and site operations.</p>
+      </div>
+      <div class="dashboard-identity">
+        <span class="dashboard-identity-label">Signed in as</span>
+        <strong id="dashboard-email">Checking session...</strong>
+      </div>
+    </section>
+
+    <div class="dashboard-alert" id="dashboard-alert" hidden></div>
+
+    <section class="dashboard-grid">
+      <article class="dashboard-card dashboard-card--accent">
+        <p class="dashboard-card-label">Quick actions</p>
+        <h2>Working set</h2>
+        <div class="dashboard-actions">
+          <a class="dashboard-action" href="/editor">
+            <span class="dashboard-action-title">Open web editor</span>
+            <span class="dashboard-action-copy">Jump directly into the browser editor session flow.</span>
+          </a>
+          <a class="dashboard-action" href="/">
+            <span class="dashboard-action-title">Return to homepage</span>
+            <span class="dashboard-action-copy">Go back to the public site view without leaving the session.</span>
+          </a>
+        </div>
+      </article>
+
+      <article class="dashboard-card">
+        <p class="dashboard-card-label">Environment</p>
+        <h2>Session guardrails</h2>
+        <ul class="dashboard-list">
+          <li>IP allowlist is enforced before login is shown.</li>
+          <li>Email and password are validated by the backend.</li>
+          <li>Auth state is stored in a secure `HttpOnly` cookie.</li>
+        </ul>
+      </article>
+
+      <article class="dashboard-card">
+        <p class="dashboard-card-label">Deployment notes</p>
+        <h2>Upload workflow</h2>
+        <ul class="dashboard-list">
+          <li>Changes in this repo are intended for direct upload to production paths.</li>
+          <li>Deleted files do not disappear remotely until you remove them manually.</li>
+          <li>Use this page as the landing area for future deployment controls.</li>
+        </ul>
+      </article>
+
+      <article class="dashboard-card">
+        <p class="dashboard-card-label">Next buildout</p>
+        <h2>Suggested modules</h2>
+        <div class="dashboard-tags">
+          <span>Deploy queue</span>
+          <span>File diff view</span>
+          <span>Remote command snippets</span>
+          <span>Release notes</span>
+          <span>Editor sessions</span>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script src="/js/main.js?v=1"></script>
+  <script src="/js/dashboard.js?v=1"></script>
+</body>
+</html>

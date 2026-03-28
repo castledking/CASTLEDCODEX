@@ -14,6 +14,8 @@
     "Clean code always looks like it was written by someone who cares.",
   ];
 
+  var DASHBOARD_PATH = "/dashboard/";
+
   var quoteEl = document.getElementById("profile-quote");
   var pluginSelect = document.getElementById("plugin-select");
   var downloadBtn = document.getElementById("plugin-download-btn");
@@ -30,9 +32,6 @@
   var emailInput = document.getElementById("admin-email");
   var passwordInput = document.getElementById("admin-password");
   var authSubmit = authForm ? authForm.querySelector("button[type='submit']") : null;
-  var dashboard = document.getElementById("admin-dashboard");
-  var dashboardEmail = document.getElementById("admin-dashboard-email");
-  var logoutBtn = document.getElementById("admin-logout-btn");
 
   function rotateQuote() {
     if (!quoteEl) return;
@@ -71,16 +70,14 @@
   function setAuthView(view, payload) {
     payload = payload || {};
 
-    if (!authForm || !dashboard || !authTitle || !authCopy) return;
+    if (!authForm || !authTitle || !authCopy) return;
 
     authForm.hidden = view !== "form";
-    dashboard.hidden = view !== "dashboard";
 
     if (view === "loading") {
       authTitle.textContent = "Checking access";
       authCopy.textContent = "Verifying IP allowlist and session status.";
       authForm.hidden = true;
-      dashboard.hidden = true;
       showAlert("Checking owner access...", "");
       return;
     }
@@ -89,16 +86,6 @@
       authTitle.textContent = "Access denied";
       authCopy.textContent = "This sign in is restricted to the allowed IP address.";
       showAlert(payload.message || "You aren't allowed to be here.", "error");
-      return;
-    }
-
-    if (view === "dashboard") {
-      authTitle.textContent = "Dashboard";
-      authCopy.textContent = "Authenticated successfully. This space is ready for your private controls.";
-      if (dashboardEmail) {
-        dashboardEmail.textContent = payload.email || "";
-      }
-      showAlert(payload.message || "Signed in successfully.", "success");
       return;
     }
 
@@ -140,7 +127,7 @@
     }
 
     if (data.authenticated) {
-      setAuthView("dashboard", { email: data.email, message: "Allowed IP verified." });
+      window.location.href = DASHBOARD_PATH;
       return;
     }
 
@@ -198,10 +185,7 @@
         setAuthView("denied", { message: data.message || "You aren't allowed to be here." });
       } else if (data.authenticated) {
         passwordInput.value = "";
-        setAuthView("dashboard", {
-          email: data.email,
-          message: data.message || "Signed in successfully.",
-        });
+        window.location.href = DASHBOARD_PATH;
       } else {
         setAuthView("form", {
           message: (data && data.message) || "Sign in failed.",
@@ -216,22 +200,6 @@
     } finally {
       authSubmit.disabled = false;
     }
-  }
-
-  async function logout() {
-    try {
-      await fetch("/api/admin/logout", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { Accept: "application/json" },
-      });
-    } catch (error) {
-      // Ignore logout transport errors and reset the modal state locally.
-    }
-
-    if (passwordInput) passwordInput.value = "";
-    setAuthView("form", { message: "Signed out.", tone: "success" });
-    if (emailInput) emailInput.focus();
   }
 
   if (quoteEl) {
@@ -260,7 +228,12 @@
     authTrigger.addEventListener("click", openAuthModal);
 
     authShell.addEventListener("click", function (event) {
-      if (event.target && event.target.hasAttribute("data-auth-close")) {
+      var closeTarget =
+        event.target &&
+        typeof event.target.closest === "function" &&
+        event.target.closest("[data-auth-close]");
+
+      if (closeTarget) {
         closeAuthModal();
       }
     });
@@ -274,9 +247,5 @@
 
   if (authForm) {
     authForm.addEventListener("submit", submitLogin);
-  }
-
-  if (logoutBtn) {
-    logoutBtn.addEventListener("click", logout);
   }
 })();
