@@ -69,6 +69,9 @@
   var activeLinkMenu = null;
   var activeGroupMenu = null;
   var draggedGroupId = null;
+  var draggedGroupOriginIndex = null;
+  var dropInsertionIndex = null;
+  var dropMarker = null;
   var pendingLinkIcon = "";
 
   function showAlert(message, tone) {
@@ -414,27 +417,94 @@
     renderGroups();
   }
 
-  function clearDropTargets() {
-    if (!groupsEl) return;
-    Array.prototype.forEach.call(groupsEl.querySelectorAll(".dashboard-home-group.is-drop-target"), function (card) {
-      card.classList.remove("is-drop-target");
-    });
+  function getGroupCards() {
+    if (!groupsEl) return [];
+    return Array.prototype.slice.call(groupsEl.querySelectorAll(".dashboard-home-group"));
   }
 
-  function moveGroup(sourceId, targetId) {
-    if (!sourceId || !targetId || sourceId === targetId) return false;
+  function getNextGroupCard(card) {
+    var sibling = card ? card.nextElementSibling : null;
+    while (sibling && !sibling.classList.contains("dashboard-home-group")) {
+      sibling = sibling.nextElementSibling;
+    }
+    return sibling;
+  }
+
+  function removeDropMarker() {
+    if (dropMarker && dropMarker.parentNode) {
+      dropMarker.parentNode.removeChild(dropMarker);
+    }
+    dropInsertionIndex = null;
+  }
+
+  function ensureDropMarker(width, height) {
+    if (!dropMarker) {
+      dropMarker = document.createElement("div");
+      dropMarker.className = "dashboard-home-drop-marker";
+      dropMarker.innerHTML = '<span class="dashboard-home-drop-marker-copy">Drop here</span>';
+    }
+
+    if (width) dropMarker.style.width = Math.round(width) + "px";
+    if (height) dropMarker.style.minHeight = Math.round(height) + "px";
+    return dropMarker;
+  }
+
+  function computeInsertionIndex(referenceNode) {
+    var cards = getGroupCards();
+    var sourceIndex = state.groups.findIndex(function (group) {
+      return group.id === draggedGroupId;
+    });
+
+    if (sourceIndex < 0) return null;
+
+    var insertionIndex = referenceNode ? cards.indexOf(referenceNode) : cards.length;
+    if (insertionIndex < 0) return null;
+    if (sourceIndex < insertionIndex) insertionIndex -= 1;
+    return insertionIndex;
+  }
+
+  function placeDropMarker(referenceNode) {
+    if (!groupsEl || !draggedGroupId) return;
+
+    var insertionIndex = computeInsertionIndex(referenceNode);
+    if (insertionIndex === null || insertionIndex === draggedGroupOriginIndex) {
+      removeDropMarker();
+      return;
+    }
+
+    var sourceCard = groupsEl.querySelector('.dashboard-home-group[data-group-id="' + draggedGroupId + '"]');
+    var marker = ensureDropMarker(sourceCard ? sourceCard.offsetWidth : 280, sourceCard ? sourceCard.offsetHeight : 180);
+
+    if (referenceNode) {
+      groupsEl.insertBefore(marker, referenceNode);
+    } else {
+      groupsEl.appendChild(marker);
+    }
+
+    dropInsertionIndex = insertionIndex;
+  }
+
+  function clearDragState() {
+    removeDropMarker();
+    Array.prototype.forEach.call(document.querySelectorAll(".dashboard-home-group.is-drag-origin"), function (card) {
+      card.classList.remove("is-drag-origin");
+    });
+    draggedGroupId = null;
+    draggedGroupOriginIndex = null;
+  }
+
+  function moveGroupToIndex(sourceId, insertionIndex) {
+    if (!sourceId || insertionIndex === null || insertionIndex === undefined) return false;
 
     var sourceIndex = state.groups.findIndex(function (group) {
       return group.id === sourceId;
     });
-    var targetIndex = state.groups.findIndex(function (group) {
-      return group.id === targetId;
-    });
 
-    if (sourceIndex < 0 || targetIndex < 0) return false;
+    if (sourceIndex < 0 || sourceIndex === insertionIndex) return false;
 
     var moved = state.groups.splice(sourceIndex, 1)[0];
-    state.groups.splice(targetIndex, 0, moved);
+    insertionIndex = Math.max(0, Math.min(insertionIndex, state.groups.length));
+    state.groups.splice(insertionIndex, 0, moved);
     return true;
   }
 
@@ -731,7 +801,10 @@
 
       draggedGroupId = dragHandle.getAttribute("data-group-drag");
       var card = dragHandle.closest(".dashboard-home-group");
-      if (card) card.classList.add("is-dragging");
+      draggedGroupOriginIndex = state.groups.findIndex(function (group) {
+        return group.id === draggedGroupId;
+      });
+      if (card) card.classList.add("is-drag-origin");
 
       if (event.dataTransfer) {
         event.dataTransfer.effectAllowed = "move";
@@ -740,35 +813,37 @@
     });
 
     groupsEl.addEventListener("dragend", function () {
-      clearDropTargets();
-      Array.prototype.forEach.call(groupsEl.querySelectorAll(".dashboard-home-group.is-dragging"), function (card) {
-        card.classList.remove("is-dragging");
-      });
-      draggedGroupId = null;
+      clearDragState();
     });
 
     groupsEl.addEventListener("dragover", function (event) {
       if (!draggedGroupId) return;
+      event.preventDefault();
 
       var targetCard = event.target.closest(".dashboard-home-group");
-      if (!targetCard || targetCard.getAttribute("data-group-id") === draggedGroupId) return;
+      if (!targetCard) {
+        placeDropMarker(null);
+        return;
+      }
 
-      event.preventDefault();
-      clearDropTargets();
-      targetCard.classList.add("is-drop-target");
+      if (targetCard.getAttribute("data-group-id") === draggedGroupId) {
+        removeDropMarker();
+        return;
+      }
+
+      var rect = targetCard.getBoundingClientRect();
+      var useBefore = event.clientX < rect.left + rect.width / 2;
+      placeDropMarker(useBefore ? targetCard : getNextGroupCard(targetCard));
     });
 
     groupsEl.addEventListener("drop", function (event) {
       if (!draggedGroupId) return;
+      event.preventDefault();
 
-      var targetCard = event.target.closest(".dashboard-home-group");
-      clearDropTargets();
-      if (!targetCard) return;
-
-      var targetGroupId = targetCard.getAttribute("data-group-id");
-      if (!moveGroup(draggedGroupId, targetGroupId)) return;
-
-      draggedGroupId = null;
+      var sourceId = draggedGroupId;
+      var insertionIndex = dropInsertionIndex;
+      clearDragState();
+      if (!moveGroupToIndex(sourceId, insertionIndex)) return;
       persist("Group order updated.");
     });
   }

@@ -2189,9 +2189,57 @@ body.auth-open {
   opacity: 0.48;
   transform: scale(0.985);
 }
-.dashboard-home-group.is-drop-target {
-  border-color: rgba(97, 241, 255, 0.58);
-  box-shadow: 0 0 0 2px rgba(97, 241, 255, 0.18), 0 16px 34px rgba(0, 0, 0, 0.18);
+.dashboard-home-group.is-drag-origin {
+  border-style: dashed;
+  border-color: rgba(97, 241, 255, 0.5);
+  background:
+    linear-gradient(180deg, rgba(4, 7, 13, 0.18), rgba(4, 7, 13, 0.34)),
+    rgba(10, 18, 28, 0.32);
+  box-shadow: inset 0 0 0 1px rgba(97, 241, 255, 0.12);
+}
+.dashboard-home-group.is-drag-origin .dashboard-home-group-head,
+.dashboard-home-group.is-drag-origin .dashboard-home-dock {
+  opacity: 0.22;
+}
+.dashboard-home-group.is-drag-origin::before {
+  content: "Original position";
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  z-index: 2;
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  border: 1px dashed rgba(97, 241, 255, 0.45);
+  background: rgba(4, 9, 15, 0.58);
+  color: #8feeff;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.dashboard-home-drop-marker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 240px;
+  padding: 1rem;
+  border-radius: 28px;
+  border: 1px dashed rgba(97, 241, 255, 0.72);
+  background:
+    linear-gradient(180deg, rgba(97, 241, 255, 0.1), rgba(97, 241, 255, 0.04)),
+    rgba(7, 14, 23, 0.56);
+  box-shadow: 0 0 0 2px rgba(97, 241, 255, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+  pointer-events: none;
+}
+.dashboard-home-drop-marker-copy {
+  padding: 0.4rem 0.8rem;
+  border-radius: 999px;
+  background: rgba(5, 9, 15, 0.62);
+  color: #8feeff;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 .dashboard-home-link {
   display: flex;
@@ -2528,6 +2576,10 @@ body.auth-open {
   .dashboard-home-link {
     width: 100%;
     min-width: 0;
+  }
+
+  .dashboard-home-drop-marker {
+    width: 100% !important;
   }
 
   .dashboard-embed-frame-wrap,
