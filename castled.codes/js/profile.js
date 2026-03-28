@@ -110,7 +110,6 @@
   function openAuthModal() {
     if (!authShell) return;
     authShell.hidden = false;
-    document.body.classList.add("auth-open");
     if (authTrigger) authTrigger.setAttribute("aria-expanded", "true");
     setAuthView("loading");
     loadSessionState();
@@ -119,7 +118,6 @@
   function closeAuthModal() {
     if (!authShell) return;
     authShell.hidden = true;
-    document.body.classList.remove("auth-open");
     if (authTrigger) authTrigger.setAttribute("aria-expanded", "false");
   }
 
@@ -257,9 +255,20 @@
   }
 
   if (authTrigger && authShell) {
-    authTrigger.addEventListener("click", openAuthModal);
+    authTrigger.addEventListener("click", function (event) {
+      event.stopPropagation();
+
+      if (!authShell.hidden) {
+        closeAuthModal();
+        return;
+      }
+
+      openAuthModal();
+    });
 
     authShell.addEventListener("click", function (event) {
+      event.stopPropagation();
+
       if (event.target && event.target.hasAttribute("data-auth-close")) {
         closeAuthModal();
       }
@@ -269,6 +278,13 @@
       if (event.key === "Escape" && !authShell.hidden) {
         closeAuthModal();
       }
+    });
+
+    document.addEventListener("click", function (event) {
+      if (authShell.hidden) return;
+      if (authShell.contains(event.target)) return;
+      if (authTrigger.contains(event.target)) return;
+      closeAuthModal();
     });
   }
 

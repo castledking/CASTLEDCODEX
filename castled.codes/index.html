@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>castled.codes – Plugins &amp; Open Source</title>
   <link rel="icon" type="image/svg+xml" href="/assets/logo.svg" />
-  <link rel="stylesheet" href="/css/style.css?v=5" />
+  <link rel="stylesheet" href="/css/style.css?v=6" />
 </head>
 <body class="profile-page">
   <header class="site-header">
@@ -93,6 +93,42 @@
         </video>
         <img class="profile-pic profile-pic-img" src="/assets/profile.gif" alt="" />
       </button>
+      <div class="auth-shell" id="admin-auth-shell" hidden>
+        <section class="auth-dialog" role="dialog" aria-modal="false" aria-labelledby="admin-auth-title">
+          <button type="button" class="auth-close" data-auth-close aria-label="Close sign in">
+            <span aria-hidden="true">×</span>
+          </button>
+          <p class="auth-kicker">Private access</p>
+          <h2 class="auth-title" id="admin-auth-title">Owner sign in</h2>
+          <p class="auth-copy" id="admin-auth-copy">Sign in with your email and password. Access is limited to the allowed IP.</p>
+          <div class="auth-alert" id="admin-auth-alert" hidden></div>
+
+          <form class="auth-form" id="admin-auth-form">
+            <label class="auth-label" for="admin-email">Email</label>
+            <input class="auth-input" id="admin-email" name="email" type="email" autocomplete="email" required />
+
+            <label class="auth-label" for="admin-password">Password</label>
+            <input class="auth-input" id="admin-password" name="password" type="password" autocomplete="current-password" required />
+
+            <button type="submit" class="auth-submit">Sign in</button>
+          </form>
+
+          <section class="admin-dashboard" id="admin-dashboard" hidden>
+            <div class="admin-dashboard-panel">
+              <p class="admin-dashboard-label">Signed in</p>
+              <p class="admin-dashboard-email" id="admin-dashboard-email"></p>
+              <h3>Dashboard placeholder</h3>
+              <p>This access gate is live. Dashboard content can be added here next.</p>
+              <ul class="admin-dashboard-list">
+                <li>Email/password check is active.</li>
+                <li>Allowed IP check is active.</li>
+                <li>Session is stored in a secure `HttpOnly` cookie.</li>
+              </ul>
+              <button type="button" class="auth-submit auth-submit--secondary" id="admin-logout-btn">Sign out</button>
+            </div>
+          </section>
+        </section>
+      </div>
     </div>
 
     <div class="profile-modal">
@@ -122,50 +158,12 @@
     </div>
   </main>
 
-  <div class="auth-shell" id="admin-auth-shell" hidden>
-    <div class="auth-backdrop" data-auth-close></div>
-    <section class="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="admin-auth-title">
-      <button type="button" class="auth-close" data-auth-close aria-label="Close sign in">
-        <span aria-hidden="true">×</span>
-      </button>
-      <p class="auth-kicker">Private access</p>
-      <h2 class="auth-title" id="admin-auth-title">Owner sign in</h2>
-      <p class="auth-copy" id="admin-auth-copy">Sign in with your email and password. Access is limited to the allowed IP.</p>
-      <div class="auth-alert" id="admin-auth-alert" hidden></div>
-
-      <form class="auth-form" id="admin-auth-form">
-        <label class="auth-label" for="admin-email">Email</label>
-        <input class="auth-input" id="admin-email" name="email" type="email" autocomplete="email" required />
-
-        <label class="auth-label" for="admin-password">Password</label>
-        <input class="auth-input" id="admin-password" name="password" type="password" autocomplete="current-password" required />
-
-        <button type="submit" class="auth-submit">Sign in</button>
-      </form>
-
-      <section class="admin-dashboard" id="admin-dashboard" hidden>
-        <div class="admin-dashboard-panel">
-          <p class="admin-dashboard-label">Signed in</p>
-          <p class="admin-dashboard-email" id="admin-dashboard-email"></p>
-          <h3>Dashboard placeholder</h3>
-          <p>This access gate is live. Dashboard content can be added here next.</p>
-          <ul class="admin-dashboard-list">
-            <li>Email/password check is active.</li>
-            <li>Allowed IP check is active.</li>
-            <li>Session is stored in a secure `HttpOnly` cookie.</li>
-          </ul>
-          <button type="button" class="auth-submit auth-submit--secondary" id="admin-logout-btn">Sign out</button>
-        </div>
-      </section>
-    </section>
-  </div>
-
   <footer class="site-footer">
     <span>castled.codes</span>
     <span>Copyright © 2025</span>
   </footer>
 
   <script src="/js/main.js?v=1"></script>
-  <script src="/js/profile.js?v=2"></script>
+  <script src="/js/profile.js?v=3"></script>
 </body>
 </html>

@@ -1386,6 +1386,8 @@ img.logo-icon {
   align-items: center;
   gap: 1rem;
   margin-bottom: 1.5rem;
+  position: relative;
+  z-index: 5;
 }
 .profile-logo {
   width: 80px;
@@ -1526,24 +1528,17 @@ img.logo-icon {
 }
 
 .auth-shell {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1.5rem;
-}
-.auth-backdrop {
   position: absolute;
-  inset: 0;
-  background: rgba(4, 8, 14, 0.78);
-  backdrop-filter: blur(12px);
+  top: calc(100% - 1rem);
+  left: 50%;
+  z-index: 8;
+  width: min(92vw, 470px);
+  padding-top: 2.75rem;
+  transform: translateX(-50%);
 }
 .auth-dialog {
   position: relative;
-  z-index: 1;
-  width: min(100%, 470px);
+  width: 100%;
   padding: 1.75rem;
   border-radius: 24px;
   border: 1px solid rgba(87, 105, 131, 0.36);
@@ -1551,6 +1546,18 @@ img.logo-icon {
     radial-gradient(circle at top, rgba(40, 103, 120, 0.18), transparent 42%),
     linear-gradient(180deg, rgba(9, 15, 25, 0.98), rgba(16, 23, 35, 0.96));
   box-shadow: 0 28px 80px rgba(0, 0, 0, 0.5);
+}
+.auth-dialog::before {
+  content: "";
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  width: 22px;
+  height: 22px;
+  border-top: 1px solid rgba(87, 105, 131, 0.36);
+  border-left: 1px solid rgba(87, 105, 131, 0.36);
+  background: rgb(13, 20, 31);
+  transform: translateX(-50%) rotate(45deg);
 }
 .auth-close {
   position: absolute;
@@ -1693,9 +1700,6 @@ img.logo-icon {
 .admin-dashboard-list li + li {
   margin-top: 0.35rem;
 }
-body.auth-open {
-  overflow: hidden;
-}
 
 @media (max-width: 700px) {
   .profile-main {
@@ -1733,10 +1737,6 @@ body.auth-open {
     width: 100%;
   }
 
-  .auth-shell {
-    padding: 1rem;
-  }
-
   .auth-dialog {
     padding: 1.25rem;
     border-radius: 20px;
@@ -1744,6 +1744,12 @@ body.auth-open {
 
   .auth-title {
     font-size: 1.65rem;
+  }
+
+  .auth-shell {
+    width: min(96vw, 420px);
+    top: calc(100% - 0.75rem);
+    padding-top: 2.25rem;
   }
 }
 
