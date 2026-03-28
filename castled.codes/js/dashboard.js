@@ -1,11 +1,16 @@
 (function () {
   "use strict";
 
+  var TOOL_URLS = {
+    audio: "https://audio.castled.codes/",
+    video: "https://video.castled.codes/",
+  };
+
+  var route = document.body.getAttribute("data-dashboard-route") || "";
   var emailEl = document.getElementById("dashboard-email");
   var alertEl = document.getElementById("dashboard-alert");
   var logoutBtn = document.getElementById("dashboard-logout-btn");
-  var tabButtons = Array.prototype.slice.call(document.querySelectorAll("[data-tab]"));
-  var panels = Array.prototype.slice.call(document.querySelectorAll("[data-panel]"));
+  var routeLinks = Array.prototype.slice.call(document.querySelectorAll("[data-route-link]"));
   var inputEl = document.getElementById("converter-input");
   var outputEl = document.getElementById("converter-output");
   var bbcodeToMdBtn = document.getElementById("bbcode-to-md-btn");
@@ -13,6 +18,10 @@
   var clearBtn = document.getElementById("converter-clear-btn");
   var swapBtn = document.getElementById("converter-swap-btn");
   var copyButtons = Array.prototype.slice.call(document.querySelectorAll("[data-copy-target]"));
+  var audioFrame = document.getElementById("audio-replacer-frame");
+  var audioLink = document.getElementById("audio-replacer-link");
+  var videoFrame = document.getElementById("video-transformer-frame");
+  var videoLink = document.getElementById("video-transformer-link");
 
   function showAlert(message, tone) {
     if (!alertEl) return;
@@ -32,18 +41,19 @@
     window.location.replace("/");
   }
 
-  function activateTab(tabId) {
-    tabButtons.forEach(function (button) {
-      var isActive = button.getAttribute("data-tab") === tabId;
-      button.classList.toggle("is-active", isActive);
-      button.setAttribute("aria-pressed", isActive ? "true" : "false");
+  function markActiveRoute() {
+    routeLinks.forEach(function (link) {
+      var isActive = link.getAttribute("data-route-link") === route;
+      link.classList.toggle("is-active", isActive);
+      link.setAttribute("aria-current", isActive ? "page" : "false");
     });
+  }
 
-    panels.forEach(function (panel) {
-      var isActive = panel.getAttribute("data-panel") === tabId;
-      panel.hidden = !isActive;
-      panel.classList.toggle("is-active", isActive);
-    });
+  function applyToolUrls() {
+    if (audioFrame) audioFrame.src = TOOL_URLS.audio;
+    if (audioLink) audioLink.href = TOOL_URLS.audio;
+    if (videoFrame) videoFrame.src = TOOL_URLS.video;
+    if (videoLink) videoLink.href = TOOL_URLS.video;
   }
 
   function makePlaceholderStore() {
@@ -62,10 +72,6 @@
     };
   }
 
-  function escapeRegExp(value) {
-    return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  }
-
   function trimEmptyLines(value) {
     return value.replace(/^\s+|\s+$/g, "");
   }
@@ -73,7 +79,7 @@
   function protectTagBlocks(text, store, tags, handler) {
     tags.forEach(function (tag) {
       var pattern = new RegExp("\\[" + tag + "(?:=([^\\]]+))?\\]([\\s\\S]*?)\\[\\/" + tag + "\\]", "gi");
-      text = text.replace(pattern, function (match, arg, body) {
+      text = text.replace(pattern, function (_match, arg, body) {
         return store.take(handler(tag.toUpperCase(), arg, body));
       });
     });
@@ -85,9 +91,7 @@
       return trimEmptyLines(item);
     }).filter(Boolean);
 
-    if (!parts.length) {
-      return trimEmptyLines(body);
-    }
+    if (!parts.length) return trimEmptyLines(body);
 
     if (listType === "1") {
       return parts.map(function (item, index) {
@@ -103,9 +107,7 @@
   function convertTablesToMarkdown(text) {
     return text.replace(/\[TABLE\]([\s\S]*?)\[\/TABLE\]/gi, function (_, tableBody) {
       var rowMatches = tableBody.match(/\[TR[0-9]*\]([\s\S]*?)\[\/TR[0-9]*\]/gi);
-      if (!rowMatches || !rowMatches.length) {
-        return trimEmptyLines(tableBody);
-      }
+      if (!rowMatches || !rowMatches.length) return trimEmptyLines(tableBody);
 
       var rows = rowMatches.map(function (rowMatch) {
         var cells = [];
@@ -121,36 +123,23 @@
         return row.length > 0;
       });
 
-      if (!rows.length) {
-        return trimEmptyLines(tableBody);
-      }
+      if (!rows.length) return trimEmptyLines(tableBody);
 
       var maxColumns = rows.reduce(function (largest, row) {
         return Math.max(largest, row.length);
       }, 0);
 
       rows = rows.map(function (row) {
-        while (row.length < maxColumns) {
-          row.push({ isHeader: false, content: "" });
-        }
+        while (row.length < maxColumns) row.push({ isHeader: false, content: "" });
         return row;
       });
 
       var headerRow = rows[0];
-      var hasHeader = headerRow.some(function (cell) {
-        return cell.isHeader;
-      });
-
       var markdown = [];
       markdown.push("| " + headerRow.map(function (cell) { return cell.content || " "; }).join(" | ") + " |");
       markdown.push("| " + headerRow.map(function () { return "---"; }).join(" | ") + " |");
 
-      var bodyRows = hasHeader ? rows.slice(1) : rows.slice(1);
-      if (!hasHeader) {
-        markdown[0] = "| " + headerRow.map(function (cell) { return cell.content || " "; }).join(" | ") + " |";
-      }
-
-      bodyRows.forEach(function (row) {
+      rows.slice(1).forEach(function (row) {
         markdown.push("| " + row.map(function (cell) { return cell.content || " "; }).join(" | ") + " |");
       });
 
@@ -181,9 +170,7 @@
       return "`" + trimEmptyLines(body) + "`";
     });
 
-    while (/\[TABLE\]/i.test(text)) {
-      text = convertTablesToMarkdown(text);
-    }
+    while (/\[TABLE\]/i.test(text)) text = convertTablesToMarkdown(text);
 
     text = text.replace(/\[LIST(?:=([^\]]+))?\]([\s\S]*?)\[\/LIST\]/gi, function (_, listType, body) {
       return convertListBlockToMarkdown((listType || "").trim(), body);
@@ -198,24 +185,18 @@
         dailymotion: "https://www.dailymotion.com/video/" + value,
         facebook: "https://www.facebook.com/watch/?v=" + value,
       };
-      var url = urlMap[normalizedSite] || value;
-      return "[Embedded " + normalizedSite + " media](" + url + ")";
+      return "[Embedded " + normalizedSite + " media](" + (urlMap[normalizedSite] || value) + ")";
     });
 
     text = text.replace(/\[IMG\]([\s\S]*?)\[\/IMG\]/gi, function (_, body) {
-      var value = trimEmptyLines(body);
-      return "![](" + value + ")";
+      return "![](" + trimEmptyLines(body) + ")";
     });
-
     text = text.replace(/\[ATTACH(?:=([^\]]+))?\]([\s\S]*?)\[\/ATTACH\]/gi, function (_, mode, id) {
-      var suffix = mode ? " " + trimEmptyLines(mode) : "";
-      return "[Attachment" + suffix + ": " + trimEmptyLines(id) + "]";
+      return "[Attachment" + (mode ? " " + trimEmptyLines(mode) : "") + ": " + trimEmptyLines(id) + "]";
     });
-
     text = text.replace(/\[USER=([^\]]+)\]([\s\S]*?)\[\/USER\]/gi, function (_, id, label) {
       return "[" + trimEmptyLines(label) + "](https://www.spigotmc.org/members/" + trimEmptyLines(id) + "/)";
     });
-
     text = text.replace(/\[URL=([^\]]+)\]([\s\S]*?)\[\/URL\]/gi, function (_, link, label) {
       return "[" + trimEmptyLines(label) + "](" + trimEmptyLines(link) + ")";
     });
@@ -223,14 +204,12 @@
       var value = trimEmptyLines(link);
       return "[" + value + "](" + value + ")";
     });
-
     text = text.replace(/\[EMAIL=([^\]]+)\]([\s\S]*?)\[\/EMAIL\]/gi, function (_, email, label) {
       return "[" + trimEmptyLines(label) + "](mailto:" + trimEmptyLines(email) + ")";
     });
     text = text.replace(/\[EMAIL\]([\s\S]*?)\[\/EMAIL\]/gi, function (_, email) {
       return "<" + trimEmptyLines(email) + ">";
     });
-
     text = text.replace(/\[COLOR=([^\]]+)\]([\s\S]*?)\[\/COLOR\]/gi, function (_, color, body) {
       return '<span style="color:' + trimEmptyLines(color) + ';">' + body + "</span>";
     });
@@ -240,18 +219,15 @@
     text = text.replace(/\[SIZE=([^\]]+)\]([\s\S]*?)\[\/SIZE\]/gi, function (_, size, body) {
       return '<span style="font-size:' + trimEmptyLines(size) + 'em;">' + body + "</span>";
     });
-
     text = text.replace(/\[(LEFT|CENTER|RIGHT)\]([\s\S]*?)\[\/\1\]/gi, function (_, alignment, body) {
       return '<div align="' + String(alignment).toLowerCase() + '">' + trimEmptyLines(body) + "</div>";
     });
-
     text = text.replace(/\[QUOTE=([^\]]+)\]([\s\S]*?)\[\/QUOTE\]/gi, function (_, author, body) {
       return "> " + trimEmptyLines(author) + " said:\n> " + trimEmptyLines(body).replace(/\n/g, "\n> ");
     });
     text = text.replace(/\[QUOTE\]([\s\S]*?)\[\/QUOTE\]/gi, function (_, body) {
       return "> " + trimEmptyLines(body).replace(/\n/g, "\n> ");
     });
-
     text = text.replace(/\[SPOILER=([^\]]+)\]([\s\S]*?)\[\/SPOILER\]/gi, function (_, title, body) {
       return "<details><summary>" + trimEmptyLines(title) + "</summary>\n" + trimEmptyLines(body) + "\n</details>";
     });
@@ -275,12 +251,10 @@
 
   function parseMarkdownTable(block) {
     var lines = block.split("\n").map(function (line) { return line.trim(); }).filter(Boolean);
-    if (lines.length < 2) return null;
-    if (!/^\|?[\s:-]+\|[\s|:-]*$/.test(lines[1])) return null;
+    if (lines.length < 2 || !/^\|?[\s:-]+\|[\s|:-]*$/.test(lines[1])) return null;
 
     function splitRow(row) {
-      var value = row.replace(/^\||\|$/g, "");
-      return value.split("|").map(function (cell) {
+      return row.replace(/^\||\|$/g, "").split("|").map(function (cell) {
         return cell.trim();
       });
     }
@@ -300,7 +274,6 @@
       bbcode += "[TH]" + header + "[/TH]";
     });
     bbcode += "[/TR]";
-
     table.rows.forEach(function (row) {
       bbcode += "[TR]";
       row.forEach(function (cell) {
@@ -308,7 +281,6 @@
       });
       bbcode += "[/TR]";
     });
-
     bbcode += "[/TABLE]";
     return bbcode;
   }
@@ -327,8 +299,7 @@
           return "[*]" + line.replace(/^\s*\d+\.\s+/, "");
         }).join("\n") + "\n[/LIST]";
       }
-      var table = markdownTableToBbcode(block);
-      return table;
+      return markdownTableToBbcode(block);
     }).join("\n\n");
   }
 
@@ -336,18 +307,13 @@
     var blocks = text.split(/\n{2,}/);
     return blocks.map(function (block) {
       var lines = block.split("\n");
-      if (!lines.every(function (line) { return /^>\s?/.test(line); })) {
-        return block;
-      }
-
+      if (!lines.every(function (line) { return /^>\s?/.test(line); })) return block;
       var stripped = lines.map(function (line) {
         return line.replace(/^>\s?/, "");
       });
-
       if (stripped.length > 1 && / said:$/.test(stripped[0])) {
         return "[QUOTE=" + stripped[0].replace(/ said:$/, "") + "]" + stripped.slice(1).join("\n") + "[/QUOTE]";
       }
-
       return "[QUOTE]" + stripped.join("\n") + "[/QUOTE]";
     }).join("\n\n");
   }
@@ -362,26 +328,22 @@
       if (language && String(language).toLowerCase() === "html") tag = "HTML";
       return store.take("[" + tag + "]" + trimEmptyLines(body) + "[/" + tag + "]");
     });
-
     text = text.replace(/`([^`\n]+)`/g, function (_, body) {
       return store.take("[ICODE]" + body + "[/ICODE]");
     });
 
     text = markdownListsToBbcode(text);
     text = markdownQuotesToBbcode(text);
-
     text = text.replace(/<details>\s*<summary>([\s\S]*?)<\/summary>\s*([\s\S]*?)<\/details>/gi, function (_, title, body) {
       return "[SPOILER=" + trimEmptyLines(title) + "]" + trimEmptyLines(body) + "[/SPOILER]";
     });
     text = text.replace(/>!([\s\S]*?)!</g, function (_, body) {
       return "[SPOILER]" + trimEmptyLines(body) + "[/SPOILER]";
     });
-
     text = text.replace(/<div align="(left|center|right)">([\s\S]*?)<\/div>/gi, function (_, alignment, body) {
       return "[" + String(alignment).toUpperCase() + "]" + body + "[/" + String(alignment).toUpperCase() + "]";
     });
     text = text.replace(/<u>([\s\S]*?)<\/u>/gi, "[U]$1[/U]");
-
     text = text.replace(/<span style="color:([^";]+);?">([\s\S]*?)<\/span>/gi, function (_, color, body) {
       return "[COLOR=" + trimEmptyLines(color) + "]" + body + "[/COLOR]";
     });
@@ -391,11 +353,9 @@
     text = text.replace(/<span style="font-size:([^";]+);?">([\s\S]*?)<\/span>/gi, function (_, size, body) {
       return "[SIZE=" + trimEmptyLines(size).replace(/em$/, "") + "]" + body + "[/SIZE]";
     });
-
     text = text.replace(/!\[[^\]]*?\]\(([^)]+)\)/g, function (_, url) {
       return "[IMG]" + trimEmptyLines(url) + "[/IMG]";
     });
-
     text = text.replace(/\[([^\]]+)\]\(mailto:([^)]+)\)/g, function (_, label, email) {
       return "[EMAIL=" + trimEmptyLines(email) + "]" + label + "[/EMAIL]";
     });
@@ -403,12 +363,9 @@
       if (/https:\/\/www\.spigotmc\.org\/members\/(\d+)\//.test(url)) {
         return "[USER=" + RegExp.$1 + "]" + label + "[/USER]";
       }
-      if (label === url) {
-        return "[URL]" + url + "[/URL]";
-      }
+      if (label === url) return "[URL]" + url + "[/URL]";
       return "[URL=" + url + "]" + label + "[/URL]";
     });
-
     text = text.replace(/\*\*([\s\S]*?)\*\*/g, "[B]$1[/B]");
     text = text.replace(/(^|[^\*])\*([^\*\n][\s\S]*?)\*(?!\*)/g, "$1[I]$2[/I]");
     text = text.replace(/~~([\s\S]*?)~~/g, "[S]$1[/S]");
@@ -422,7 +379,7 @@
     try {
       await navigator.clipboard.writeText(element.value || element.textContent || "");
       showAlert("Copied to clipboard.", "success");
-    } catch (error) {
+    } catch (_error) {
       showAlert("Clipboard copy failed.", "error");
     }
   }
@@ -443,36 +400,26 @@
         return;
       }
 
-      if (emailEl) {
-        emailEl.textContent = data.email || "Authenticated";
-      }
+      if (emailEl) emailEl.textContent = data.email || "Authenticated";
       showAlert("", "");
-    } catch (error) {
+    } catch (_error) {
       redirectHome();
     }
   }
 
   async function logout() {
     if (logoutBtn) logoutBtn.disabled = true;
-
     try {
       await fetch("/api/admin/logout", {
         method: "POST",
         credentials: "same-origin",
         headers: { Accept: "application/json" },
       });
-    } catch (error) {
+    } catch (_error) {
       // Redirect regardless of logout transport failure.
     }
-
     redirectHome();
   }
-
-  tabButtons.forEach(function (button) {
-    button.addEventListener("click", function () {
-      activateTab(button.getAttribute("data-tab"));
-    });
-  });
 
   if (bbcodeToMdBtn && inputEl && outputEl) {
     bbcodeToMdBtn.addEventListener("click", function () {
@@ -510,10 +457,9 @@
     });
   });
 
-  if (logoutBtn) {
-    logoutBtn.addEventListener("click", logout);
-  }
+  if (logoutBtn) logoutBtn.addEventListener("click", logout);
 
-  activateTab("embed");
+  markActiveRoute();
+  applyToolUrls();
   loadSession();
 })();

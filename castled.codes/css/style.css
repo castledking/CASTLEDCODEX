@@ -1771,6 +1771,7 @@ body.auth-open {
   gap: 0.55rem;
 }
 .dashboard-tab {
+  display: block;
   width: 100%;
   padding: 0.9rem 1rem;
   border: 1px solid rgba(87, 105, 131, 0.2);
@@ -1780,6 +1781,7 @@ body.auth-open {
   text-align: left;
   font: inherit;
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
 }
 .dashboard-tab:hover,
