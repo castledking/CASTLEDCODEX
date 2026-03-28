@@ -626,17 +626,30 @@
   function resolveLinkReferenceNodeFromPointer(dock, clientX, clientY) {
     if (!dock) return null;
 
+    var links = getDockLinks(dock).filter(function (linkNode) {
+      return linkNode.getAttribute("data-link-id") !== draggedLinkId;
+    });
+    if (!links.length) return null;
+
+    var dockRect = dock.getBoundingClientRect();
+    var firstRect = links[0].getBoundingClientRect();
+    var lastRect = links[links.length - 1].getBoundingClientRect();
+    var edgePadding = Math.min(28, Math.max(14, firstRect.width * 0.22));
+
+    if (clientX <= firstRect.left + edgePadding) {
+      return links[0];
+    }
+
+    if (clientX >= lastRect.right - edgePadding) {
+      return null;
+    }
+
     var target = document.elementFromPoint(clientX, clientY);
     var targetLink = target && target.closest(".dashboard-home-link");
     if (targetLink && targetLink.closest(".dashboard-home-dock") === dock && targetLink.getAttribute("data-link-id") !== draggedLinkId) {
       var targetRect = targetLink.getBoundingClientRect();
       return clientX < targetRect.left + targetRect.width / 2 ? targetLink : getNextDockLink(targetLink);
     }
-
-    var links = getDockLinks(dock).filter(function (linkNode) {
-      return linkNode.getAttribute("data-link-id") !== draggedLinkId;
-    });
-    if (!links.length) return null;
 
     var nearestLink = null;
     var nearestDistance = Infinity;
@@ -654,6 +667,12 @@
     if (!nearestLink) return null;
 
     var nearestRect = nearestLink.getBoundingClientRect();
+    if (clientX <= dockRect.left + edgePadding) {
+      return links[0];
+    }
+    if (clientX >= dockRect.right - edgePadding) {
+      return null;
+    }
     return clientX < nearestRect.left + nearestRect.width / 2 ? nearestLink : getNextDockLink(nearestLink);
   }
 
@@ -788,10 +807,10 @@
     linkNameInput.focus();
   }
 
-  function persist(message) {
+  function persist() {
     saveState();
     render();
-    showAlert(message, "success");
+    showAlert("", "");
   }
 
   function deleteGroup(groupId) {
@@ -802,7 +821,7 @@
       return item.id !== groupId;
     });
     hideMenus();
-    persist("Group deleted.");
+    persist();
   }
 
   function deleteLink(groupId, linkId) {
@@ -814,7 +833,7 @@
       return item.id !== linkId;
     });
     hideMenus();
-    persist("Link deleted.");
+    persist();
   }
 
   function handleGroupAction(action) {
@@ -873,7 +892,7 @@
           image: payload.image,
           links: [],
         });
-        persist("Group created.");
+        persist();
       } else {
         var existingGroup = getGroup(groupIdInput.value);
         if (!existingGroup) return;
@@ -881,7 +900,7 @@
         existingGroup.color = payload.color;
         existingGroup.opacity = payload.opacity;
         existingGroup.image = payload.image;
-        persist("Group updated.");
+        persist();
       }
 
       closeModal();
@@ -907,14 +926,14 @@
           url: linkUrl,
           icon: pendingLinkIcon,
         });
-        persist("Link added.");
+        persist();
       } else {
         var existingLink = getLink(group, linkIdInput.value);
         if (!existingLink) return;
         existingLink.name = linkName;
         existingLink.url = linkUrl;
         existingLink.icon = pendingLinkIcon;
-        persist("Link updated.");
+        persist();
       }
 
       closeModal();
