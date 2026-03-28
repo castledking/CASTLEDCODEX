@@ -90,7 +90,7 @@
     }
 
     authTitle.textContent = "Owner sign in";
-    authCopy.textContent = payload.copy || "Sign in with your email and password. Access is limited to the allowed IP.";
+    authCopy.textContent = payload.copy || "Sign in with your email and password.";
     showAlert(payload.message || "", payload.tone || "");
   }
 
