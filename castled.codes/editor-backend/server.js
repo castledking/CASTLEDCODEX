@@ -9,14 +9,27 @@ const fs = require("fs");
 const path = require("path");
 const WebSocket = require("ws");
 const http = require("http");
+const crypto = require("crypto");
 
 const PORT = process.env.PORT || 3000;
 const LICENSE_BOT_SECRET = process.env.LICENSE_BOT_SECRET || "";
 const AUTHORIZED_LICENSES_PATH = path.resolve(process.env.AUTHORIZED_LICENSES_PATH || path.join(__dirname, "data", "authorized_licenses.json"));
 const REDIS_URL = process.env.REDIS_URL || "redis://127.0.0.1:6379";
 const SESSION_TTL_SEC = parseInt(process.env.SESSION_TTL_SEC || "7200", 10); // 2h
+const ADMIN_LOGIN_EMAIL = (process.env.ADMIN_LOGIN_EMAIL || "").trim().toLowerCase();
+const ADMIN_LOGIN_PASSWORD = process.env.ADMIN_LOGIN_PASSWORD || "";
+const ADMIN_PASSWORD_HASH = (process.env.ADMIN_PASSWORD_HASH || "").trim();
+const ADMIN_ALLOWED_IPS = (process.env.ADMIN_ALLOWED_IPS || "")
+  .split(",")
+  .map((entry) => normalizeIp(entry.trim()))
+  .filter(Boolean);
+const ADMIN_SESSION_SECRET = process.env.ADMIN_SESSION_SECRET || "";
+const ADMIN_SESSION_COOKIE = process.env.ADMIN_SESSION_COOKIE || "castled_admin_session";
+const ADMIN_SESSION_MAX_AGE_SEC = parseInt(process.env.ADMIN_SESSION_MAX_AGE_SEC || "43200", 10); // 12h
+const TRUST_PROXY = parseTrustProxy(process.env.TRUST_PROXY || "");
 
 const app = express();
+app.set("trust proxy", TRUST_PROXY);
 app.use(cors({ origin: true, credentials: true }));
 app.use(express.json({ limit: "50mb" }));
 app.use(express.text({ type: "text/*", limit: "10mb" }));
@@ -90,11 +103,181 @@ function sendToPlugin(token, type, payload, timeoutMs = 10000) {
   });
 }
 
+function parseTrustProxy(value) {
+  const trimmed = (value || "").trim();
+  if (!trimmed || trimmed.toLowerCase() === "false") return false;
+  if (trimmed.toLowerCase() === "true") return 1;
+  const num = Number(trimmed);
+  if (Number.isInteger(num) && num >= 0) return num;
+  return trimmed;
+}
+
+function normalizeIp(value) {
+  if (!value) return "";
+  if (value === "::1") return "127.0.0.1";
+  return value.startsWith("::ffff:") ? value.slice(7) : value;
+}
+
+function getClientIp(req) {
+  return normalizeIp(req.ip || req.socket?.remoteAddress || "");
+}
+
+function parseCookies(req) {
+  const header = req.headers.cookie || "";
+  return header.split(";").reduce((acc, part) => {
+    const idx = part.indexOf("=");
+    if (idx === -1) return acc;
+    const key = part.slice(0, idx).trim();
+    const value = part.slice(idx + 1).trim();
+    if (!key) return acc;
+    acc[key] = decodeURIComponent(value);
+    return acc;
+  }, {});
+}
+
+function serializeCookie(name, value, maxAgeSec) {
+  const parts = [
+    `${name}=${encodeURIComponent(value)}`,
+    "Path=/",
+    "HttpOnly",
+    "SameSite=Lax",
+    `Max-Age=${maxAgeSec}`,
+  ];
+
+  if (process.env.NODE_ENV === "production") {
+    parts.push("Secure");
+  }
+
+  return parts.join("; ");
+}
+
+function clearCookie(res, name) {
+  res.setHeader("Set-Cookie", serializeCookie(name, "", 0));
+}
+
+function isAdminConfigured() {
+  return Boolean(
+    ADMIN_LOGIN_EMAIL &&
+    (ADMIN_LOGIN_PASSWORD || ADMIN_PASSWORD_HASH) &&
+    ADMIN_ALLOWED_IPS.length &&
+    ADMIN_SESSION_SECRET
+  );
+}
+
+function isAllowedAdminIp(ip) {
+  return ADMIN_ALLOWED_IPS.includes(ip);
+}
+
+function verifyPassword(password) {
+  if (ADMIN_PASSWORD_HASH) {
+    const parts = ADMIN_PASSWORD_HASH.split(":");
+    if (parts.length !== 3 || parts[0] !== "scrypt") return false;
+    const salt = parts[1];
+    const storedHash = parts[2];
+    const derivedHash = crypto.scryptSync(password, salt, 64).toString("hex");
+    const storedBuffer = Buffer.from(storedHash, "hex");
+    const derivedBuffer = Buffer.from(derivedHash, "hex");
+    if (storedBuffer.length !== derivedBuffer.length) return false;
+    return crypto.timingSafeEqual(storedBuffer, derivedBuffer);
+  }
+
+  if (!ADMIN_LOGIN_PASSWORD) return false;
+  const expectedBuffer = Buffer.from(ADMIN_LOGIN_PASSWORD);
+  const receivedBuffer = Buffer.from(password || "");
+  if (expectedBuffer.length !== receivedBuffer.length) return false;
+  return crypto.timingSafeEqual(expectedBuffer, receivedBuffer);
+}
+
+function signAdminSession(payload) {
+  const encodedPayload = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  const signature = crypto
+    .createHmac("sha256", ADMIN_SESSION_SECRET)
+    .update(encodedPayload)
+    .digest("base64url");
+  return `${encodedPayload}.${signature}`;
+}
+
+function readAdminSession(req) {
+  if (!ADMIN_SESSION_SECRET) return null;
+  const cookies = parseCookies(req);
+  const raw = cookies[ADMIN_SESSION_COOKIE];
+  if (!raw) return null;
+
+  const parts = raw.split(".");
+  if (parts.length !== 2) return null;
+
+  const expectedSignature = crypto
+    .createHmac("sha256", ADMIN_SESSION_SECRET)
+    .update(parts[0])
+    .digest("base64url");
+
+  const expectedBuffer = Buffer.from(expectedSignature);
+  const receivedBuffer = Buffer.from(parts[1]);
+  if (expectedBuffer.length !== receivedBuffer.length) return null;
+  if (!crypto.timingSafeEqual(expectedBuffer, receivedBuffer)) return null;
+
+  try {
+    const payload = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
+    if (!payload || typeof payload !== "object") return null;
+    if (!payload.exp || payload.exp <= Math.floor(Date.now() / 1000)) return null;
+    return payload;
+  } catch (error) {
+    return null;
+  }
+}
+
+function buildAdminState(req) {
+  if (!isAdminConfigured()) {
+    return {
+      status: 503,
+      body: {
+        configured: false,
+        authenticated: false,
+        message: "Admin auth is not configured.",
+      },
+    };
+  }
+
+  const ip = getClientIp(req);
+  if (!isAllowedAdminIp(ip)) {
+    return {
+      status: 403,
+      body: {
+        configured: true,
+        authenticated: false,
+        denied: true,
+        message: "You aren't allowed to be here.",
+      },
+    };
+  }
+
+  const session = readAdminSession(req);
+  if (!session || session.ip !== ip || session.email !== ADMIN_LOGIN_EMAIL) {
+    return {
+      status: 200,
+      body: {
+        configured: true,
+        authenticated: false,
+      },
+    };
+  }
+
+  return {
+    status: 200,
+    body: {
+      configured: true,
+      authenticated: true,
+      email: ADMIN_LOGIN_EMAIL,
+      ip,
+    },
+  };
+}
+
 // ——— Session creation (plugin requests a token, then connects via WS)
 app.post("/api/editor/session", async (req, res) => {
   // Plugin simply requests a token. Metadata can be stored in Redis if needed.
   // For now, we just generate a token. The plugin will connect shortly.
-  const token = require("crypto").randomBytes(8).toString("hex");
+  const token = crypto.randomBytes(8).toString("hex");
   // We could store "expected" session in Redis, but we'll trust the WS connection with the token.
   res.json({ token });
 });
@@ -174,6 +357,69 @@ app.post("/api/editor/apply", async (req, res) => {
     console.error("Apply edits error:", e.message);
     res.status(502).json({ success: false, message: "Save failed: " + e.message });
   }
+});
+
+app.get("/api/admin/session", (req, res) => {
+  const state = buildAdminState(req);
+  if (!state.body.authenticated) {
+    clearCookie(res, ADMIN_SESSION_COOKIE);
+  }
+  res.status(state.status).json(state.body);
+});
+
+app.post("/api/admin/login", (req, res) => {
+  if (!isAdminConfigured()) {
+    return res.status(503).json({
+      configured: false,
+      authenticated: false,
+      message: "Admin auth is not configured.",
+    });
+  }
+
+  const ip = getClientIp(req);
+  if (!isAllowedAdminIp(ip)) {
+    clearCookie(res, ADMIN_SESSION_COOKIE);
+    return res.status(403).json({
+      configured: true,
+      authenticated: false,
+      denied: true,
+      message: "You aren't allowed to be here.",
+    });
+  }
+
+  const email = String(req.body?.email || "").trim().toLowerCase();
+  const password = String(req.body?.password || "");
+  const emailMatches = email === ADMIN_LOGIN_EMAIL;
+  const passwordMatches = verifyPassword(password);
+
+  if (!emailMatches || !passwordMatches) {
+    clearCookie(res, ADMIN_SESSION_COOKIE);
+    return res.status(401).json({
+      configured: true,
+      authenticated: false,
+      message: "Invalid email or password.",
+    });
+  }
+
+  const expiresAt = Math.floor(Date.now() / 1000) + ADMIN_SESSION_MAX_AGE_SEC;
+  const token = signAdminSession({
+    email: ADMIN_LOGIN_EMAIL,
+    ip,
+    exp: expiresAt,
+  });
+
+  res.setHeader("Set-Cookie", serializeCookie(ADMIN_SESSION_COOKIE, token, ADMIN_SESSION_MAX_AGE_SEC));
+  res.json({
+    configured: true,
+    authenticated: true,
+    email: ADMIN_LOGIN_EMAIL,
+    message: "Signed in successfully.",
+  });
+});
+
+app.post("/api/admin/logout", (req, res) => {
+  clearCookie(res, ADMIN_SESSION_COOKIE);
+  res.json({ ok: true });
 });
 
 // ——— License API (unchanged)
@@ -322,7 +568,12 @@ app.use((err, req, res, next) => {
 
 async function main() {
   try {
-    client = redis.createClient({ url: REDIS_URL });
+    client = redis.createClient({
+      url: REDIS_URL,
+      socket: {
+        reconnectStrategy: false,
+      },
+    });
     client.on("error", (err) => console.error("Redis error", err));
     await client.connect();
   } catch (e) {

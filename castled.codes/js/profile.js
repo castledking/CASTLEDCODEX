@@ -18,6 +18,21 @@
   var pluginSelect = document.getElementById("plugin-select");
   var downloadBtn = document.getElementById("plugin-download-btn");
   var downloadLogo = document.getElementById("plugin-download-logo");
+  var profileVideo = document.querySelector(".profile-pic-wrap video.profile-pic");
+  var profileImg = document.querySelector(".profile-pic-wrap .profile-pic-img");
+
+  var authTrigger = document.getElementById("admin-auth-trigger");
+  var authShell = document.getElementById("admin-auth-shell");
+  var authForm = document.getElementById("admin-auth-form");
+  var authAlert = document.getElementById("admin-auth-alert");
+  var authCopy = document.getElementById("admin-auth-copy");
+  var authTitle = document.getElementById("admin-auth-title");
+  var emailInput = document.getElementById("admin-email");
+  var passwordInput = document.getElementById("admin-password");
+  var authSubmit = authForm ? authForm.querySelector("button[type='submit']") : null;
+  var dashboard = document.getElementById("admin-dashboard");
+  var dashboardEmail = document.getElementById("admin-dashboard-email");
+  var logoutBtn = document.getElementById("admin-logout-btn");
 
   function rotateQuote() {
     if (!quoteEl) return;
@@ -39,6 +54,186 @@
     downloadLogo.alt = opt.textContent.trim();
   }
 
+  function showAlert(message, tone) {
+    if (!authAlert) return;
+    if (!message) {
+      authAlert.hidden = true;
+      authAlert.textContent = "";
+      authAlert.className = "auth-alert";
+      return;
+    }
+
+    authAlert.hidden = false;
+    authAlert.textContent = message;
+    authAlert.className = "auth-alert" + (tone ? " is-" + tone : "");
+  }
+
+  function setAuthView(view, payload) {
+    payload = payload || {};
+
+    if (!authForm || !dashboard || !authTitle || !authCopy) return;
+
+    authForm.hidden = view !== "form";
+    dashboard.hidden = view !== "dashboard";
+
+    if (view === "loading") {
+      authTitle.textContent = "Checking access";
+      authCopy.textContent = "Verifying IP allowlist and session status.";
+      authForm.hidden = true;
+      dashboard.hidden = true;
+      showAlert("Checking owner access...", "");
+      return;
+    }
+
+    if (view === "denied") {
+      authTitle.textContent = "Access denied";
+      authCopy.textContent = "This sign in is restricted to the allowed IP address.";
+      showAlert(payload.message || "You aren't allowed to be here.", "error");
+      return;
+    }
+
+    if (view === "dashboard") {
+      authTitle.textContent = "Dashboard";
+      authCopy.textContent = "Authenticated successfully. This space is ready for your private controls.";
+      if (dashboardEmail) {
+        dashboardEmail.textContent = payload.email || "";
+      }
+      showAlert(payload.message || "Signed in successfully.", "success");
+      return;
+    }
+
+    authTitle.textContent = "Owner sign in";
+    authCopy.textContent = payload.copy || "Sign in with your email and password. Access is limited to the allowed IP.";
+    showAlert(payload.message || "", payload.tone || "");
+  }
+
+  function openAuthModal() {
+    if (!authShell) return;
+    authShell.hidden = false;
+    document.body.classList.add("auth-open");
+    if (authTrigger) authTrigger.setAttribute("aria-expanded", "true");
+    setAuthView("loading");
+    loadSessionState();
+  }
+
+  function closeAuthModal() {
+    if (!authShell) return;
+    authShell.hidden = true;
+    document.body.classList.remove("auth-open");
+    if (authTrigger) authTrigger.setAttribute("aria-expanded", "false");
+  }
+
+  function handleSessionResponse(data) {
+    if (!data) {
+      setAuthView("form", { message: "Unable to verify sign in right now.", tone: "error" });
+      return;
+    }
+
+    if (data.configured === false) {
+      setAuthView("denied", { message: data.message || "Admin auth is not configured yet." });
+      return;
+    }
+
+    if (data.denied) {
+      setAuthView("denied", { message: data.message || "You aren't allowed to be here." });
+      return;
+    }
+
+    if (data.authenticated) {
+      setAuthView("dashboard", { email: data.email, message: "Allowed IP verified." });
+      return;
+    }
+
+    setAuthView("form");
+    if (emailInput) emailInput.focus();
+  }
+
+  async function loadSessionState() {
+    try {
+      var response = await fetch("/api/admin/session", {
+        method: "GET",
+        credentials: "same-origin",
+        headers: { Accept: "application/json" },
+      });
+      var data = await response.json().catch(function () {
+        return null;
+      });
+      handleSessionResponse(data);
+    } catch (error) {
+      setAuthView("form", { message: "Connection failed while checking access.", tone: "error" });
+    }
+  }
+
+  async function submitLogin(event) {
+    event.preventDefault();
+    if (!emailInput || !passwordInput || !authSubmit) return;
+
+    authSubmit.disabled = true;
+    showAlert("Signing in...", "");
+
+    try {
+      var response = await fetch("/api/admin/login", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          email: emailInput.value,
+          password: passwordInput.value,
+        }),
+      });
+
+      var data = await response.json().catch(function () {
+        return null;
+      });
+
+      if (!response.ok || !data) {
+        setAuthView("form", {
+          message: (data && data.message) || "Sign in failed.",
+          tone: "error",
+        });
+      } else if (data.denied) {
+        setAuthView("denied", { message: data.message || "You aren't allowed to be here." });
+      } else if (data.authenticated) {
+        passwordInput.value = "";
+        setAuthView("dashboard", {
+          email: data.email,
+          message: data.message || "Signed in successfully.",
+        });
+      } else {
+        setAuthView("form", {
+          message: (data && data.message) || "Sign in failed.",
+          tone: "error",
+        });
+      }
+    } catch (error) {
+      setAuthView("form", {
+        message: "Connection failed while signing in.",
+        tone: "error",
+      });
+    } finally {
+      authSubmit.disabled = false;
+    }
+  }
+
+  async function logout() {
+    try {
+      await fetch("/api/admin/logout", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { Accept: "application/json" },
+      });
+    } catch (error) {
+      // Ignore logout transport errors and reset the modal state locally.
+    }
+
+    if (passwordInput) passwordInput.value = "";
+    setAuthView("form", { message: "Signed out.", tone: "success" });
+    if (emailInput) emailInput.focus();
+  }
+
   if (quoteEl) {
     quoteEl.style.transition = "opacity 0.3s ease";
     rotateQuote();
@@ -50,9 +245,6 @@
     updateDownloadFromSelect();
   }
 
-  // Prefer video for profile pic; hide img when video can play
-  var profileVideo = document.querySelector(".profile-pic-wrap video.profile-pic");
-  var profileImg = document.querySelector(".profile-pic-wrap .profile-pic-img");
   if (profileVideo && profileImg) {
     profileImg.style.display = "none";
     profileVideo.addEventListener("loadeddata", function () {
@@ -62,5 +254,29 @@
       profileImg.style.display = "block";
       profileVideo.style.display = "none";
     });
+  }
+
+  if (authTrigger && authShell) {
+    authTrigger.addEventListener("click", openAuthModal);
+
+    authShell.addEventListener("click", function (event) {
+      if (event.target && event.target.hasAttribute("data-auth-close")) {
+        closeAuthModal();
+      }
+    });
+
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && !authShell.hidden) {
+        closeAuthModal();
+      }
+    });
+  }
+
+  if (authForm) {
+    authForm.addEventListener("submit", submitLogin);
+  }
+
+  if (logoutBtn) {
+    logoutBtn.addEventListener("click", logout);
   }
 })();
