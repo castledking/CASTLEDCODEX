@@ -6,6 +6,8 @@ on:
     paths:
       - 'castled.codes/**'
       - 'survivalfun/**'
+      - 'castled.codes/dashboard/audio/app/**'
+      - 'castled.codes/dashboard/video/app/**'
 
 jobs:
   deploy:
@@ -34,3 +36,55 @@ jobs:
           source: "survivalfun/*"
           target: "/var/www/survivalfun"
           strip_components: 1
+
+      - name: Deploy audio app
+        if: ${{ hashFiles('castled.codes/dashboard/audio/app/**') != '' }}
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          passphrase: ${{ secrets.SSH_PASSPHRASE }}
+          source: "castled.codes/dashboard/audio/app/*"
+          target: "/opt/castled-tools/audio-replacer"
+          strip_components: 4
+
+      - name: Build and restart audio app
+        if: ${{ hashFiles('castled.codes/dashboard/audio/app/**') != '' }}
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          passphrase: ${{ secrets.SSH_PASSPHRASE }}
+          script: |
+            cd /opt/castled-tools/audio-replacer
+            npm ci
+            npm run build
+            pm2 restart audio-replacer --update-env
+
+      - name: Deploy video app
+        if: ${{ hashFiles('castled.codes/dashboard/video/app/**') != '' }}
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          passphrase: ${{ secrets.SSH_PASSPHRASE }}
+          source: "castled.codes/dashboard/video/app/*"
+          target: "/opt/castled-tools/video-transformer"
+          strip_components: 4
+
+      - name: Build and restart video app
+        if: ${{ hashFiles('castled.codes/dashboard/video/app/**') != '' }}
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          passphrase: ${{ secrets.SSH_PASSPHRASE }}
+          script: |
+            cd /opt/castled-tools/video-transformer
+            npm ci
+            npm run build
+            pm2 restart video-transformer --update-env

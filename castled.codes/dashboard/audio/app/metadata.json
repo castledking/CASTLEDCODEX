@@ -1,0 +1,5 @@
+{
+  "name": "Cinematic Audio Replacer",
+  "description": "Replace video audio with an MP3, automatically trimming and fading the video to match the audio length.",
+  "requestFramePermissions": []
+}
