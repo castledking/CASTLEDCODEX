@@ -861,7 +861,8 @@
       var insertionIndex = dropInsertionIndex;
       clearDragState();
       if (!moveGroupToIndex(sourceId, insertionIndex)) return;
-      persist("Group order updated.");
+      saveState();
+      render();
     });
   }
 
