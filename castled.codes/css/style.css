@@ -1536,6 +1536,9 @@ img.logo-icon {
   justify-content: center;
   padding: 1.5rem;
 }
+.auth-shell[hidden] {
+  display: none !important;
+}
 .auth-backdrop {
   position: absolute;
   inset: 0;
