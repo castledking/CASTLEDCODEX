@@ -14,7 +14,7 @@
     "Clean code always looks like it was written by someone who cares.",
   ];
 
-  var DASHBOARD_PATH = "/dashboard/embed/";
+  var DASHBOARD_PATH = "/dashboard/home/";
 
   var quoteEl = document.getElementById("profile-quote");
   var pluginSelect = document.getElementById("plugin-select");

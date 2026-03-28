@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>castled.codes Dashboard - Home</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/logo.svg" />
+  <link rel="stylesheet" href="/css/style.css?v=13" />
+</head>
+<body class="dashboard-page" data-dashboard-route="home">
+  <div class="dashboard-shell">
+    <aside class="dashboard-sidebar">
+      <a href="/" class="dashboard-brand">
+        <span class="logo-icon-wrap"><img src="/assets/logo.svg" alt="" class="logo-icon" width="40" height="40" /></span>
+        <span>
+          <strong>castled.codes</strong>
+          <small>Admin dashboard</small>
+        </span>
+      </a>
+
+      <div class="dashboard-sidebar-block">
+        <span class="dashboard-sidebar-label">Signed in as</span>
+        <strong class="dashboard-sidebar-email" id="dashboard-email">Checking session...</strong>
+      </div>
+
+      <nav class="dashboard-nav" aria-label="Dashboard features">
+        <a class="dashboard-tab" data-route-link="home" href="/dashboard/home/">Home</a>
+        <a class="dashboard-tab" data-route-link="embed" href="/dashboard/embed/">Embed Generator</a>
+        <a class="dashboard-tab" data-route-link="converter" href="/dashboard/converter/">Converter</a>
+        <a class="dashboard-tab" data-route-link="audio" href="/dashboard/audio/">Audio Replacer</a>
+        <a class="dashboard-tab" data-route-link="video" href="/dashboard/video/">Video Transformer</a>
+      </nav>
+
+      <div class="dashboard-sidebar-spacer"></div>
+
+      <div class="dashboard-sidebar-actions">
+        <a href="/editor" class="dashboard-sidebar-link">Open web editor</a>
+        <button type="button" class="dashboard-logout-btn" id="dashboard-logout-btn">Sign out</button>
+      </div>
+    </aside>
+
+    <main class="dashboard-workspace">
+      <div class="dashboard-alert" id="dashboard-alert" hidden></div>
+
+      <section class="dashboard-panel dashboard-home-panel">
+        <div class="dashboard-home-topbar">
+          <div class="dashboard-home-intro">
+            <p class="dashboard-panel-kicker">Home</p>
+            <h1>Launcher workspace</h1>
+            <p class="dashboard-panel-copy">Organize grouped shortcuts with a dock-style layout. Right-click a link to edit it, hover a group to manage its look, and keep the current time visible at the top.</p>
+          </div>
+
+          <div class="dashboard-home-clock-card" id="dashboard-home-clock-card">
+            <span class="dashboard-home-clock-label">Local time</span>
+            <strong class="dashboard-home-clock-time" id="dashboard-home-clock">--:--</strong>
+            <span class="dashboard-home-clock-date" id="dashboard-home-date">Loading date...</span>
+          </div>
+        </div>
+
+        <div class="dashboard-home-toolbar">
+          <button type="button" class="dashboard-tool-btn" id="dashboard-home-add-group-btn">Add group</button>
+          <button type="button" class="dashboard-tool-btn dashboard-tool-btn--ghost" id="dashboard-clock-toggle-btn">Hide clock</button>
+        </div>
+
+        <div class="dashboard-home-groups" id="dashboard-home-groups"></div>
+
+        <p class="dashboard-panel-note">Right-click any saved link for quick actions. Use the pen icon on a group to rename it, adjust transparency, set a tint, or add a background image.</p>
+      </section>
+    </main>
+  </div>
+
+  <div class="dashboard-context-menu" id="dashboard-link-menu" hidden>
+    <button type="button" class="dashboard-context-menu-item" data-link-action="open">Open link</button>
+    <button type="button" class="dashboard-context-menu-item" data-link-action="edit">Edit link</button>
+    <button type="button" class="dashboard-context-menu-item is-danger" data-link-action="delete">Delete link</button>
+  </div>
+
+  <div class="dashboard-context-menu" id="dashboard-group-menu" hidden>
+    <button type="button" class="dashboard-context-menu-item" data-group-action="add-link">Add link</button>
+    <button type="button" class="dashboard-context-menu-item" data-group-action="edit">Edit group</button>
+    <button type="button" class="dashboard-context-menu-item is-danger" data-group-action="delete">Delete group</button>
+  </div>
+
+  <div class="dashboard-home-modal" id="dashboard-home-modal" hidden>
+    <div class="dashboard-home-modal-backdrop" data-home-modal-close></div>
+    <section class="dashboard-home-modal-card" role="dialog" aria-modal="true" aria-labelledby="dashboard-home-modal-title">
+      <button type="button" class="dashboard-home-modal-close" data-home-modal-close aria-label="Close">×</button>
+      <p class="dashboard-panel-kicker" id="dashboard-home-modal-kicker">Edit</p>
+      <h2 class="dashboard-home-modal-title" id="dashboard-home-modal-title">Edit item</h2>
+
+      <form class="dashboard-home-form" id="dashboard-home-form">
+        <input type="hidden" id="dashboard-home-form-mode" />
+        <input type="hidden" id="dashboard-home-form-group-id" />
+        <input type="hidden" id="dashboard-home-form-link-id" />
+
+        <div class="dashboard-home-form-section" id="dashboard-home-group-fields">
+          <label class="dashboard-home-field">
+            <span>Group name</span>
+            <input type="text" id="dashboard-home-group-name" maxlength="48" placeholder="Example: Workbench" required />
+          </label>
+
+          <div class="dashboard-home-form-grid">
+            <label class="dashboard-home-field">
+              <span>Background color</span>
+              <input type="color" id="dashboard-home-group-color" value="#183a55" />
+            </label>
+
+            <label class="dashboard-home-field">
+              <span>Transparency</span>
+              <input type="range" id="dashboard-home-group-opacity" min="0.2" max="1" step="0.05" value="0.82" />
+              <small id="dashboard-home-group-opacity-value">82%</small>
+            </label>
+          </div>
+
+          <label class="dashboard-home-field">
+            <span>Background image URL</span>
+            <input type="url" id="dashboard-home-group-image" placeholder="Optional image URL" />
+          </label>
+        </div>
+
+        <div class="dashboard-home-form-section" id="dashboard-home-link-fields" hidden>
+          <label class="dashboard-home-field">
+            <span>Link name</span>
+            <input type="text" id="dashboard-home-link-name" maxlength="48" placeholder="Example: GitHub" required />
+          </label>
+
+          <label class="dashboard-home-field">
+            <span>Link URL</span>
+            <input type="url" id="dashboard-home-link-url" placeholder="https://example.com" required />
+          </label>
+        </div>
+
+        <div class="dashboard-home-form-actions">
+          <button type="button" class="dashboard-panel-link dashboard-panel-link--button" id="dashboard-home-cancel-btn">Cancel</button>
+          <button type="submit" class="dashboard-tool-btn" id="dashboard-home-save-btn">Save</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <script src="/js/main.js?v=1"></script>
+  <script src="/js/dashboard.js?v=4"></script>
+  <script src="/js/dashboard-home.js?v=1"></script>
+</body>
+</html>

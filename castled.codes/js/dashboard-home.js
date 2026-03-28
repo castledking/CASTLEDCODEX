@@ -1,0 +1,687 @@
+(function () {
+  "use strict";
+
+  if (document.body.getAttribute("data-dashboard-route") !== "home") return;
+
+  var STORAGE_KEY = "castled.dashboard.home.v1";
+  var DEFAULT_STATE = {
+    showClock: true,
+    groups: [
+      {
+        id: "group-core",
+        name: "Core",
+        color: "#173a56",
+        opacity: 0.84,
+        image: "",
+        links: [
+          { id: "link-github", name: "GitHub", url: "https://github.com/" },
+          { id: "link-discord", name: "Discord", url: "https://discord.com/channels/@me" },
+          { id: "link-panel", name: "Panel", url: "https://panel.survivalfun.net/" },
+        ],
+      },
+      {
+        id: "group-publish",
+        name: "Publish",
+        color: "#4d2b57",
+        opacity: 0.8,
+        image: "",
+        links: [
+          { id: "link-castled", name: "castled.codes", url: "https://castled.codes/" },
+          { id: "link-audio", name: "Audio", url: "https://audio.castled.codes/" },
+          { id: "link-video", name: "Video", url: "https://video.castled.codes/" },
+        ],
+      },
+    ],
+  };
+
+  var alertEl = document.getElementById("dashboard-alert");
+  var groupsEl = document.getElementById("dashboard-home-groups");
+  var addGroupBtn = document.getElementById("dashboard-home-add-group-btn");
+  var clockToggleBtn = document.getElementById("dashboard-clock-toggle-btn");
+  var clockCard = document.getElementById("dashboard-home-clock-card");
+  var clockTimeEl = document.getElementById("dashboard-home-clock");
+  var clockDateEl = document.getElementById("dashboard-home-date");
+  var linkMenu = document.getElementById("dashboard-link-menu");
+  var groupMenu = document.getElementById("dashboard-group-menu");
+  var modalEl = document.getElementById("dashboard-home-modal");
+  var modalForm = document.getElementById("dashboard-home-form");
+  var modalKicker = document.getElementById("dashboard-home-modal-kicker");
+  var modalTitle = document.getElementById("dashboard-home-modal-title");
+  var modeInput = document.getElementById("dashboard-home-form-mode");
+  var groupIdInput = document.getElementById("dashboard-home-form-group-id");
+  var linkIdInput = document.getElementById("dashboard-home-form-link-id");
+  var cancelBtn = document.getElementById("dashboard-home-cancel-btn");
+  var groupFields = document.getElementById("dashboard-home-group-fields");
+  var linkFields = document.getElementById("dashboard-home-link-fields");
+  var groupNameInput = document.getElementById("dashboard-home-group-name");
+  var groupColorInput = document.getElementById("dashboard-home-group-color");
+  var groupOpacityInput = document.getElementById("dashboard-home-group-opacity");
+  var groupOpacityValue = document.getElementById("dashboard-home-group-opacity-value");
+  var groupImageInput = document.getElementById("dashboard-home-group-image");
+  var linkNameInput = document.getElementById("dashboard-home-link-name");
+  var linkUrlInput = document.getElementById("dashboard-home-link-url");
+
+  var state = loadState();
+  var activeLinkMenu = null;
+  var activeGroupMenu = null;
+
+  function showAlert(message, tone) {
+    if (!alertEl) return;
+    if (!message) {
+      alertEl.hidden = true;
+      alertEl.textContent = "";
+      alertEl.className = "dashboard-alert";
+      return;
+    }
+
+    alertEl.hidden = false;
+    alertEl.textContent = message;
+    alertEl.className = "dashboard-alert" + (tone ? " is-" + tone : "");
+  }
+
+  function uid(prefix) {
+    return prefix + "-" + Math.random().toString(36).slice(2, 10);
+  }
+
+  function cloneDefaultState() {
+    return JSON.parse(JSON.stringify(DEFAULT_STATE));
+  }
+
+  function normalizeUrl(value) {
+    var url = String(value || "").trim();
+    if (!url) return "";
+    if (/^(https?:|mailto:)/i.test(url)) return url;
+    if (url.charAt(0) === "/") return url;
+    return "https://" + url.replace(/^\/+/, "");
+  }
+
+  function sanitizeText(value, fallback) {
+    var trimmed = String(value || "").trim();
+    return trimmed || fallback;
+  }
+
+  function normalizeState(raw) {
+    var fallback = cloneDefaultState();
+    if (!raw || typeof raw !== "object") return fallback;
+
+    return {
+      showClock: raw.showClock !== false,
+      groups: Array.isArray(raw.groups) && raw.groups.length ? raw.groups.map(function (group, index) {
+        var fallbackGroup = fallback.groups[index % fallback.groups.length];
+        var links = Array.isArray(group.links) ? group.links.map(function (link) {
+          return {
+            id: sanitizeText(link.id, uid("link")),
+            name: sanitizeText(link.name, "Untitled"),
+            url: normalizeUrl(link.url),
+          };
+        }).filter(function (link) {
+          return link.url;
+        }) : [];
+
+        return {
+          id: sanitizeText(group.id, uid("group")),
+          name: sanitizeText(group.name, fallbackGroup ? fallbackGroup.name : "New group"),
+          color: /^#[0-9a-f]{6}$/i.test(String(group.color || "")) ? group.color : (fallbackGroup ? fallbackGroup.color : "#173a56"),
+          opacity: Math.min(1, Math.max(0.2, Number(group.opacity || 0.82))),
+          image: String(group.image || "").trim(),
+          links: links,
+        };
+      }) : fallback.groups,
+    };
+  }
+
+  function loadState() {
+    try {
+      return normalizeState(JSON.parse(localStorage.getItem(STORAGE_KEY)));
+    } catch (_error) {
+      return cloneDefaultState();
+    }
+  }
+
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function hexToRgba(hex, alpha) {
+    var normalized = String(hex || "").replace("#", "");
+    if (normalized.length !== 6) return "rgba(23, 58, 86, " + alpha + ")";
+    var r = parseInt(normalized.slice(0, 2), 16);
+    var g = parseInt(normalized.slice(2, 4), 16);
+    var b = parseInt(normalized.slice(4, 6), 16);
+    return "rgba(" + r + ", " + g + ", " + b + ", " + alpha + ")";
+  }
+
+  function getGroup(groupId) {
+    return state.groups.find(function (group) {
+      return group.id === groupId;
+    }) || null;
+  }
+
+  function getLink(group, linkId) {
+    if (!group) return null;
+    return group.links.find(function (link) {
+      return link.id === linkId;
+    }) || null;
+  }
+
+  function hideMenu(menu) {
+    if (!menu) return;
+    menu.hidden = true;
+    menu.style.left = "";
+    menu.style.top = "";
+  }
+
+  function hideMenus() {
+    activeLinkMenu = null;
+    activeGroupMenu = null;
+    hideMenu(linkMenu);
+    hideMenu(groupMenu);
+  }
+
+  function placeMenu(menu, x, y) {
+    if (!menu) return;
+    menu.hidden = false;
+    var width = menu.offsetWidth || 180;
+    var height = menu.offsetHeight || 160;
+    var clampedX = Math.min(x, window.scrollX + window.innerWidth - width - 16);
+    var clampedY = Math.min(y, window.scrollY + window.innerHeight - height - 16);
+    menu.style.left = Math.max(window.scrollX + 12, clampedX) + "px";
+    menu.style.top = Math.max(window.scrollY + 12, clampedY) + "px";
+  }
+
+  function iconLabelFor(link) {
+    var text = sanitizeText(link.name, "Link");
+    var hostname = "";
+    try {
+      hostname = new URL(normalizeUrl(link.url)).hostname.replace(/^www\./, "");
+    } catch (_error) {
+      hostname = "";
+    }
+
+    if (hostname) {
+      return hostname.split(".")[0].slice(0, 2).toUpperCase();
+    }
+    return text.replace(/[^a-z0-9]/gi, "").slice(0, 2).toUpperCase() || "GO";
+  }
+
+  function renderClock() {
+    if (!clockToggleBtn || !clockCard) return;
+    clockCard.hidden = !state.showClock;
+    clockToggleBtn.textContent = state.showClock ? "Hide clock" : "Show clock";
+  }
+
+  function updateClock() {
+    if (!clockTimeEl || !clockDateEl || !state.showClock) return;
+
+    var now = new Date();
+    clockTimeEl.textContent = new Intl.DateTimeFormat([], {
+      hour: "numeric",
+      minute: "2-digit",
+      second: "2-digit",
+    }).format(now);
+    clockDateEl.textContent = new Intl.DateTimeFormat([], {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+    }).format(now);
+  }
+
+  function buildEmptyState() {
+    var empty = document.createElement("section");
+    empty.className = "dashboard-home-empty";
+
+    var title = document.createElement("h2");
+    title.textContent = "No groups yet";
+    empty.appendChild(title);
+
+    var copy = document.createElement("p");
+    copy.textContent = "Create your first dock group and start pinning links for quick jumps.";
+    empty.appendChild(copy);
+
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "dashboard-tool-btn";
+    button.textContent = "Create first group";
+    button.addEventListener("click", function () {
+      openGroupModal(null);
+    });
+    empty.appendChild(button);
+
+    return empty;
+  }
+
+  function buildLinkButton(group, link) {
+    var anchor = document.createElement("a");
+    anchor.className = "dashboard-home-link";
+    anchor.href = normalizeUrl(link.url);
+    anchor.target = "_blank";
+    anchor.rel = "noopener";
+    anchor.dataset.groupId = group.id;
+    anchor.dataset.linkId = link.id;
+    anchor.title = link.name;
+
+    var icon = document.createElement("span");
+    icon.className = "dashboard-home-link-icon";
+    icon.textContent = iconLabelFor(link);
+    anchor.appendChild(icon);
+
+    var label = document.createElement("span");
+    label.className = "dashboard-home-link-label";
+    label.textContent = link.name;
+    anchor.appendChild(label);
+
+    return anchor;
+  }
+
+  function buildAddLinkButton(group) {
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "dashboard-home-link dashboard-home-link-add";
+    button.dataset.addLink = group.id;
+
+    var icon = document.createElement("span");
+    icon.className = "dashboard-home-link-icon";
+    icon.textContent = "+";
+    button.appendChild(icon);
+
+    var label = document.createElement("span");
+    label.className = "dashboard-home-link-label";
+    label.textContent = "Add link";
+    button.appendChild(label);
+
+    return button;
+  }
+
+  function buildGroupCard(group) {
+    var card = document.createElement("section");
+    card.className = "dashboard-home-group";
+    card.dataset.groupId = group.id;
+    card.style.setProperty("--group-tint", hexToRgba(group.color, group.opacity));
+    card.style.setProperty("--group-accent", group.color);
+    if (group.image) {
+      card.style.setProperty("--group-image", 'url("' + group.image.replace(/"/g, "%22") + '")');
+      card.classList.add("has-image");
+    } else {
+      card.style.removeProperty("--group-image");
+    }
+
+    var head = document.createElement("header");
+    head.className = "dashboard-home-group-head";
+
+    var titleWrap = document.createElement("div");
+    var title = document.createElement("h2");
+    title.textContent = group.name;
+    titleWrap.appendChild(title);
+
+    var meta = document.createElement("p");
+    meta.className = "dashboard-home-group-meta";
+    meta.textContent = group.links.length + (group.links.length === 1 ? " link" : " links");
+    titleWrap.appendChild(meta);
+    head.appendChild(titleWrap);
+
+    var manageBtn = document.createElement("button");
+    manageBtn.type = "button";
+    manageBtn.className = "dashboard-home-group-manage";
+    manageBtn.dataset.groupMenuTrigger = group.id;
+    manageBtn.setAttribute("aria-label", "Manage " + group.name);
+    manageBtn.textContent = "✎";
+    head.appendChild(manageBtn);
+
+    card.appendChild(head);
+
+    var dock = document.createElement("div");
+    dock.className = "dashboard-home-dock";
+    group.links.forEach(function (link) {
+      dock.appendChild(buildLinkButton(group, link));
+    });
+    dock.appendChild(buildAddLinkButton(group));
+    card.appendChild(dock);
+
+    return card;
+  }
+
+  function renderGroups() {
+    if (!groupsEl) return;
+
+    groupsEl.innerHTML = "";
+
+    if (!state.groups.length) {
+      groupsEl.appendChild(buildEmptyState());
+      return;
+    }
+
+    state.groups.forEach(function (group) {
+      groupsEl.appendChild(buildGroupCard(group));
+    });
+  }
+
+  function render() {
+    renderClock();
+    renderGroups();
+  }
+
+  function openGroupMenu(groupId, trigger) {
+    hideMenus();
+    activeGroupMenu = { groupId: groupId };
+    if (trigger) {
+      var rect = trigger.getBoundingClientRect();
+      placeMenu(groupMenu, rect.left + window.scrollX, rect.bottom + window.scrollY + 8);
+    }
+  }
+
+  function openLinkMenu(groupId, linkId, x, y) {
+    hideMenus();
+    activeLinkMenu = { groupId: groupId, linkId: linkId };
+    placeMenu(linkMenu, x, y);
+  }
+
+  function syncOpacityText() {
+    if (!groupOpacityInput || !groupOpacityValue) return;
+    groupOpacityValue.textContent = Math.round(Number(groupOpacityInput.value || 0) * 100) + "%";
+  }
+
+  function openModal() {
+    if (!modalEl) return;
+    modalEl.hidden = false;
+    document.body.classList.add("auth-open");
+  }
+
+  function closeModal() {
+    if (!modalEl) return;
+    modalEl.hidden = true;
+    document.body.classList.remove("auth-open");
+  }
+
+  function openGroupModal(group) {
+    if (!modalForm || !groupFields || !linkFields) return;
+
+    modeInput.value = group ? "edit-group" : "create-group";
+    groupIdInput.value = group ? group.id : "";
+    linkIdInput.value = "";
+    modalKicker.textContent = group ? "Edit group" : "Create group";
+    modalTitle.textContent = group ? "Refine this dock group" : "Create a new dock group";
+    groupFields.hidden = false;
+    linkFields.hidden = true;
+    groupNameInput.required = true;
+    linkNameInput.required = false;
+    linkUrlInput.required = false;
+
+    groupNameInput.value = group ? group.name : "";
+    groupColorInput.value = group ? group.color : "#183a55";
+    groupOpacityInput.value = group ? String(group.opacity) : "0.82";
+    groupImageInput.value = group ? group.image : "";
+    syncOpacityText();
+    openModal();
+    groupNameInput.focus();
+  }
+
+  function openLinkModal(groupId, link) {
+    var group = getGroup(groupId);
+    if (!group || !modalForm || !groupFields || !linkFields) return;
+
+    modeInput.value = link ? "edit-link" : "create-link";
+    groupIdInput.value = groupId;
+    linkIdInput.value = link ? link.id : "";
+    modalKicker.textContent = link ? group.name : "Add link";
+    modalTitle.textContent = link ? "Edit link details" : "Add a link to " + group.name;
+    groupFields.hidden = true;
+    linkFields.hidden = false;
+    groupNameInput.required = false;
+    linkNameInput.required = true;
+    linkUrlInput.required = true;
+
+    linkNameInput.value = link ? link.name : "";
+    linkUrlInput.value = link ? link.url : "";
+    openModal();
+    linkNameInput.focus();
+  }
+
+  function persist(message) {
+    saveState();
+    render();
+    showAlert(message, "success");
+  }
+
+  function deleteGroup(groupId) {
+    var group = getGroup(groupId);
+    if (!group) return;
+    if (!window.confirm('Delete group "' + group.name + '" and all of its links?')) return;
+    state.groups = state.groups.filter(function (item) {
+      return item.id !== groupId;
+    });
+    hideMenus();
+    persist("Group deleted.");
+  }
+
+  function deleteLink(groupId, linkId) {
+    var group = getGroup(groupId);
+    var link = getLink(group, linkId);
+    if (!group || !link) return;
+    if (!window.confirm('Delete link "' + link.name + '"?')) return;
+    group.links = group.links.filter(function (item) {
+      return item.id !== linkId;
+    });
+    hideMenus();
+    persist("Link deleted.");
+  }
+
+  function handleGroupAction(action) {
+    if (!activeGroupMenu) return;
+    var groupId = activeGroupMenu.groupId;
+    var group = getGroup(groupId);
+    if (!group) return;
+
+    if (action === "add-link") openLinkModal(groupId, null);
+    if (action === "edit") openGroupModal(group);
+    if (action === "delete") deleteGroup(groupId);
+    hideMenus();
+  }
+
+  function handleLinkAction(action) {
+    if (!activeLinkMenu) return;
+    var group = getGroup(activeLinkMenu.groupId);
+    var link = getLink(group, activeLinkMenu.linkId);
+    if (!group || !link) return;
+
+    if (action === "open") {
+      window.open(normalizeUrl(link.url), "_blank", "noopener");
+    }
+    if (action === "edit") {
+      openLinkModal(group.id, link);
+    }
+    if (action === "delete") {
+      deleteLink(group.id, link.id);
+    }
+    hideMenus();
+  }
+
+  function handleSubmit(event) {
+    event.preventDefault();
+
+    var mode = modeInput.value;
+
+    if (mode === "create-group" || mode === "edit-group") {
+      var name = sanitizeText(groupNameInput.value, "");
+      if (!name) {
+        showAlert("Group name is required.", "error");
+        groupNameInput.focus();
+        return;
+      }
+
+      var payload = {
+        name: name,
+        color: groupColorInput.value,
+        opacity: Math.min(1, Math.max(0.2, Number(groupOpacityInput.value || 0.82))),
+        image: String(groupImageInput.value || "").trim(),
+      };
+
+      if (mode === "create-group") {
+        state.groups.unshift({
+          id: uid("group"),
+          name: payload.name,
+          color: payload.color,
+          opacity: payload.opacity,
+          image: payload.image,
+          links: [],
+        });
+        persist("Group created.");
+      } else {
+        var existingGroup = getGroup(groupIdInput.value);
+        if (!existingGroup) return;
+        existingGroup.name = payload.name;
+        existingGroup.color = payload.color;
+        existingGroup.opacity = payload.opacity;
+        existingGroup.image = payload.image;
+        persist("Group updated.");
+      }
+
+      closeModal();
+      return;
+    }
+
+    if (mode === "create-link" || mode === "edit-link") {
+      var group = getGroup(groupIdInput.value);
+      var linkName = sanitizeText(linkNameInput.value, "");
+      var linkUrl = normalizeUrl(linkUrlInput.value);
+
+      if (!group || !linkName || !linkUrl) {
+        showAlert("Link name and URL are required.", "error");
+        if (!linkName) linkNameInput.focus();
+        if (linkName && !linkUrl) linkUrlInput.focus();
+        return;
+      }
+
+      if (mode === "create-link") {
+        group.links.push({
+          id: uid("link"),
+          name: linkName,
+          url: linkUrl,
+        });
+        persist("Link added.");
+      } else {
+        var existingLink = getLink(group, linkIdInput.value);
+        if (!existingLink) return;
+        existingLink.name = linkName;
+        existingLink.url = linkUrl;
+        persist("Link updated.");
+      }
+
+      closeModal();
+    }
+  }
+
+  if (addGroupBtn) {
+    addGroupBtn.addEventListener("click", function () {
+      openGroupModal(null);
+    });
+  }
+
+  if (clockToggleBtn) {
+    clockToggleBtn.addEventListener("click", function () {
+      state.showClock = !state.showClock;
+      saveState();
+      renderClock();
+      updateClock();
+    });
+  }
+
+  if (groupOpacityInput) {
+    groupOpacityInput.addEventListener("input", syncOpacityText);
+    syncOpacityText();
+  }
+
+  if (groupsEl) {
+    groupsEl.addEventListener("click", function (event) {
+      var addLinkTrigger = event.target.closest("[data-add-link]");
+      if (addLinkTrigger) {
+        openLinkModal(addLinkTrigger.getAttribute("data-add-link"), null);
+        return;
+      }
+
+      var groupMenuTrigger = event.target.closest("[data-group-menu-trigger]");
+      if (groupMenuTrigger) {
+        event.preventDefault();
+        openGroupMenu(groupMenuTrigger.getAttribute("data-group-menu-trigger"), groupMenuTrigger);
+      }
+    });
+
+    groupsEl.addEventListener("contextmenu", function (event) {
+      var linkTrigger = event.target.closest("[data-link-id]");
+      if (!linkTrigger) return;
+      event.preventDefault();
+      openLinkMenu(
+        linkTrigger.getAttribute("data-group-id"),
+        linkTrigger.getAttribute("data-link-id"),
+        event.pageX,
+        event.pageY
+      );
+    });
+  }
+
+  if (linkMenu) {
+    linkMenu.addEventListener("click", function (event) {
+      var actionButton = event.target.closest("[data-link-action]");
+      if (!actionButton) return;
+      handleLinkAction(actionButton.getAttribute("data-link-action"));
+    });
+  }
+
+  if (groupMenu) {
+    groupMenu.addEventListener("click", function (event) {
+      var actionButton = event.target.closest("[data-group-action]");
+      if (!actionButton) return;
+      handleGroupAction(actionButton.getAttribute("data-group-action"));
+    });
+  }
+
+  if (modalForm) {
+    modalForm.addEventListener("submit", handleSubmit);
+  }
+
+  if (cancelBtn) {
+    cancelBtn.addEventListener("click", closeModal);
+  }
+
+  if (modalEl) {
+    modalEl.addEventListener("click", function (event) {
+      if (event.target.closest("[data-home-modal-close]")) {
+        closeModal();
+      }
+    });
+  }
+
+  document.addEventListener("click", function (event) {
+    if (modalEl && !modalEl.hidden) return;
+
+    if (linkMenu && !linkMenu.hidden && !event.target.closest("#dashboard-link-menu")) {
+      hideMenu(linkMenu);
+      activeLinkMenu = null;
+    }
+
+    if (
+      groupMenu &&
+      !groupMenu.hidden &&
+      !event.target.closest("#dashboard-group-menu") &&
+      !event.target.closest("[data-group-menu-trigger]")
+    ) {
+      hideMenu(groupMenu);
+      activeGroupMenu = null;
+    }
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") {
+      hideMenus();
+      if (modalEl && !modalEl.hidden) {
+        closeModal();
+      }
+    }
+  });
+
+  window.addEventListener("resize", hideMenus);
+  window.addEventListener("scroll", hideMenus, true);
+
+  render();
+  updateClock();
+  window.setInterval(updateClock, 1000);
+})();
