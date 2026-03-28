@@ -484,6 +484,36 @@
     dropInsertionIndex = insertionIndex;
   }
 
+  function resolveReferenceNodeFromPointer(clientX, clientY) {
+    var cards = getGroupCards();
+    var targetCard = document.elementFromPoint(clientX, clientY);
+    targetCard = targetCard && targetCard.closest(".dashboard-home-group");
+
+    if (targetCard && targetCard.getAttribute("data-group-id") !== draggedGroupId) {
+      var rect = targetCard.getBoundingClientRect();
+      return clientX < rect.left + rect.width / 2 ? targetCard : getNextGroupCard(targetCard);
+    }
+
+    var nearestCard = null;
+    var nearestDistance = Infinity;
+    cards.forEach(function (card) {
+      if (card.getAttribute("data-group-id") === draggedGroupId) return;
+      var rect = card.getBoundingClientRect();
+      var centerX = rect.left + rect.width / 2;
+      var centerY = rect.top + rect.height / 2;
+      var distance = Math.abs(clientX - centerX) + Math.abs(clientY - centerY) * 0.4;
+      if (distance < nearestDistance) {
+        nearestDistance = distance;
+        nearestCard = card;
+      }
+    });
+
+    if (!nearestCard) return null;
+
+    var nearestRect = nearestCard.getBoundingClientRect();
+    return clientX < nearestRect.left + nearestRect.width / 2 ? nearestCard : getNextGroupCard(nearestCard);
+  }
+
   function clearDragState() {
     removeDropMarker();
     Array.prototype.forEach.call(document.querySelectorAll(".dashboard-home-group.is-drag-origin"), function (card) {
@@ -820,20 +850,7 @@
       if (!draggedGroupId) return;
       event.preventDefault();
 
-      var targetCard = event.target.closest(".dashboard-home-group");
-      if (!targetCard) {
-        placeDropMarker(null);
-        return;
-      }
-
-      if (targetCard.getAttribute("data-group-id") === draggedGroupId) {
-        removeDropMarker();
-        return;
-      }
-
-      var rect = targetCard.getBoundingClientRect();
-      var useBefore = event.clientX < rect.left + rect.width / 2;
-      placeDropMarker(useBefore ? targetCard : getNextGroupCard(targetCard));
+      placeDropMarker(resolveReferenceNodeFromPointer(event.clientX, event.clientY));
     });
 
     groupsEl.addEventListener("drop", function (event) {
