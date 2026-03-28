@@ -1419,6 +1419,16 @@ img.logo-icon {
   box-shadow: 0 0 0 5px rgba(97, 241, 255, 0.14), 0 18px 36px rgba(0, 0, 0, 0.35);
   outline: none;
 }
+.profile-pic-trigger.is-auth-disabled {
+  cursor: default;
+}
+.profile-pic-trigger.is-auth-disabled:hover,
+.profile-pic-trigger.is-auth-disabled:focus-visible {
+  transform: none;
+  border-color: var(--border);
+  box-shadow: none;
+  outline: none;
+}
 .profile-pic-wrap .profile-pic {
   position: absolute;
   inset: 0;

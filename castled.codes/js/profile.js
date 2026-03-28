@@ -32,6 +32,8 @@
   var emailInput = document.getElementById("admin-email");
   var passwordInput = document.getElementById("admin-password");
   var authSubmit = authForm ? authForm.querySelector("button[type='submit']") : null;
+  var authAccessState = null;
+  var authAccessPromise = null;
 
   function rotateQuote() {
     if (!quoteEl) return;
@@ -94,13 +96,11 @@
     showAlert(payload.message || "", payload.tone || "");
   }
 
-  function openAuthModal() {
+  function showAuthModal() {
     if (!authShell) return;
     authShell.hidden = false;
     document.body.classList.add("auth-open");
     if (authTrigger) authTrigger.setAttribute("aria-expanded", "true");
-    setAuthView("loading");
-    loadSessionState();
   }
 
   function closeAuthModal() {
@@ -108,6 +108,61 @@
     authShell.hidden = true;
     document.body.classList.remove("auth-open");
     if (authTrigger) authTrigger.setAttribute("aria-expanded", "false");
+  }
+
+  function isSessionAllowed(data) {
+    return !!data && data.configured !== false && !data.denied;
+  }
+
+  function applyAuthTriggerState(data) {
+    if (!authTrigger) return;
+
+    var allowed = isSessionAllowed(data);
+    authTrigger.classList.toggle("is-auth-disabled", !allowed);
+    authTrigger.setAttribute("aria-label", allowed ? "Open owner sign in" : "Owner sign in unavailable");
+    authTrigger.setAttribute("aria-disabled", allowed ? "false" : "true");
+  }
+
+  async function fetchSessionState() {
+    var response = await fetch("/api/admin/session", {
+      method: "GET",
+      credentials: "same-origin",
+      headers: { Accept: "application/json" },
+    });
+    return response.json().catch(function () {
+      return null;
+    });
+  }
+
+  function ensureSessionState(force) {
+    if (force) {
+      authAccessState = null;
+      authAccessPromise = null;
+    }
+
+    if (authAccessState) {
+      applyAuthTriggerState(authAccessState);
+      return Promise.resolve(authAccessState);
+    }
+
+    if (authAccessPromise) return authAccessPromise;
+
+    authAccessPromise = fetchSessionState()
+      .then(function (data) {
+        authAccessState = data;
+        applyAuthTriggerState(data);
+        return data;
+      })
+      .catch(function () {
+        authAccessState = null;
+        applyAuthTriggerState(null);
+        return null;
+      })
+      .finally(function () {
+        authAccessPromise = null;
+      });
+
+    return authAccessPromise;
   }
 
   function handleSessionResponse(data) {
@@ -137,18 +192,28 @@
 
   async function loadSessionState() {
     try {
-      var response = await fetch("/api/admin/session", {
-        method: "GET",
-        credentials: "same-origin",
-        headers: { Accept: "application/json" },
-      });
-      var data = await response.json().catch(function () {
-        return null;
-      });
+      var data = await ensureSessionState(true);
       handleSessionResponse(data);
     } catch (error) {
       setAuthView("form", { message: "Connection failed while checking access.", tone: "error" });
     }
+  }
+
+  async function handleAuthTriggerClick() {
+    var data = await ensureSessionState(false);
+
+    if (!isSessionAllowed(data)) {
+      return;
+    }
+
+    if (data && data.authenticated) {
+      window.location.href = DASHBOARD_PATH;
+      return;
+    }
+
+    showAuthModal();
+    setAuthView("form");
+    if (emailInput) emailInput.focus();
   }
 
   async function submitLogin(event) {
@@ -225,7 +290,7 @@
   }
 
   if (authTrigger && authShell) {
-    authTrigger.addEventListener("click", openAuthModal);
+    authTrigger.addEventListener("click", handleAuthTriggerClick);
 
     authShell.addEventListener("click", function (event) {
       var closeTarget =
@@ -247,5 +312,9 @@
 
   if (authForm) {
     authForm.addEventListener("submit", submitLogin);
+  }
+
+  if (authTrigger) {
+    ensureSessionState(false);
   }
 })();
