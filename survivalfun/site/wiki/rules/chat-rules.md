@@ -1,10 +1,14 @@
+<div style="font-size: 1.08rem; line-height: 1.72;">
+
 This page is a staff-facing enforcement reference. Stay objective when enforcing. Do not argue the rule in chat.
+
+<p><strong>Tag key:</strong> <span style="color:#7cb342;font-weight:700;">[MIN]</span> <span style="color:#f4b400;font-weight:700;">[MOD]</span> <span style="color:#fb8c00;font-weight:700;">[MAJ]</span> <span style="color:#d50000;font-weight:700;">[ILL]</span> <span style="color:#7b1fa2;font-weight:700;">[PPPP]</span> <span style="color:#8e24aa;font-weight:700;">[PTP]</span></p>
 
 ## Core Chat Offenses
 
 ### Trolling
 
-- **Reason:** `[MIN] trolling`
+- **Reason:** <span style="color:#7cb342;font-weight:700;">[MIN] trolling</span>
 - Trolling is leading other players or staff on with falsehoods.
 - Examples: telling others to press `Alt+F4`, using color codes to fake broadcasts.
 - If it causes harm or becomes harassment, use a harsher punishment path.
@@ -22,7 +26,7 @@ The following are typically enforced by chat filters, but staff should act if th
 
 #### Spam
 
-- **Reason:** `[MIN] spam`
+- **Reason:** <span style="color:#7cb342;font-weight:700;">[MIN] spam</span>
 - Covers chat flood, character drag, keyboard smash, encouraging spam, command spam, begging, and repeated shop/auction advertising.
 
 | Offense | Action |
@@ -33,7 +37,7 @@ The following are typically enforced by chat filters, but staff should act if th
 
 #### Custom Fonts
 
-- **Reason:** `[MIN] custom fonts`
+- **Reason:** <span style="color:#7cb342;font-weight:700;">[MIN] custom fonts</span>
 - Custom fonts are not allowed as a player's main font in public chat.
 
 | Offense | Action |
@@ -44,7 +48,7 @@ The following are typically enforced by chat filters, but staff should act if th
 
 #### Soft Advertising
 
-- **Reason:** `[MIN] soft advertising`
+- **Reason:** <span style="color:#7cb342;font-weight:700;">[MIN] soft advertising</span>
 - Mentioning another Minecraft server by name or IP, posting player group invites in public chat, sharing player Discord invites, or mentioning hacked clients.
 
 | Offense | Action |
@@ -55,7 +59,7 @@ The following are typically enforced by chat filters, but staff should act if th
 
 #### Foreign Languages in Public Chat
 
-- **Reason:** `[MIN] foreign languages in public chat`
+- **Reason:** <span style="color:#7cb342;font-weight:700;">[MIN] foreign languages in public chat</span>
 - Non-English is allowed, but lengthy public discussions should move to messages.
 
 | Offense | Action |
@@ -66,7 +70,7 @@ The following are typically enforced by chat filters, but staff should act if th
 
 #### Inappropriate Chat
 
-- **Reason:** `[MOD] inappropriate chat`
+- **Reason:** <span style="color:#f4b400;font-weight:700;">[MOD] inappropriate chat</span>
 - Small disrespectful or uncomfortable chat that does not rise to major discrimination or hate speech.
 
 | Offense | Action |
@@ -78,7 +82,7 @@ The following are typically enforced by chat filters, but staff should act if th
 
 #### Controversial Topics
 
-- **Reason:** `[MOD] controversial topics`
+- **Reason:** <span style="color:#f4b400;font-weight:700;">[MOD] controversial topics</span>
 - Topics that spark debate or offend others. Move the discussion to DMs.
 
 | Offense | Action |
@@ -92,7 +96,7 @@ The following are typically enforced by chat filters, but staff should act if th
 
 #### Hate Speech
 
-- **Reason:** `[MAJ] hate speech`
+- **Reason:** <span style="color:#fb8c00;font-weight:700;">[MAJ] hate speech</span>
 - Includes overt racism, targeted harassment, or discrimination.
 - Delete the message immediately and escalate to a higher-up.
 
@@ -105,7 +109,7 @@ The following are typically enforced by chat filters, but staff should act if th
 
 #### Adult Content
 
-- **Reason:** `[ILL] adult content`
+- **Reason:** <span style="color:#d50000;font-weight:700;">[ILL] adult content</span>
 - Includes targeted sexual remarks, sexual intimidation, pressure to drop reports, or public accusations of sexual misconduct.
 - Delete the message immediately and escalate to a higher-up.
 
@@ -116,7 +120,7 @@ The following are typically enforced by chat filters, but staff should act if th
 
 ### Harmful Advertising
 
-- **Reason:** `[MAJ] advertising`
+- **Reason:** <span style="color:#fb8c00;font-weight:700;">[MAJ] advertising</span>
 - Harmful intentional advertising or spam of IPs, websites, Discords, or third-party software.
 - Delete the message immediately.
 
@@ -131,7 +135,7 @@ These cases are for players who have already been warned or muted and continue t
 
 ### Constant Bickering
 
-- **Reason:** `[PPPP] constant bickering`
+- **Reason:** <span style="color:#7b1fa2;font-weight:700;">[PPPP] constant bickering</span>
 - Repeated arguing, nitpicking, and passive-aggressive disruption.
 - **Staff Action:** `/softmute <player>`
 
@@ -139,11 +143,11 @@ These cases are for players who have already been warned or muted and continue t
 | --- | --- |
 | 1st | 1-hour softmute |
 | 2nd | 1-day softmute |
-| Further | Upgrade to `[PTP]` |
+| Further | Upgrade to <span style="color:#8e24aa;font-weight:700;">[PTP]</span> |
 
 ### Drama
 
-- **Reason:** `[PPPP] drama`
+- **Reason:** <span style="color:#7b1fa2;font-weight:700;">[PPPP] drama</span>
 - Back-and-forth arguments that dominate chat after warnings.
 - **Staff Action:** `/separate <playerA> <playerB>` and apply softmutes if needed.
 
@@ -151,11 +155,11 @@ These cases are for players who have already been warned or muted and continue t
 | --- | --- |
 | 1st | 1-day mute |
 | 2nd | 1-week mute |
-| Further | Upgrade to `[PTP]` |
+| Further | Upgrade to <span style="color:#8e24aa;font-weight:700;">[PTP]</span> |
 
 ### Drama Baiting
 
-- **Reason:** `[PPPP] drama baiting`
+- **Reason:** <span style="color:#7b1fa2;font-weight:700;">[PPPP] drama baiting</span>
 - Vague accusations or inflammatory comments designed to spark arguments.
 - **Staff Action:** Softmute immediately. Separate parties if needed.
 
@@ -163,11 +167,11 @@ These cases are for players who have already been warned or muted and continue t
 | --- | --- |
 | 1st | 1-day softmute |
 | 2nd | 1-week softmute |
-| Further | Upgrade to `[PTP]` |
+| Further | Upgrade to <span style="color:#8e24aa;font-weight:700;">[PTP]</span> |
 
 ### Bullying
 
-- **Reason:** `[PPPP] bullying`
+- **Reason:** <span style="color:#7b1fa2;font-weight:700;">[PPPP] bullying</span>
 - Repeated targeting of a player over time, even if no single message is severe on its own.
 - **Staff Action:** Softmute the aggressor. Separate parties if needed.
 
@@ -175,11 +179,11 @@ These cases are for players who have already been warned or muted and continue t
 | --- | --- |
 | 1st | 1-day mute |
 | 2nd | 1-week mute |
-| Further | Upgrade to `[PTP]` |
+| Further | Upgrade to <span style="color:#8e24aa;font-weight:700;">[PTP]</span> |
 
 ### Harassment
 
-- **Reason:** `[PPPP] harassment`
+- **Reason:** <span style="color:#7b1fa2;font-weight:700;">[PPPP] harassment</span>
 - Sarcasm, dogwhistles, repeated "jokes," or indirect remarks clearly aimed at another player.
 - **Staff Action:** `/softmute <player>` and document the pattern.
 
@@ -187,11 +191,11 @@ These cases are for players who have already been warned or muted and continue t
 | --- | --- |
 | 1st | 1-day softmute |
 | 2nd | 1-week softmute |
-| Further | Upgrade to `[PTP]` |
+| Further | Upgrade to <span style="color:#8e24aa;font-weight:700;">[PTP]</span> |
 
 ### Playing the Victim
 
-- **Reason:** `[PPPP] playing the victim`
+- **Reason:** <span style="color:#7b1fa2;font-weight:700;">[PPPP] playing the victim</span>
 - Provoking others and then repeatedly claiming harassment to continue the conflict.
 - **Staff Action:** Softmute and force disengagement.
 
@@ -199,11 +203,11 @@ These cases are for players who have already been warned or muted and continue t
 | --- | --- |
 | 1st | 1-day softmute |
 | 2nd | 1-week softmute |
-| Further | Upgrade to `[PTP]` |
+| Further | Upgrade to <span style="color:#8e24aa;font-weight:700;">[PTP]</span> |
 
 ### Retaliation
 
-- **Reason:** `[PPPP] retaliation`
+- **Reason:** <span style="color:#7b1fa2;font-weight:700;">[PPPP] retaliation</span>
 - Continuing to respond after staff intervention, warnings, or mutes.
 - **Staff Action:** Separate players and apply softmutes as needed.
 
@@ -211,11 +215,11 @@ These cases are for players who have already been warned or muted and continue t
 | --- | --- |
 | 1st | 1-day softmute |
 | 2nd | 1-week softmute |
-| Further | Upgrade to `[PTP]` |
+| Further | Upgrade to <span style="color:#8e24aa;font-weight:700;">[PTP]</span> |
 
 ### Mini-Moderating
 
-- **Reason:** `[PPPP] mini-moderating`
+- **Reason:** <span style="color:#7b1fa2;font-weight:700;">[PPPP] mini-moderating</span>
 - Trying to police others in chat instead of reporting issues.
 - **Staff Action:** Softmute and direct the player to `/report` or `/helpop`.
 
@@ -223,4 +227,6 @@ These cases are for players who have already been warned or muted and continue t
 | --- | --- |
 | 1st | 1-day softmute |
 | 2nd | 1-week softmute |
-| Further | Upgrade to `[PTP]` |
+| Further | Upgrade to <span style="color:#8e24aa;font-weight:700;">[PTP]</span> |
+
+</div>
