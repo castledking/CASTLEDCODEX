@@ -4,6 +4,15 @@
   var emailEl = document.getElementById("dashboard-email");
   var alertEl = document.getElementById("dashboard-alert");
   var logoutBtn = document.getElementById("dashboard-logout-btn");
+  var tabButtons = Array.prototype.slice.call(document.querySelectorAll("[data-tab]"));
+  var panels = Array.prototype.slice.call(document.querySelectorAll("[data-panel]"));
+  var inputEl = document.getElementById("converter-input");
+  var outputEl = document.getElementById("converter-output");
+  var bbcodeToMdBtn = document.getElementById("bbcode-to-md-btn");
+  var mdToBbcodeBtn = document.getElementById("md-to-bbcode-btn");
+  var clearBtn = document.getElementById("converter-clear-btn");
+  var swapBtn = document.getElementById("converter-swap-btn");
+  var copyButtons = Array.prototype.slice.call(document.querySelectorAll("[data-copy-target]"));
 
   function showAlert(message, tone) {
     if (!alertEl) return;
@@ -21,6 +30,401 @@
 
   function redirectHome() {
     window.location.replace("/");
+  }
+
+  function activateTab(tabId) {
+    tabButtons.forEach(function (button) {
+      var isActive = button.getAttribute("data-tab") === tabId;
+      button.classList.toggle("is-active", isActive);
+      button.setAttribute("aria-pressed", isActive ? "true" : "false");
+    });
+
+    panels.forEach(function (panel) {
+      var isActive = panel.getAttribute("data-panel") === tabId;
+      panel.hidden = !isActive;
+      panel.classList.toggle("is-active", isActive);
+    });
+  }
+
+  function makePlaceholderStore() {
+    var values = [];
+    return {
+      take: function (value) {
+        var token = "__EMBED_PLACEHOLDER_" + values.length + "__";
+        values.push(value);
+        return token;
+      },
+      restore: function (text) {
+        return values.reduce(function (result, value, index) {
+          return result.split("__EMBED_PLACEHOLDER_" + index + "__").join(value);
+        }, text);
+      },
+    };
+  }
+
+  function escapeRegExp(value) {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  function trimEmptyLines(value) {
+    return value.replace(/^\s+|\s+$/g, "");
+  }
+
+  function protectTagBlocks(text, store, tags, handler) {
+    tags.forEach(function (tag) {
+      var pattern = new RegExp("\\[" + tag + "(?:=([^\\]]+))?\\]([\\s\\S]*?)\\[\\/" + tag + "\\]", "gi");
+      text = text.replace(pattern, function (match, arg, body) {
+        return store.take(handler(tag.toUpperCase(), arg, body));
+      });
+    });
+    return text;
+  }
+
+  function convertListBlockToMarkdown(listType, body) {
+    var parts = body.split(/\[\*\]/i).slice(1).map(function (item) {
+      return trimEmptyLines(item);
+    }).filter(Boolean);
+
+    if (!parts.length) {
+      return trimEmptyLines(body);
+    }
+
+    if (listType === "1") {
+      return parts.map(function (item, index) {
+        return index + 1 + ". " + item;
+      }).join("\n");
+    }
+
+    return parts.map(function (item) {
+      return "- " + item;
+    }).join("\n");
+  }
+
+  function convertTablesToMarkdown(text) {
+    return text.replace(/\[TABLE\]([\s\S]*?)\[\/TABLE\]/gi, function (_, tableBody) {
+      var rowMatches = tableBody.match(/\[TR[0-9]*\]([\s\S]*?)\[\/TR[0-9]*\]/gi);
+      if (!rowMatches || !rowMatches.length) {
+        return trimEmptyLines(tableBody);
+      }
+
+      var rows = rowMatches.map(function (rowMatch) {
+        var cells = [];
+        rowMatch.replace(/\[(TH|TD[0-9]*)\]([\s\S]*?)\[\/\1\]/gi, function (__unused, tag, cellBody) {
+          cells.push({
+            isHeader: /^TH$/i.test(tag),
+            content: trimEmptyLines(cellBody).replace(/\n+/g, " "),
+          });
+          return "";
+        });
+        return cells;
+      }).filter(function (row) {
+        return row.length > 0;
+      });
+
+      if (!rows.length) {
+        return trimEmptyLines(tableBody);
+      }
+
+      var maxColumns = rows.reduce(function (largest, row) {
+        return Math.max(largest, row.length);
+      }, 0);
+
+      rows = rows.map(function (row) {
+        while (row.length < maxColumns) {
+          row.push({ isHeader: false, content: "" });
+        }
+        return row;
+      });
+
+      var headerRow = rows[0];
+      var hasHeader = headerRow.some(function (cell) {
+        return cell.isHeader;
+      });
+
+      var markdown = [];
+      markdown.push("| " + headerRow.map(function (cell) { return cell.content || " "; }).join(" | ") + " |");
+      markdown.push("| " + headerRow.map(function () { return "---"; }).join(" | ") + " |");
+
+      var bodyRows = hasHeader ? rows.slice(1) : rows.slice(1);
+      if (!hasHeader) {
+        markdown[0] = "| " + headerRow.map(function (cell) { return cell.content || " "; }).join(" | ") + " |";
+      }
+
+      bodyRows.forEach(function (row) {
+        markdown.push("| " + row.map(function (cell) { return cell.content || " "; }).join(" | ") + " |");
+      });
+
+      return markdown.join("\n");
+    });
+  }
+
+  function convertIndentToMarkdown(body) {
+    return trimEmptyLines(body).split("\n").map(function (line) {
+      return line ? "> " + line : ">";
+    }).join("\n");
+  }
+
+  function bbcodeToMarkdown(input) {
+    var text = (input || "").replace(/\r\n/g, "\n");
+    var store = makePlaceholderStore();
+
+    text = protectTagBlocks(text, store, ["PLAIN"], function (_tag, _arg, body) {
+      return body;
+    });
+
+    text = protectTagBlocks(text, store, ["CODE", "PHP", "HTML"], function (tag, _arg, body) {
+      var language = tag === "CODE" ? "" : tag.toLowerCase();
+      return "```" + language + "\n" + trimEmptyLines(body) + "\n```";
+    });
+
+    text = protectTagBlocks(text, store, ["ICODE"], function (_tag, _arg, body) {
+      return "`" + trimEmptyLines(body) + "`";
+    });
+
+    while (/\[TABLE\]/i.test(text)) {
+      text = convertTablesToMarkdown(text);
+    }
+
+    text = text.replace(/\[LIST(?:=([^\]]+))?\]([\s\S]*?)\[\/LIST\]/gi, function (_, listType, body) {
+      return convertListBlockToMarkdown((listType || "").trim(), body);
+    });
+
+    text = text.replace(/\[MEDIA=([^\]]+)\]([\s\S]*?)\[\/MEDIA\]/gi, function (_, site, mediaId) {
+      var normalizedSite = String(site || "").toLowerCase();
+      var value = trimEmptyLines(mediaId);
+      var urlMap = {
+        youtube: "https://www.youtube.com/watch?v=" + value,
+        vimeo: "https://vimeo.com/" + value,
+        dailymotion: "https://www.dailymotion.com/video/" + value,
+        facebook: "https://www.facebook.com/watch/?v=" + value,
+      };
+      var url = urlMap[normalizedSite] || value;
+      return "[Embedded " + normalizedSite + " media](" + url + ")";
+    });
+
+    text = text.replace(/\[IMG\]([\s\S]*?)\[\/IMG\]/gi, function (_, body) {
+      var value = trimEmptyLines(body);
+      return "![](" + value + ")";
+    });
+
+    text = text.replace(/\[ATTACH(?:=([^\]]+))?\]([\s\S]*?)\[\/ATTACH\]/gi, function (_, mode, id) {
+      var suffix = mode ? " " + trimEmptyLines(mode) : "";
+      return "[Attachment" + suffix + ": " + trimEmptyLines(id) + "]";
+    });
+
+    text = text.replace(/\[USER=([^\]]+)\]([\s\S]*?)\[\/USER\]/gi, function (_, id, label) {
+      return "[" + trimEmptyLines(label) + "](https://www.spigotmc.org/members/" + trimEmptyLines(id) + "/)";
+    });
+
+    text = text.replace(/\[URL=([^\]]+)\]([\s\S]*?)\[\/URL\]/gi, function (_, link, label) {
+      return "[" + trimEmptyLines(label) + "](" + trimEmptyLines(link) + ")";
+    });
+    text = text.replace(/\[URL\]([\s\S]*?)\[\/URL\]/gi, function (_, link) {
+      var value = trimEmptyLines(link);
+      return "[" + value + "](" + value + ")";
+    });
+
+    text = text.replace(/\[EMAIL=([^\]]+)\]([\s\S]*?)\[\/EMAIL\]/gi, function (_, email, label) {
+      return "[" + trimEmptyLines(label) + "](mailto:" + trimEmptyLines(email) + ")";
+    });
+    text = text.replace(/\[EMAIL\]([\s\S]*?)\[\/EMAIL\]/gi, function (_, email) {
+      return "<" + trimEmptyLines(email) + ">";
+    });
+
+    text = text.replace(/\[COLOR=([^\]]+)\]([\s\S]*?)\[\/COLOR\]/gi, function (_, color, body) {
+      return '<span style="color:' + trimEmptyLines(color) + ';">' + body + "</span>";
+    });
+    text = text.replace(/\[FONT=([^\]]+)\]([\s\S]*?)\[\/FONT\]/gi, function (_, font, body) {
+      return '<span style="font-family:' + trimEmptyLines(font) + ';">' + body + "</span>";
+    });
+    text = text.replace(/\[SIZE=([^\]]+)\]([\s\S]*?)\[\/SIZE\]/gi, function (_, size, body) {
+      return '<span style="font-size:' + trimEmptyLines(size) + 'em;">' + body + "</span>";
+    });
+
+    text = text.replace(/\[(LEFT|CENTER|RIGHT)\]([\s\S]*?)\[\/\1\]/gi, function (_, alignment, body) {
+      return '<div align="' + String(alignment).toLowerCase() + '">' + trimEmptyLines(body) + "</div>";
+    });
+
+    text = text.replace(/\[QUOTE=([^\]]+)\]([\s\S]*?)\[\/QUOTE\]/gi, function (_, author, body) {
+      return "> " + trimEmptyLines(author) + " said:\n> " + trimEmptyLines(body).replace(/\n/g, "\n> ");
+    });
+    text = text.replace(/\[QUOTE\]([\s\S]*?)\[\/QUOTE\]/gi, function (_, body) {
+      return "> " + trimEmptyLines(body).replace(/\n/g, "\n> ");
+    });
+
+    text = text.replace(/\[SPOILER=([^\]]+)\]([\s\S]*?)\[\/SPOILER\]/gi, function (_, title, body) {
+      return "<details><summary>" + trimEmptyLines(title) + "</summary>\n" + trimEmptyLines(body) + "\n</details>";
+    });
+    text = text.replace(/\[SPOILER\]([\s\S]*?)\[\/SPOILER\]/gi, function (_, body) {
+      return ">!" + trimEmptyLines(body) + "!<";
+    });
+
+    while (/\[INDENT\]/i.test(text)) {
+      text = text.replace(/\[INDENT\]([\s\S]*?)\[\/INDENT\]/gi, function (_, body) {
+        return convertIndentToMarkdown(body);
+      });
+    }
+
+    text = text.replace(/\[B\]([\s\S]*?)\[\/B\]/gi, "**$1**");
+    text = text.replace(/\[I\]([\s\S]*?)\[\/I\]/gi, "*$1*");
+    text = text.replace(/\[U\]([\s\S]*?)\[\/U\]/gi, "<u>$1</u>");
+    text = text.replace(/\[S\]([\s\S]*?)\[\/S\]/gi, "~~$1~~");
+
+    return trimEmptyLines(store.restore(text));
+  }
+
+  function parseMarkdownTable(block) {
+    var lines = block.split("\n").map(function (line) { return line.trim(); }).filter(Boolean);
+    if (lines.length < 2) return null;
+    if (!/^\|?[\s:-]+\|[\s|:-]*$/.test(lines[1])) return null;
+
+    function splitRow(row) {
+      var value = row.replace(/^\||\|$/g, "");
+      return value.split("|").map(function (cell) {
+        return cell.trim();
+      });
+    }
+
+    return {
+      headers: splitRow(lines[0]),
+      rows: lines.slice(2).map(splitRow),
+    };
+  }
+
+  function markdownTableToBbcode(block) {
+    var table = parseMarkdownTable(block);
+    if (!table) return block;
+
+    var bbcode = "[TABLE][TR]";
+    table.headers.forEach(function (header) {
+      bbcode += "[TH]" + header + "[/TH]";
+    });
+    bbcode += "[/TR]";
+
+    table.rows.forEach(function (row) {
+      bbcode += "[TR]";
+      row.forEach(function (cell) {
+        bbcode += "[TD]" + cell + "[/TD]";
+      });
+      bbcode += "[/TR]";
+    });
+
+    bbcode += "[/TABLE]";
+    return bbcode;
+  }
+
+  function markdownListsToBbcode(text) {
+    var blocks = text.split(/\n{2,}/);
+    return blocks.map(function (block) {
+      var lines = block.split("\n");
+      if (lines.every(function (line) { return /^\s*[-*+]\s+/.test(line); })) {
+        return "[LIST]\n" + lines.map(function (line) {
+          return "[*]" + line.replace(/^\s*[-*+]\s+/, "");
+        }).join("\n") + "\n[/LIST]";
+      }
+      if (lines.every(function (line) { return /^\s*\d+\.\s+/.test(line); })) {
+        return "[LIST=1]\n" + lines.map(function (line) {
+          return "[*]" + line.replace(/^\s*\d+\.\s+/, "");
+        }).join("\n") + "\n[/LIST]";
+      }
+      var table = markdownTableToBbcode(block);
+      return table;
+    }).join("\n\n");
+  }
+
+  function markdownQuotesToBbcode(text) {
+    var blocks = text.split(/\n{2,}/);
+    return blocks.map(function (block) {
+      var lines = block.split("\n");
+      if (!lines.every(function (line) { return /^>\s?/.test(line); })) {
+        return block;
+      }
+
+      var stripped = lines.map(function (line) {
+        return line.replace(/^>\s?/, "");
+      });
+
+      if (stripped.length > 1 && / said:$/.test(stripped[0])) {
+        return "[QUOTE=" + stripped[0].replace(/ said:$/, "") + "]" + stripped.slice(1).join("\n") + "[/QUOTE]";
+      }
+
+      return "[QUOTE]" + stripped.join("\n") + "[/QUOTE]";
+    }).join("\n\n");
+  }
+
+  function markdownToBbcode(input) {
+    var text = (input || "").replace(/\r\n/g, "\n");
+    var store = makePlaceholderStore();
+
+    text = text.replace(/```(\w+)?\n([\s\S]*?)```/g, function (_, language, body) {
+      var tag = "CODE";
+      if (language && String(language).toLowerCase() === "php") tag = "PHP";
+      if (language && String(language).toLowerCase() === "html") tag = "HTML";
+      return store.take("[" + tag + "]" + trimEmptyLines(body) + "[/" + tag + "]");
+    });
+
+    text = text.replace(/`([^`\n]+)`/g, function (_, body) {
+      return store.take("[ICODE]" + body + "[/ICODE]");
+    });
+
+    text = markdownListsToBbcode(text);
+    text = markdownQuotesToBbcode(text);
+
+    text = text.replace(/<details>\s*<summary>([\s\S]*?)<\/summary>\s*([\s\S]*?)<\/details>/gi, function (_, title, body) {
+      return "[SPOILER=" + trimEmptyLines(title) + "]" + trimEmptyLines(body) + "[/SPOILER]";
+    });
+    text = text.replace(/>!([\s\S]*?)!</g, function (_, body) {
+      return "[SPOILER]" + trimEmptyLines(body) + "[/SPOILER]";
+    });
+
+    text = text.replace(/<div align="(left|center|right)">([\s\S]*?)<\/div>/gi, function (_, alignment, body) {
+      return "[" + String(alignment).toUpperCase() + "]" + body + "[/" + String(alignment).toUpperCase() + "]";
+    });
+    text = text.replace(/<u>([\s\S]*?)<\/u>/gi, "[U]$1[/U]");
+
+    text = text.replace(/<span style="color:([^";]+);?">([\s\S]*?)<\/span>/gi, function (_, color, body) {
+      return "[COLOR=" + trimEmptyLines(color) + "]" + body + "[/COLOR]";
+    });
+    text = text.replace(/<span style="font-family:([^";]+);?">([\s\S]*?)<\/span>/gi, function (_, font, body) {
+      return "[FONT=" + trimEmptyLines(font) + "]" + body + "[/FONT]";
+    });
+    text = text.replace(/<span style="font-size:([^";]+);?">([\s\S]*?)<\/span>/gi, function (_, size, body) {
+      return "[SIZE=" + trimEmptyLines(size).replace(/em$/, "") + "]" + body + "[/SIZE]";
+    });
+
+    text = text.replace(/!\[[^\]]*?\]\(([^)]+)\)/g, function (_, url) {
+      return "[IMG]" + trimEmptyLines(url) + "[/IMG]";
+    });
+
+    text = text.replace(/\[([^\]]+)\]\(mailto:([^)]+)\)/g, function (_, label, email) {
+      return "[EMAIL=" + trimEmptyLines(email) + "]" + label + "[/EMAIL]";
+    });
+    text = text.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, function (_, label, url) {
+      if (/https:\/\/www\.spigotmc\.org\/members\/(\d+)\//.test(url)) {
+        return "[USER=" + RegExp.$1 + "]" + label + "[/USER]";
+      }
+      if (label === url) {
+        return "[URL]" + url + "[/URL]";
+      }
+      return "[URL=" + url + "]" + label + "[/URL]";
+    });
+
+    text = text.replace(/\*\*([\s\S]*?)\*\*/g, "[B]$1[/B]");
+    text = text.replace(/(^|[^\*])\*([^\*\n][\s\S]*?)\*(?!\*)/g, "$1[I]$2[/I]");
+    text = text.replace(/~~([\s\S]*?)~~/g, "[S]$1[/S]");
+
+    return trimEmptyLines(store.restore(text));
+  }
+
+  async function copyTarget(id) {
+    var element = document.getElementById(id);
+    if (!element) return;
+    try {
+      await navigator.clipboard.writeText(element.value || element.textContent || "");
+      showAlert("Copied to clipboard.", "success");
+    } catch (error) {
+      showAlert("Clipboard copy failed.", "error");
+    }
   }
 
   async function loadSession() {
@@ -42,7 +446,7 @@
       if (emailEl) {
         emailEl.textContent = data.email || "Authenticated";
       }
-      showAlert("Session verified.", "success");
+      showAlert("", "");
     } catch (error) {
       redirectHome();
     }
@@ -64,9 +468,52 @@
     redirectHome();
   }
 
+  tabButtons.forEach(function (button) {
+    button.addEventListener("click", function () {
+      activateTab(button.getAttribute("data-tab"));
+    });
+  });
+
+  if (bbcodeToMdBtn && inputEl && outputEl) {
+    bbcodeToMdBtn.addEventListener("click", function () {
+      outputEl.value = bbcodeToMarkdown(inputEl.value);
+      showAlert("Converted BBCode to Markdown.", "success");
+    });
+  }
+
+  if (mdToBbcodeBtn && inputEl && outputEl) {
+    mdToBbcodeBtn.addEventListener("click", function () {
+      outputEl.value = markdownToBbcode(inputEl.value);
+      showAlert("Converted Markdown to BBCode.", "success");
+    });
+  }
+
+  if (clearBtn && inputEl && outputEl) {
+    clearBtn.addEventListener("click", function () {
+      inputEl.value = "";
+      outputEl.value = "";
+      showAlert("", "");
+    });
+  }
+
+  if (swapBtn && inputEl && outputEl) {
+    swapBtn.addEventListener("click", function () {
+      var currentInput = inputEl.value;
+      inputEl.value = outputEl.value;
+      outputEl.value = currentInput;
+    });
+  }
+
+  copyButtons.forEach(function (button) {
+    button.addEventListener("click", function () {
+      copyTarget(button.getAttribute("data-copy-target"));
+    });
+  });
+
   if (logoutBtn) {
     logoutBtn.addEventListener("click", logout);
   }
 
+  activateTab("embed");
   loadSession();
 })();
