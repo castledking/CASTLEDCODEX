@@ -25,34 +25,20 @@
       "description": "Staff-facing moderation and gameplay enforcement references.",
       "books": [
         {
-          "slug": "chat-rules",
-          "name": "Chat Rules",
-          "description": "Chat enforcement rules and standard punishment paths.",
+          "slug": "rules",
+          "name": "Rules",
+          "description": "Staff-facing moderation references, punishment tags, and gameplay enforcement rules.",
           "pages": [
             {
               "slug": "chat-rules",
               "name": "Chat Rules",
               "source": "rules/chat-rules.md"
-            }
-          ]
-        },
-        {
-          "slug": "gameplay-rules",
-          "name": "Gameplay Rules",
-          "description": "Gameplay enforcement rules and standard punishment paths.",
-          "pages": [
+            },
             {
               "slug": "gameplay-rules",
               "name": "Gameplay Rules",
               "source": "rules/gameplay-rules.md"
-            }
-          ]
-        },
-        {
-          "slug": "punishment-tags",
-          "name": "Punishment Tags",
-          "description": "Quick tag reference for staff.",
-          "pages": [
+            },
             {
               "slug": "punishment-tags",
               "name": "Punishment Tags",
