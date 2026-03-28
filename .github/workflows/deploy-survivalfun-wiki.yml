@@ -1,0 +1,24 @@
+name: Deploy SurvivalFun Wiki
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'survivalfun/site/wiki/**'
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy survivalfun wiki
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          passphrase: ${{ secrets.SSH_PASSPHRASE }}
+          source: "survivalfun/site/wiki/*"
+          target: "/var/www/survivalfun/site/wiki"
+          strip_components: 3

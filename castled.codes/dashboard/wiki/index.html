@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>castled.codes Dashboard - Wiki Editor</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/logo.svg" />
+  <link rel="stylesheet" href="/css/style.css?v=17" />
+</head>
+<body class="dashboard-page" data-dashboard-route="wiki">
+  <div class="dashboard-shell">
+    <aside class="dashboard-sidebar">
+      <a href="/" class="dashboard-brand">
+        <span class="logo-icon-wrap"><img src="/assets/logo.svg" alt="" class="logo-icon" width="40" height="40" /></span>
+        <span>
+          <strong>castled.codes</strong>
+          <small>Admin dashboard</small>
+        </span>
+      </a>
+
+      <div class="dashboard-sidebar-block">
+        <span class="dashboard-sidebar-label">Signed in as</span>
+        <strong class="dashboard-sidebar-email" id="dashboard-email">Checking session...</strong>
+      </div>
+
+      <nav class="dashboard-nav" aria-label="Dashboard features">
+        <a class="dashboard-tab" data-route-link="home" href="/dashboard/home/">Home</a>
+        <a class="dashboard-tab" data-route-link="embed" href="/dashboard/embed/">Embed Generator</a>
+        <a class="dashboard-tab" data-route-link="converter" href="/dashboard/converter/">Converter</a>
+        <a class="dashboard-tab" data-route-link="audio" href="/dashboard/audio/">Audio Replacer</a>
+        <a class="dashboard-tab" data-route-link="video" href="/dashboard/video/">Video Transformer</a>
+        <a class="dashboard-tab" data-route-link="wiki" href="/dashboard/wiki/">Wiki Editor</a>
+      </nav>
+
+      <div class="dashboard-sidebar-spacer"></div>
+
+      <div class="dashboard-sidebar-actions">
+        <a href="/editor" class="dashboard-sidebar-link">Open web editor</a>
+        <button type="button" class="dashboard-logout-btn" id="dashboard-logout-btn">Sign out</button>
+      </div>
+    </aside>
+
+    <main class="dashboard-workspace">
+      <div class="dashboard-alert" id="dashboard-alert" hidden></div>
+
+      <section class="dashboard-panel">
+        <div class="dashboard-panel-head">
+          <div>
+            <p class="dashboard-panel-kicker">Feature</p>
+            <h1>Wiki Editor</h1>
+            <p class="dashboard-panel-copy">BookStack provides the editor itself. Use this launcher to jump into the SurvivalFun wiki login and then edit pages directly inside the wiki UI.</p>
+          </div>
+          <div class="dashboard-panel-actions">
+            <a class="dashboard-panel-link" href="https://survivalfun.net/wiki/login" target="_blank" rel="noopener">Open wiki editor</a>
+          </div>
+        </div>
+
+        <div class="dashboard-editor-card">
+          <div class="dashboard-editor-head">
+            <h2>How this works</h2>
+          </div>
+          <ul class="dashboard-list">
+            <li>`survivalfun.net/wiki` is the public wiki surface.</li>
+            <li>`survivalfun.net/wiki/login` is the fastest entry point for editing.</li>
+            <li>Once signed in, BookStack’s built-in editor handles page creation, edits, shelves, books, and chapter organization.</li>
+            <li>The repo workflow added for `survivalfun/site/wiki/**` is meant for future wiki-side files you decide to track, but the first BookStack install on Ubuntu should still be done directly on the server.</li>
+          </ul>
+        </div>
+
+        <div class="dashboard-panel-actions">
+          <a class="dashboard-panel-link" href="https://survivalfun.net/wiki/" target="_blank" rel="noopener">Open public wiki</a>
+          <a class="dashboard-panel-link dashboard-panel-link--button" href="https://survivalfun.net/wiki/login" target="_blank" rel="noopener">Go to login</a>
+        </div>
+
+        <p class="dashboard-panel-note">BookStack is better used as its own app under `/wiki`; it is not a lightweight iframe tool like the audio/video utilities.</p>
+      </section>
+    </main>
+  </div>
+
+  <script src="/js/main.js?v=1"></script>
+  <script src="/js/dashboard.js?v=4"></script>
+</body>
+</html>

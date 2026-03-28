@@ -5,7 +5,9 @@ on:
     branches: [main]
     paths:
       - 'castled.codes/**'
-      - 'survivalfun/**'
+      - 'survivalfun/site/assets/**'
+      - 'survivalfun/site/public/**'
+      - 'survivalfun/site/vote/**'
       - 'castled.codes/dashboard/audio/app/**'
       - 'castled.codes/dashboard/video/app/**'
 
@@ -26,16 +28,38 @@ jobs:
           target: "/var/www/castled.codes"
           strip_components: 1
 
-      - name: Deploy survivalfun
+      - name: Deploy survivalfun assets
         uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           passphrase: ${{ secrets.SSH_PASSPHRASE }}
-          source: "survivalfun/*"
-          target: "/var/www/survivalfun"
-          strip_components: 1
+          source: "survivalfun/site/assets/*"
+          target: "/var/www/survivalfun/site/assets"
+          strip_components: 3
+
+      - name: Deploy survivalfun public
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          passphrase: ${{ secrets.SSH_PASSPHRASE }}
+          source: "survivalfun/site/public/*"
+          target: "/var/www/survivalfun/site/public"
+          strip_components: 3
+
+      - name: Deploy survivalfun vote
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          passphrase: ${{ secrets.SSH_PASSPHRASE }}
+          source: "survivalfun/site/vote/*"
+          target: "/var/www/survivalfun/site/vote"
+          strip_components: 3
 
       - name: Deploy audio app
         if: ${{ hashFiles('castled.codes/dashboard/audio/app/**') != '' }}
