@@ -16,7 +16,8 @@ use JsonException;
 class SyncSurvivalFunWikiCommand extends Command
 {
     protected $signature = 'survivalfun:sync-wiki
-                            {--source=/var/www/survivalfun/site/wiki : Path to the tracked wiki content directory}';
+                            {--source=/var/www/survivalfun/site/wiki : Path to the tracked wiki content directory}
+                            {--user=69998586+castledking@users.noreply.github.com : Email of the BookStack user to attribute synced edits to}';
 
     protected $description = 'Sync repo-backed SurvivalFun wiki files into BookStack shelves, books, and pages';
 
@@ -33,9 +34,9 @@ class SyncSurvivalFunWikiCommand extends Command
             return self::FAILURE;
         }
 
-        $adminUser = $this->resolveAdminUser();
-        if (!$adminUser) {
-            $this->error('No admin user was found. Create an admin account before syncing wiki content.');
+        $actingUser = $this->resolveActingUser();
+        if (!$actingUser) {
+            $this->error('No eligible BookStack user was found for the requested sync user email.');
             return self::FAILURE;
         }
 
@@ -51,7 +52,7 @@ class SyncSurvivalFunWikiCommand extends Command
             return self::FAILURE;
         }
 
-        auth()->login($adminUser);
+        auth()->login($actingUser);
 
         try {
             foreach ($manifest['shelves'] as $shelfSpec) {
@@ -65,9 +66,23 @@ class SyncSurvivalFunWikiCommand extends Command
         return self::SUCCESS;
     }
 
-    protected function resolveAdminUser(): ?User
+    protected function resolveActingUser(): ?User
     {
+        $requestedEmail = trim(strval($this->option('user')));
         $adminRole = Role::getSystemRole('admin');
+
+        if ($requestedEmail !== '') {
+            $user = User::query()
+                ->where('email', '=', $requestedEmail)
+                ->first();
+
+            if ($user) {
+                return $user;
+            }
+
+            $this->warn("Requested sync user not found: {$requestedEmail}. Falling back to the first admin user.");
+        }
+
         return $adminRole?->users()->first();
     }
 

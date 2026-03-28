@@ -48,4 +48,4 @@ jobs:
             sudo -u www-data php artisan cache:clear
             sudo -u www-data php artisan config:clear
             sudo -u www-data php artisan view:clear
-            sudo -u www-data php artisan survivalfun:sync-wiki --source=/var/www/survivalfun/site/wiki
+            sudo -u www-data php artisan survivalfun:sync-wiki --source=/var/www/survivalfun/site/wiki --user=69998586+castledking@users.noreply.github.com

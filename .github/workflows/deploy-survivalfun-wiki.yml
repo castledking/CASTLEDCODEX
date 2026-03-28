@@ -55,4 +55,4 @@ jobs:
           script: |
             cd /var/www/bookstack
             chown www-data:www-data /var/www/bookstack/app/Console/Commands/SyncSurvivalFunWikiCommand.php
-            sudo -u www-data php artisan survivalfun:sync-wiki --source=/var/www/survivalfun/site/wiki
+            sudo -u www-data php artisan survivalfun:sync-wiki --source=/var/www/survivalfun/site/wiki --user=69998586+castledking@users.noreply.github.com
