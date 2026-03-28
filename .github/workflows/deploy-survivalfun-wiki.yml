@@ -20,5 +20,21 @@ jobs:
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           passphrase: ${{ secrets.SSH_PASSPHRASE }}
           source: "survivalfun/site/wiki/*"
-          target: "/var/www/survivalfun/site/wiki"
+          target: "/var/www/bookstack"
           strip_components: 3
+
+      - name: Refresh BookStack app
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          passphrase: ${{ secrets.SSH_PASSPHRASE }}
+          script: |
+            cd /var/www/bookstack
+            composer install --no-dev --no-interaction
+            chown -R www-data:www-data /var/www/bookstack
+            sudo -u www-data php artisan migrate --force
+            sudo -u www-data php artisan cache:clear
+            sudo -u www-data php artisan config:clear
+            sudo -u www-data php artisan view:clear
