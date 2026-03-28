@@ -434,9 +434,6 @@
     if (sourceIndex < 0 || targetIndex < 0) return false;
 
     var moved = state.groups.splice(sourceIndex, 1)[0];
-    if (sourceIndex < targetIndex) {
-      targetIndex -= 1;
-    }
     state.groups.splice(targetIndex, 0, moved);
     return true;
   }
