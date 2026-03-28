@@ -1,9 +1,11 @@
 @php
     $appName = 'Survival Fun Wiki';
+    $logoSvgData = base64_encode(file_get_contents(resource_path('Chunk.svg')));
 @endphp
 <a href="{{ url('/') }}" data-shortcut="home_view" class="logo">
-    <span class="logo-image" aria-hidden="true" style="display:inline-flex; align-items:center; justify-content:center; height:43px; width:43px;">
-        {!! file_get_contents(resource_path('Chunk.svg')) !!}
-    </span>
+    <img
+        class="logo-image"
+        src="data:image/svg+xml;base64,{{ $logoSvgData }}"
+        alt="{{ $appName }} logo">
     <span class="logo-text">{{ $appName }}</span>
 </a>
