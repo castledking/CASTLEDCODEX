@@ -1,6 +1,13 @@
 name: Deploy to Pterodactyl
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'servers/prod/**'
+      - 'servers/dev/**'
+      - '.github/workflows/deploy-pterodactyl.yml'
   workflow_dispatch:
     inputs:
       server:
@@ -14,9 +21,32 @@ on:
           - both
 
 jobs:
-  deploy-prod:
+  detect-changes:
     runs-on: ubuntu-latest
-    if: ${{ github.event.inputs.server == 'prod' || github.event.inputs.server == 'both' }}
+    outputs:
+      prod: ${{ steps.filter.outputs.prod }}
+      dev: ${{ steps.filter.outputs.dev }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Detect changed server trees
+        id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            prod:
+              - 'servers/prod/**'
+            dev:
+              - 'servers/dev/**'
+
+  deploy-prod:
+    needs: detect-changes
+    runs-on: ubuntu-latest
+    if: >-
+      ${{
+        (github.event_name == 'workflow_dispatch' && (github.event.inputs.server == 'prod' || github.event.inputs.server == 'both'))
+        || (github.event_name == 'push' && needs.detect-changes.outputs.prod == 'true')
+      }}
     steps:
       - uses: actions/checkout@v4
 
@@ -34,8 +64,13 @@ jobs:
           decompress-target: true
 
   deploy-dev:
+    needs: detect-changes
     runs-on: ubuntu-latest
-    if: ${{ github.event.inputs.server == 'dev' || github.event.inputs.server == 'both' }}
+    if: >-
+      ${{
+        (github.event_name == 'workflow_dispatch' && (github.event.inputs.server == 'dev' || github.event.inputs.server == 'both'))
+        || (github.event_name == 'push' && needs.detect-changes.outputs.dev == 'true')
+      }}
     steps:
       - uses: actions/checkout@v4
 
