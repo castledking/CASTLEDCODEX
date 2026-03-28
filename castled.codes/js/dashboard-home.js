@@ -109,6 +109,21 @@
     return "https://" + url.replace(/^\/+/, "");
   }
 
+  function shouldOpenInSameTab(linkUrl) {
+    try {
+      var normalized = normalizeUrl(linkUrl);
+      if (!normalized || /^mailto:/i.test(normalized)) return false;
+
+      var resolved = new URL(normalized, window.location.origin);
+      return (
+        resolved.origin === window.location.origin &&
+        /^\/dashboard(?:\/|$)/.test(resolved.pathname)
+      );
+    } catch (_error) {
+      return false;
+    }
+  }
+
   function sanitizeText(value, fallback) {
     var trimmed = String(value || "").trim();
     return trimmed || fallback;
@@ -293,8 +308,13 @@
     var anchor = document.createElement("a");
     anchor.className = "dashboard-home-link";
     anchor.href = normalizeUrl(link.url);
-    anchor.target = "_blank";
-    anchor.rel = "noopener";
+    if (shouldOpenInSameTab(link.url)) {
+      anchor.removeAttribute("target");
+      anchor.removeAttribute("rel");
+    } else {
+      anchor.target = "_blank";
+      anchor.rel = "noopener";
+    }
     anchor.draggable = true;
     anchor.dataset.groupId = group.id;
     anchor.dataset.linkId = link.id;
