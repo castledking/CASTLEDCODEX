@@ -1,5 +1,3 @@
-# Mob Head Drop Rates
-
 These values are synced from the Allium `MobHeadDropListener` registrations.
 
 ## Chance Table

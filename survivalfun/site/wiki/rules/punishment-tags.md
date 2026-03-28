@@ -1,5 +1,3 @@
-# Punishment Tags
-
 This page is a quick-reference legend for the shorthand tags used in staff reasons and punishment notes.
 
 ## Severity / Category Reference

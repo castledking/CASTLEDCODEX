@@ -1,5 +1,3 @@
-# Gameplay Rules
-
 This page is a staff-facing enforcement reference for gameplay violations.
 
 ## Building Too Close

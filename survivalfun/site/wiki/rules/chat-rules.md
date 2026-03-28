@@ -1,5 +1,3 @@
-# Chat Rules
-
 This page is a staff-facing enforcement reference. Stay objective when enforcing. Do not argue the rule in chat.
 
 ## Core Chat Offenses
