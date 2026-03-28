@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>castled.codes Dashboard - Cheatsheet</title>
   <link rel="icon" type="image/svg+xml" href="/assets/logo.svg" />
-  <link rel="stylesheet" href="/css/style.css?v=19" />
+  <link rel="stylesheet" href="/css/style.css?v=20" />
 </head>
 <body class="dashboard-page" data-dashboard-route="cheatsheet">
   <div class="dashboard-shell">
@@ -58,6 +58,14 @@
 
         <div class="dashboard-editor-card dashboard-cheatsheet-card">
           <div class="dashboard-cheatsheet-media">
+            <button type="button" class="dashboard-cheatsheet-expand" id="dashboard-cheatsheet-expand-btn" aria-haspopup="dialog" aria-controls="dashboard-cheatsheet-lightbox" aria-label="Expand cheatsheet image">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 4H4v5" />
+                <path d="M15 4h5v5" />
+                <path d="M20 15v5h-5" />
+                <path d="M4 15v5h5" />
+              </svg>
+            </button>
             <img class="dashboard-cheatsheet-image" src="/assets/cheatsheet.png" alt="Neovim cheatsheet" loading="eager" />
           </div>
         </div>
@@ -67,7 +75,49 @@
     </main>
   </div>
 
+  <div class="dashboard-cheatsheet-lightbox" id="dashboard-cheatsheet-lightbox" hidden>
+    <button type="button" class="dashboard-cheatsheet-lightbox-backdrop" id="dashboard-cheatsheet-lightbox-backdrop" aria-label="Close expanded cheatsheet"></button>
+    <div class="dashboard-cheatsheet-lightbox-dialog" role="dialog" aria-modal="true" aria-label="Expanded Neovim cheatsheet">
+      <button type="button" class="dashboard-cheatsheet-lightbox-close" id="dashboard-cheatsheet-lightbox-close" aria-label="Close expanded cheatsheet">×</button>
+      <img class="dashboard-cheatsheet-lightbox-image" src="/assets/cheatsheet.png" alt="Neovim cheatsheet expanded" loading="eager" />
+    </div>
+  </div>
+
   <script src="/js/main.js?v=1"></script>
   <script src="/js/dashboard.js?v=4"></script>
+  <script>
+    (function () {
+      var expandBtn = document.getElementById("dashboard-cheatsheet-expand-btn");
+      var lightbox = document.getElementById("dashboard-cheatsheet-lightbox");
+      var closeBtn = document.getElementById("dashboard-cheatsheet-lightbox-close");
+      var backdrop = document.getElementById("dashboard-cheatsheet-lightbox-backdrop");
+
+      if (!expandBtn || !lightbox || !closeBtn || !backdrop) return;
+
+      function openLightbox() {
+        lightbox.hidden = false;
+        document.body.classList.add("cheatsheet-open");
+        expandBtn.setAttribute("aria-expanded", "true");
+        closeBtn.focus();
+      }
+
+      function closeLightbox() {
+        lightbox.hidden = true;
+        document.body.classList.remove("cheatsheet-open");
+        expandBtn.setAttribute("aria-expanded", "false");
+        expandBtn.focus();
+      }
+
+      expandBtn.addEventListener("click", openLightbox);
+      closeBtn.addEventListener("click", closeLightbox);
+      backdrop.addEventListener("click", closeLightbox);
+
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && !lightbox.hidden) {
+          closeLightbox();
+        }
+      });
+    })();
+  </script>
 </body>
 </html>
