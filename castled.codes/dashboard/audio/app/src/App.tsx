@@ -16,15 +16,6 @@ export default function App() {
   const handleProcess = async () => {
     if (!videoFile || !audioFile) return;
 
-    // The platform (nginx/Cloud Run) typically has a limit around 32MB.
-    const PLATFORM_LIMIT = 32 * 1024 * 1024;
-    const MAX_ALLOWED = 100 * 1024 * 1024;
-
-    if (videoFile.size > MAX_ALLOWED || audioFile.size > MAX_ALLOWED) {
-      setError("File size exceeds 100MB limit.");
-      return;
-    }
-
     setIsProcessing(true);
     setError(null);
     setResultUrl(null);
@@ -151,17 +142,6 @@ export default function App() {
                   )}
                 </div>
               </div>
-
-              {/* Warning for large files */}
-              {((videoFile?.size || 0) > 30 * 1024 * 1024 || (audioFile?.size || 0) > 30 * 1024 * 1024) && (
-                <div className="p-3 rounded-lg bg-orange-500/10 border border-orange-500/20 flex items-start gap-3">
-                  <AlertCircle className="text-orange-500 shrink-0" size={16} />
-                  <p className="text-orange-200 text-[10px] leading-relaxed">
-                    <span className="font-bold uppercase">Infrastructure Limit:</span> One of your files is near or over 32MB. The platform's reverse proxy may reject uploads larger than this with a 413 error. If processing fails, please try a smaller file.
-                  </p>
-                </div>
-              )}
-
               {/* Trim Mode Toggle */}
               <div className="space-y-2">
                 <label className="text-[#8E9299] text-[10px] font-mono uppercase tracking-wider block">Sequence Alignment</label>

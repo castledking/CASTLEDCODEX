@@ -43,10 +43,7 @@ async function startServer() {
     },
   });
 
-  const upload = multer({ 
-    storage,
-    limits: { fileSize: 200 * 1024 * 1024 } // 200MB limit
-  });
+  const upload = multer({ storage });
 
   // API Route: Process Video and Audio
   app.post("/api/process", upload.fields([

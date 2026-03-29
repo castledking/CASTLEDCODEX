@@ -121,7 +121,7 @@ export default function App() {
               </div>
               <div className="text-center">
                 <p className="text-zinc-300 font-medium">Drop MP4 file here</p>
-                <p className="text-zinc-500 text-xs mt-1">or click to browse (Max 100MB)</p>
+                <p className="text-zinc-500 text-xs mt-1">or click to browse</p>
               </div>
               <input 
                 type="file" 
