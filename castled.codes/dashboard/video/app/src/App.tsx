@@ -66,7 +66,14 @@ export default function App() {
       });
 
       if (!response.ok) {
-        throw new Error("Failed to process video. Check if the file is a valid MP4.");
+        const contentType = response.headers.get("content-type");
+        if (contentType && contentType.includes("application/json")) {
+          const data = await response.json();
+          throw new Error(data.error || "Video processing failed.");
+        }
+
+        const text = await response.text();
+        throw new Error(`Server error (${response.status}): ${text.slice(0, 140)}${text.length > 140 ? "..." : ""}`);
       }
 
       const data = await response.json();

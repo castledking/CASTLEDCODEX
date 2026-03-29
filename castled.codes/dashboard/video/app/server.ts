@@ -4,10 +4,19 @@ import multer from "multer";
 import path from "path";
 import fs from "fs";
 import ffmpeg from "fluent-ffmpeg";
+import ffmpegStatic from "ffmpeg-static";
+import ffprobeStatic from "ffprobe-static";
 import { fileURLToPath } from "url";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+if (ffmpegStatic) {
+  ffmpeg.setFfmpegPath(ffmpegStatic);
+} else {
+  console.error("CRITICAL: ffmpeg-static could not find a valid ffmpeg binary for this platform.");
+}
+ffmpeg.setFfprobePath(ffprobeStatic.path);
 
 const UPLOADS_DIR = path.join(__dirname, "temp_uploads");
 const PROCESSED_DIR = path.join(__dirname, "temp_processed");
@@ -67,6 +76,7 @@ async function startServer() {
     const options = JSON.parse(req.body.options || "{}");
     
     let command = ffmpeg(inputPath);
+    const ffmpegLogs: string[] = [];
 
     // Apply transformations
     
@@ -108,9 +118,13 @@ async function startServer() {
       .on("start", (cmd) => {
         console.log("FFmpeg started:", cmd);
       })
+      .on("stderr", (line) => {
+        ffmpegLogs.push(line);
+      })
       .on("error", (err) => {
         console.error("FFmpeg error:", err);
-        res.status(500).json({ error: "Video processing failed" });
+        const details = ffmpegLogs.slice(-4).join(" ").trim();
+        res.status(500).json({ error: details || err.message || "Video processing failed" });
         // Cleanup
         if (fs.existsSync(inputPath)) fs.unlinkSync(inputPath);
       })
