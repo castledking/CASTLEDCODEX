@@ -1,6 +1,6 @@
 <div style="font-size: 1.08rem; line-height: 1.72;">
 
-This page is a staff-facing enforcement reference. Stay objective when enforcing. Do not argue the rule in chat.
+These are the player-facing chat rules for SurvivalFun. If you need help with a chat issue, open a support ticket in Discord in [#get-support](https://discord.com/invite/pCKdCX6nYr). If staff are online, you can also use `/report` in-game to start a ticket.
 
 <p><strong>Tag key:</strong> <span style="color:#7cb342;font-weight:700;">[MIN]</span> <span style="color:#f4b400;font-weight:700;">[MOD]</span> <span style="color:#fb8c00;font-weight:700;">[MAJ]</span> <span style="color:#d50000;font-weight:700;">[ILL]</span> <span style="color:#7b1fa2;font-weight:700;">[PPPP]</span> <span style="color:#8e24aa;font-weight:700;">[PTP]</span></p>
 
@@ -22,7 +22,7 @@ This page is a staff-facing enforcement reference. Stay objective when enforcing
 
 ### Chat Filter Bypass and Similar Disruption
 
-The following are typically enforced by chat filters, but staff should act if the filter fails or the behavior keeps continuing.
+Some of the behavior below may be filtered automatically, but repeated attempts still count as rulebreaking.
 
 #### Spam
 
@@ -98,7 +98,7 @@ The following are typically enforced by chat filters, but staff should act if th
 
 - **Reason:** <span style="color:#fb8c00;font-weight:700;">[MAJ] hate speech</span>
 - Includes overt racism, targeted harassment, or discrimination.
-- Delete the message immediately and escalate to a higher-up.
+- Severe cases can skip straight to harsher punishment.
 
 | Offense | Action |
 | --- | --- |
@@ -111,7 +111,7 @@ The following are typically enforced by chat filters, but staff should act if th
 
 - **Reason:** <span style="color:#d50000;font-weight:700;">[ILL] adult content</span>
 - Includes targeted sexual remarks, sexual intimidation, pressure to drop reports, or public accusations of sexual misconduct.
-- Delete the message immediately and escalate to a higher-up.
+- Severe cases may skip straight to harsher punishment.
 
 | Offense | Action |
 | --- | --- |
@@ -122,7 +122,7 @@ The following are typically enforced by chat filters, but staff should act if th
 
 - **Reason:** <span style="color:#fb8c00;font-weight:700;">[MAJ] advertising</span>
 - Harmful intentional advertising or spam of IPs, websites, Discords, or third-party software.
-- Delete the message immediately.
+- This is treated more seriously than casual name-dropping or soft advertising.
 
 | Offense | Action |
 | --- | --- |
@@ -131,13 +131,12 @@ The following are typically enforced by chat filters, but staff should act if th
 
 ## Ongoing Drama, Harassment, and Similar Patterns
 
-These cases are for players who have already been warned or muted and continue to derail chat. Softmutes and separation tools are often appropriate.
+These categories cover repeated behavior that keeps dragging chat off track after warnings.
 
 ### Constant Bickering
 
 - **Reason:** <span style="color:#7b1fa2;font-weight:700;">[PPPP] constant bickering</span>
 - Repeated arguing, nitpicking, and passive-aggressive disruption.
-- **Staff Action:** `/softmute <player>`
 
 | Offense | Action |
 | --- | --- |
@@ -149,7 +148,6 @@ These cases are for players who have already been warned or muted and continue t
 
 - **Reason:** <span style="color:#7b1fa2;font-weight:700;">[PPPP] drama</span>
 - Back-and-forth arguments that dominate chat after warnings.
-- **Staff Action:** `/separate <playerA> <playerB>` and apply softmutes if needed.
 
 | Offense | Action |
 | --- | --- |
@@ -161,7 +159,6 @@ These cases are for players who have already been warned or muted and continue t
 
 - **Reason:** <span style="color:#7b1fa2;font-weight:700;">[PPPP] drama baiting</span>
 - Vague accusations or inflammatory comments designed to spark arguments.
-- **Staff Action:** Softmute immediately. Separate parties if needed.
 
 | Offense | Action |
 | --- | --- |
@@ -173,7 +170,6 @@ These cases are for players who have already been warned or muted and continue t
 
 - **Reason:** <span style="color:#7b1fa2;font-weight:700;">[PPPP] bullying</span>
 - Repeated targeting of a player over time, even if no single message is severe on its own.
-- **Staff Action:** Softmute the aggressor. Separate parties if needed.
 
 | Offense | Action |
 | --- | --- |
@@ -185,7 +181,6 @@ These cases are for players who have already been warned or muted and continue t
 
 - **Reason:** <span style="color:#7b1fa2;font-weight:700;">[PPPP] harassment</span>
 - Sarcasm, dogwhistles, repeated "jokes," or indirect remarks clearly aimed at another player.
-- **Staff Action:** `/softmute <player>` and document the pattern.
 
 | Offense | Action |
 | --- | --- |
@@ -197,7 +192,6 @@ These cases are for players who have already been warned or muted and continue t
 
 - **Reason:** <span style="color:#7b1fa2;font-weight:700;">[PPPP] playing the victim</span>
 - Provoking others and then repeatedly claiming harassment to continue the conflict.
-- **Staff Action:** Softmute and force disengagement.
 
 | Offense | Action |
 | --- | --- |
@@ -209,7 +203,6 @@ These cases are for players who have already been warned or muted and continue t
 
 - **Reason:** <span style="color:#7b1fa2;font-weight:700;">[PPPP] retaliation</span>
 - Continuing to respond after staff intervention, warnings, or mutes.
-- **Staff Action:** Separate players and apply softmutes as needed.
 
 | Offense | Action |
 | --- | --- |
@@ -220,8 +213,8 @@ These cases are for players who have already been warned or muted and continue t
 ### Mini-Moderating
 
 - **Reason:** <span style="color:#7b1fa2;font-weight:700;">[PPPP] mini-moderating</span>
-- Trying to police others in chat instead of reporting issues.
-- **Staff Action:** Softmute and direct the player to `/report` or `/helpop`.
+- Trying to police others in chat instead of reporting the issue.
+- Use `/report` in-game or open a ticket in Discord rather than arguing moderation in public chat.
 
 | Offense | Action |
 | --- | --- |

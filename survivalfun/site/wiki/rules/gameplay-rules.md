@@ -1,14 +1,19 @@
 <div style="font-size: 1.08rem; line-height: 1.72;">
 
-This page is a staff-facing enforcement reference for gameplay violations.
+These are the player-facing gameplay rules for SurvivalFun. If you need help with a rule issue, open a support ticket in Discord in [#get-support](https://discord.com/invite/pCKdCX6nYr). If staff are online, you can also use `/report` in-game to start a ticket.
 
 <p><strong>Tag key:</strong> <span style="color:#fb8c00;font-weight:700;">[MDC]</span> <span style="color:#ef5350;font-weight:700;">[MJC]</span> <span style="color:#d50000;font-weight:700;">[MLC]</span> <span style="color:#d50000;font-weight:700;">[ILL]</span> <span style="color:#7cb342;font-weight:700;">[SC]</span></p>
 
 ## Building Too Close
 
-- Players must not build within **100 blocks** of another player without permission.
-- Only enforce this rule if there is a genuine report.
-- If you are not an admin, escalate. If you are an admin, move the reported base with WorldEdit and delete nearby claims with `/deleteclaim`.
+- The area around a base is handled through court cases at spawn.
+- To reserve the surrounding **100-block radius**, a player must register the area with the court at spawn.
+- The first valid court registration gets ownership of that overall 100-block radius.
+- If you are inside another player's active 100-block court radius, you may improve the terrain, but you may not build houses, cabins, farms, storage areas, or other private property there.
+- You also may not protect that area with the GriefPrevention plugin if it falls inside another player's active 100-block court radius.
+- When a court claim expires due to inactivity, other players may build in the surrounding 100-block radius again.
+- Even after a court claim expires, you still may not build on or take over the original player's house, farms, storage, or other valuable resources. Those core builds remain protected.
+- Court documents, ownership decisions, and inactivity expirations are posted publicly in `#court-cases` on Discord.
 
 ## Unwanted PvP / Killing Pets or Mobs
 
@@ -34,7 +39,7 @@ This page is a staff-facing enforcement reference for gameplay violations.
 ## X-Ray
 
 - **Reason:** <span style="color:#fb8c00;font-weight:700;">[MDC] xray</span>
-- The provided rule text appears to intend an escalating ban ladder with inventory clearing.
+- Using X-ray packs, mods, or any other method to locate hidden ores and structures unfairly is not allowed.
 
 | Offense | Action |
 | --- | --- |
@@ -59,7 +64,6 @@ This page is a staff-facing enforcement reference for gameplay violations.
 
 - **Reason:** <span style="color:#ef5350;font-weight:700;">[MJC] grief or stealing</span>
 - Includes scamming, stealing, or damaging others' builds, including unclaimed property.
-- Mod+ can use CoreProtect rollback and restore tools.
 
 | Offense | Light | Extreme |
 | --- | --- | --- |
@@ -83,7 +87,7 @@ This page is a staff-facing enforcement reference for gameplay violations.
 
 ### Hacked Client Duping
 
-- Report to higher-ups immediately.
+- Using hacked clients or major exploits to duplicate items is treated more severely than simple vanilla duping.
 
 | Offense | Action |
 | --- | --- |
@@ -104,7 +108,8 @@ This page is a staff-facing enforcement reference for gameplay violations.
 
 - **Reason:** <span style="color:#d50000;font-weight:700;">[ILL] inappropriate builds</span>
 - Private NSFW builds are allowed.
-- Public inappropriate or racist builds must be removed.
+- Public inappropriate builds are not allowed and must be removed if staff tell you to take them down.
+- Racist or discriminatory builds are not allowed at all.
 
 | Offense | Action |
 | --- | --- |
@@ -135,11 +140,11 @@ This page is a staff-facing enforcement reference for gameplay violations.
 ## Lag Machines
 
 - **Reason:** <span style="color:#7cb342;font-weight:700;">[SC] lag machines</span>
-
-</div>
-- Intentional lag-inducing builds. Report to admins immediately.
+- Intentionally making builds or machines that cause server lag is not allowed.
 
 | Offense | Action |
 | --- | --- |
 | 1st | 24-day ban |
 | 2nd | Permanent ban |
+
+</div>
