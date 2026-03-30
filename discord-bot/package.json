@@ -1,0 +1,22 @@
+{
+  "name": "spigot-license-bot",
+  "version": "1.0.0",
+  "description": "Discord bot: Spigot verification + /licenses (authorized_licenses.json)",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "sync": "node scripts/sync-buyers.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "discord.js": "^14.16.0",
+    "dotenv": "^16.4.0",
+    "express": "^4.21.0"
+  },
+  "optionalDependencies": {
+    "puppeteer": "^23.0.0"
+  }
+}

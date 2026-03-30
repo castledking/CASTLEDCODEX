@@ -1,0 +1,6 @@
+node_modules/
+.env
+data/verified.json
+data/spigot-cookies.json
+*.log
+.DS_Store

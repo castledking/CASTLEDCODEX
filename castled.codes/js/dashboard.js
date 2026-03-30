@@ -66,7 +66,12 @@
       },
       restore: function (text) {
         return values.reduce(function (result, value, index) {
-          return result.split("__EMBED_PLACEHOLDER_" + index + "__").join(value);
+          var token = "__EMBED_PLACEHOLDER_" + index + "__";
+          var indentedValueMatcher = new RegExp("(^|\\n)([ \\t]*)" + token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g");
+          var withIndentedBlocks = result.replace(indentedValueMatcher, function (_, lineStart, indent) {
+            return lineStart + indent + String(value).replace(/\n/g, "\n" + indent);
+          });
+          return withIndentedBlocks.split(token).join(value);
         }, text);
       },
     };
@@ -74,6 +79,10 @@
 
   function trimEmptyLines(value) {
     return value.replace(/^\s+|\s+$/g, "");
+  }
+
+  function normalizeTagArgument(value) {
+    return trimEmptyLines(String(value || "")).replace(/^(['"])([\s\S]*?)\1$/, "$2");
   }
 
   function protectTagBlocks(text, store, tags, handler) {
@@ -87,21 +96,149 @@
   }
 
   function convertListBlockToMarkdown(listType, body) {
-    var parts = body.split(/\[\*\]/i).slice(1).map(function (item) {
-      return trimEmptyLines(item);
-    }).filter(Boolean);
+    var parts = [];
+    var tokenPattern = /\[LIST(?:=[^\]]+)?\]|\[\/LIST\]|\[\*\]/gi;
+    var depth = 0;
+    var lastIndex = 0;
+    var current = "";
+    var hasItem = false;
+    var match;
+
+    while ((match = tokenPattern.exec(body))) {
+      current += body.slice(lastIndex, match.index);
+
+      if (/^\[\*\]$/i.test(match[0]) && depth === 0) {
+        if (hasItem) parts.push(trimEmptyLines(current));
+        current = "";
+        hasItem = true;
+      } else {
+        if (/^\[LIST/i.test(match[0])) depth += 1;
+        if (/^\[\/LIST\]$/i.test(match[0])) depth = Math.max(0, depth - 1);
+        current += match[0];
+      }
+
+      lastIndex = tokenPattern.lastIndex;
+    }
+
+    current += body.slice(lastIndex);
+    if (hasItem) parts.push(trimEmptyLines(current));
+
+    parts = parts.filter(Boolean);
 
     if (!parts.length) return trimEmptyLines(body);
 
     if (listType === "1") {
       return parts.map(function (item, index) {
-        return index + 1 + ". " + item;
+        var converted = trimEmptyLines(convertListBlocksToMarkdown(item));
+        var lines = converted.split("\n");
+        return index + 1 + ". " + lines[0] + (lines.length > 1 ? "\n" + lines.slice(1).map(function (line) {
+          return line ? "  " + line : line;
+        }).join("\n") : "");
       }).join("\n");
     }
 
     return parts.map(function (item) {
-      return "- " + item;
+      var converted = trimEmptyLines(convertListBlocksToMarkdown(item));
+      var lines = converted.split("\n");
+      return "- " + lines[0] + (lines.length > 1 ? "\n" + lines.slice(1).map(function (line) {
+        return line ? "  " + line : line;
+      }).join("\n") : "");
     }).join("\n");
+  }
+
+  function findMatchingListClose(text, startIndex) {
+    var tokenPattern = /\[LIST(?:=[^\]]+)?\]|\[\/LIST\]/gi;
+    var depth = 1;
+    var match;
+
+    tokenPattern.lastIndex = startIndex;
+    while ((match = tokenPattern.exec(text))) {
+      if (/^\[LIST/i.test(match[0])) depth += 1;
+      if (/^\[\/LIST\]$/i.test(match[0])) depth -= 1;
+      if (depth === 0) {
+        return {
+          index: match.index,
+          length: match[0].length,
+        };
+      }
+    }
+
+    return null;
+  }
+
+  function convertListBlocksToMarkdown(text) {
+    var output = "";
+    var cursor = 0;
+    var listPattern = /\[LIST(?:=([^\]]+))?\]/gi;
+    var match;
+
+    while ((match = listPattern.exec(text))) {
+      var closing = findMatchingListClose(text, listPattern.lastIndex);
+      if (!closing) break;
+
+      output += text.slice(cursor, match.index);
+      output += convertListBlockToMarkdown((match[1] || "").trim(), text.slice(listPattern.lastIndex, closing.index));
+      cursor = closing.index + closing.length;
+      listPattern.lastIndex = cursor;
+    }
+
+    return output + text.slice(cursor);
+  }
+
+  function stripOuterBoldMarkup(text) {
+    var value = trimEmptyLines(text);
+    var previous;
+
+    do {
+      previous = value;
+      value = value
+        .replace(/^\[B\]([\s\S]*?)\[\/B\]$/i, "$1")
+        .replace(/^\*\*([\s\S]*?)\*\*$/, "$1");
+    } while (value !== previous);
+
+    return trimEmptyLines(value);
+  }
+
+  function convertInlineBbcodeFragment(text) {
+    var result = String(text || "");
+
+    result = result.replace(/\[B\]([\s\S]*?)\[\/B\]/gi, "**$1**");
+    result = result.replace(/\[I\]([\s\S]*?)\[\/I\]/gi, "*$1*");
+    result = result.replace(/\[U\]([\s\S]*?)\[\/U\]/gi, "<u>$1</u>");
+    result = result.replace(/\[S\]([\s\S]*?)\[\/S\]/gi, "~~$1~~");
+    result = result.replace(/\[COLOR=[^\]]+\]([\s\S]*?)\[\/COLOR\]/gi, "$1");
+    result = result.replace(/\[FONT=[^\]]+\]([\s\S]*?)\[\/FONT\]/gi, "$1");
+    result = result.replace(/\[SIZE=[^\]]+\]([\s\S]*?)\[\/SIZE\]/gi, "$1");
+    result = result.replace(/\[(LEFT|CENTER|RIGHT)\]([\s\S]*?)\[\/\1\]/gi, "$2");
+    result = result.replace(/\[URL=([^\]]+)\]([\s\S]*?)\[\/URL\]/gi, "$2");
+    result = result.replace(/\[URL\]([\s\S]*?)\[\/URL\]/gi, "$1");
+
+    return trimEmptyLines(result.replace(/\[\/?[A-Z*]+(?:=[^\]]+)?\]/gi, ""));
+  }
+
+  function convertSizeTagToMarkdown(size, body) {
+    var numericSize = parseFloat(String(size || "").replace(/[^\d.]/g, ""));
+    var content = trimEmptyLines(body);
+    var headingText = stripOuterBoldMarkup(content);
+
+    if (!content) return "";
+    if (!isFinite(numericSize)) return content;
+
+    if (numericSize >= 6 && !/\n{2,}/.test(content)) return "# " + headingText;
+    if (numericSize >= 5 && !/\n{2,}/.test(content)) return "## " + headingText;
+    if (numericSize >= 4 && !/\n{2,}/.test(content)) return "### " + headingText;
+    if (numericSize <= 2) return content;
+
+    return content;
+  }
+
+  function convertAlignedBlockToMarkdown(alignment, body) {
+    var content = trimEmptyLines(body);
+
+    if (!content) return "";
+    if (/\n/.test(content) || /^(#|!|\- |\d+\. |> |```|\| )/m.test(content)) return content;
+
+    return '<div align="' + String(alignment).toLowerCase() + '">' + content + "</div>";
   }
 
   function convertTablesToMarkdown(text) {
@@ -172,12 +309,10 @@
 
     while (/\[TABLE\]/i.test(text)) text = convertTablesToMarkdown(text);
 
-    text = text.replace(/\[LIST(?:=([^\]]+))?\]([\s\S]*?)\[\/LIST\]/gi, function (_, listType, body) {
-      return convertListBlockToMarkdown((listType || "").trim(), body);
-    });
+    text = convertListBlocksToMarkdown(text);
 
     text = text.replace(/\[MEDIA=([^\]]+)\]([\s\S]*?)\[\/MEDIA\]/gi, function (_, site, mediaId) {
-      var normalizedSite = String(site || "").toLowerCase();
+      var normalizedSite = normalizeTagArgument(site).toLowerCase();
       var value = trimEmptyLines(mediaId);
       var urlMap = {
         youtube: "https://www.youtube.com/watch?v=" + value,
@@ -195,17 +330,17 @@
       return "[Attachment" + (mode ? " " + trimEmptyLines(mode) : "") + ": " + trimEmptyLines(id) + "]";
     });
     text = text.replace(/\[USER=([^\]]+)\]([\s\S]*?)\[\/USER\]/gi, function (_, id, label) {
-      return "[" + trimEmptyLines(label) + "](https://www.spigotmc.org/members/" + trimEmptyLines(id) + "/)";
+      return "[" + convertInlineBbcodeFragment(label) + "](https://www.spigotmc.org/members/" + normalizeTagArgument(id) + "/)";
     });
     text = text.replace(/\[URL=([^\]]+)\]([\s\S]*?)\[\/URL\]/gi, function (_, link, label) {
-      return "[" + trimEmptyLines(label) + "](" + trimEmptyLines(link) + ")";
+      return "[" + convertInlineBbcodeFragment(label) + "](" + normalizeTagArgument(link) + ")";
     });
     text = text.replace(/\[URL\]([\s\S]*?)\[\/URL\]/gi, function (_, link) {
       var value = trimEmptyLines(link);
       return "[" + value + "](" + value + ")";
     });
     text = text.replace(/\[EMAIL=([^\]]+)\]([\s\S]*?)\[\/EMAIL\]/gi, function (_, email, label) {
-      return "[" + trimEmptyLines(label) + "](mailto:" + trimEmptyLines(email) + ")";
+      return "[" + trimEmptyLines(label) + "](mailto:" + normalizeTagArgument(email) + ")";
     });
     text = text.replace(/\[EMAIL\]([\s\S]*?)\[\/EMAIL\]/gi, function (_, email) {
       return "<" + trimEmptyLines(email) + ">";
@@ -217,10 +352,10 @@
       return '<span style="font-family:' + trimEmptyLines(font) + ';">' + body + "</span>";
     });
     text = text.replace(/\[SIZE=([^\]]+)\]([\s\S]*?)\[\/SIZE\]/gi, function (_, size, body) {
-      return '<span style="font-size:' + trimEmptyLines(size) + 'em;">' + body + "</span>";
+      return convertSizeTagToMarkdown(size, body);
     });
     text = text.replace(/\[(LEFT|CENTER|RIGHT)\]([\s\S]*?)\[\/\1\]/gi, function (_, alignment, body) {
-      return '<div align="' + String(alignment).toLowerCase() + '">' + trimEmptyLines(body) + "</div>";
+      return convertAlignedBlockToMarkdown(alignment, body);
     });
     text = text.replace(/\[QUOTE=([^\]]+)\]([\s\S]*?)\[\/QUOTE\]/gi, function (_, author, body) {
       return "> " + trimEmptyLines(author) + " said:\n> " + trimEmptyLines(body).replace(/\n/g, "\n> ");
@@ -246,7 +381,7 @@
     text = text.replace(/\[U\]([\s\S]*?)\[\/U\]/gi, "<u>$1</u>");
     text = text.replace(/\[S\]([\s\S]*?)\[\/S\]/gi, "~~$1~~");
 
-    return trimEmptyLines(store.restore(text));
+    return trimEmptyLines(store.restore(text)).replace(/\n{3,}/g, "\n\n");
   }
 
   function parseMarkdownTable(block) {
