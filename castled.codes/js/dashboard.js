@@ -453,6 +453,17 @@
     }).join("\n\n");
   }
 
+  function markdownHeadingsToBbcode(text) {
+    return text.replace(/^(#{1,6})[ \t]+(.+)$/gm, function (_, hashes, body) {
+      var level = hashes.length;
+      var content = trimEmptyLines(body).replace(/[ \t]+#+\s*$/, "");
+
+      if (level === 1) return "[SIZE=6][B]" + content + "[/B][/SIZE]";
+      if (level === 2) return "[SIZE=5][B]" + content + "[/B][/SIZE]";
+      return "[B]" + content + "[/B]";
+    });
+  }
+
   function markdownToBbcode(input) {
     var text = (input || "").replace(/\r\n/g, "\n");
     var store = makePlaceholderStore();
@@ -467,8 +478,7 @@
       return store.take("[ICODE]" + body + "[/ICODE]");
     });
 
-    text = markdownListsToBbcode(text);
-    text = markdownQuotesToBbcode(text);
+    text = markdownHeadingsToBbcode(text);
     text = text.replace(/<details>\s*<summary>([\s\S]*?)<\/summary>\s*([\s\S]*?)<\/details>/gi, function (_, title, body) {
       return "[SPOILER=" + trimEmptyLines(title) + "]" + trimEmptyLines(body) + "[/SPOILER]";
     });
@@ -504,8 +514,10 @@
     text = text.replace(/\*\*([\s\S]*?)\*\*/g, "[B]$1[/B]");
     text = text.replace(/(^|[^\*])\*([^\*\n][\s\S]*?)\*(?!\*)/g, "$1[I]$2[/I]");
     text = text.replace(/~~([\s\S]*?)~~/g, "[S]$1[/S]");
+    text = markdownListsToBbcode(text);
+    text = markdownQuotesToBbcode(text);
 
-    return trimEmptyLines(store.restore(text));
+    return trimEmptyLines(store.restore(text)).replace(/\n{3,}/g, "\n\n");
   }
 
   async function copyTarget(id) {
