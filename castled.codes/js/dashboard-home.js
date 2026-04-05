@@ -29,6 +29,7 @@
           { id: "link-castled", name: "castled.codes", url: "https://castled.codes/" },
           { id: "link-audio", name: "Audio", url: "https://audio.castled.codes/" },
           { id: "link-video", name: "Video", url: "https://video.castled.codes/" },
+          { id: "link-banner", name: "Banner", url: "https://banner.castled.codes/" },
         ],
       },
     ],

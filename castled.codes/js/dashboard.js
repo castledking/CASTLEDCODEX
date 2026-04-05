@@ -4,6 +4,7 @@
   var TOOL_URLS = {
     audio: "https://audio.castled.codes/",
     video: "https://video.castled.codes/",
+    bannercraft: "https://banner.castled.codes/",
   };
 
   var route = document.body.getAttribute("data-dashboard-route") || "";
@@ -22,6 +23,8 @@
   var audioLink = document.getElementById("audio-replacer-link");
   var videoFrame = document.getElementById("video-transformer-frame");
   var videoLink = document.getElementById("video-transformer-link");
+  var bannerFrame = document.getElementById("banner-craft-frame");
+  var bannerLink = document.getElementById("banner-craft-link");
 
   function showAlert(message, tone) {
     if (!alertEl) return;
@@ -54,6 +57,8 @@
     if (audioLink) audioLink.href = TOOL_URLS.audio;
     if (videoFrame) videoFrame.src = TOOL_URLS.video;
     if (videoLink) videoLink.href = TOOL_URLS.video;
+    if (bannerFrame) bannerFrame.src = TOOL_URLS.bannercraft;
+    if (bannerLink) bannerLink.href = TOOL_URLS.bannercraft;
   }
 
   function makePlaceholderStore() {

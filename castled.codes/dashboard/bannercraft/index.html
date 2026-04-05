@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>castled.codes Dashboard - Banner Craft</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/logo.svg" />
+  <link rel="stylesheet" href="/css/style.css?v=21" />
+</head>
+<body class="dashboard-page" data-dashboard-route="bannercraft">
+  <div class="dashboard-shell">
+    <aside class="dashboard-sidebar">
+      <a href="/" class="dashboard-brand">
+        <span class="logo-icon-wrap"><img src="/assets/logo.svg" alt="" class="logo-icon" width="40" height="40" /></span>
+        <span>
+          <strong>castled.codes</strong>
+          <small>Admin dashboard</small>
+        </span>
+      </a>
+
+      <div class="dashboard-sidebar-block">
+        <span class="dashboard-sidebar-label">Signed in as</span>
+        <strong class="dashboard-sidebar-email" id="dashboard-email">Checking session...</strong>
+      </div>
+
+      <nav class="dashboard-nav" aria-label="Dashboard features">
+        <a class="dashboard-tab" data-route-link="home" href="/dashboard/home/">Home</a>
+        <a class="dashboard-tab" data-route-link="embed" href="/dashboard/embed/">Embed Generator</a>
+        <a class="dashboard-tab" data-route-link="converter" href="/dashboard/converter/">Converter</a>
+        <a class="dashboard-tab" data-route-link="audio" href="/dashboard/audio/">Audio Replacer</a>
+        <a class="dashboard-tab" data-route-link="video" href="/dashboard/video/">Video Transformer</a>
+        <a class="dashboard-tab" data-route-link="bannercraft" href="/dashboard/bannercraft/">Banner Craft</a>
+        <a class="dashboard-tab" data-route-link="wiki" href="/dashboard/wiki/">Wiki Editor</a>
+        <a class="dashboard-tab" data-route-link="cheatsheet" href="/dashboard/cheatsheet/">Cheatsheet</a>
+      </nav>
+
+      <div class="dashboard-sidebar-spacer"></div>
+
+      <div class="dashboard-sidebar-actions">
+        <a href="/editor" class="dashboard-sidebar-link">Open web editor</a>
+        <button type="button" class="dashboard-logout-btn" id="dashboard-logout-btn">Sign out</button>
+      </div>
+    </aside>
+
+    <main class="dashboard-workspace">
+      <div class="dashboard-alert" id="dashboard-alert" hidden></div>
+
+      <section class="dashboard-panel">
+        <div class="dashboard-panel-head">
+          <div>
+            <p class="dashboard-panel-kicker">Feature</p>
+            <h1>Banner Craft</h1>
+            <p class="dashboard-panel-copy">Self-hosted banner generation workspace. This page is intended to point at the Ubuntu-hosted service once it is proxied live.</p>
+          </div>
+          <div class="dashboard-panel-actions">
+            <a class="dashboard-panel-link" id="banner-craft-link" href="https://banner.castled.codes/" target="_blank" rel="noopener">Open in new tab</a>
+          </div>
+        </div>
+
+        <div class="dashboard-embed-frame-wrap">
+          <iframe class="dashboard-embed-frame" id="banner-craft-frame" src="https://banner.castled.codes/" title="Banner Craft" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        </div>
+
+        <p class="dashboard-panel-note">Recommended deployment target: `banner.castled.codes` proxied to the app process on Ubuntu.</p>
+      </section>
+    </main>
+  </div>
+
+  <script src="/js/main.js?v=1"></script>
+  <script src="/js/dashboard.js?v=5"></script>
+</body>
+</html>
