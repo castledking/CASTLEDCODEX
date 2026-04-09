@@ -85,10 +85,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/books/{bookSlug}/export/plaintext', [ExportControllers\BookExportController::class, 'plainText']);
 
     // Custom wiki routes for simpler URLs
-    Route::get('/wiki/{slug}', [EntityControllers\BookController::class, 'show'])
-        ->where('slug', '[a-z0-9\-]+');
-    Route::get('/wiki/{bookSlug}/{pageSlug}', [EntityControllers\PageController::class, 'show'])
-        ->where('bookSlug', '[a-z0-9\-]+')
+    Route::get('/{slug}', [EntityControllers\BookController::class, 'show'])
+        ->where('slug', 'rules|recipies|mob-head-drop-rates|relics-crafting-recipies');
+    Route::get('/{bookSlug}/{pageSlug}', [EntityControllers\PageController::class, 'show'])
+        ->where('bookSlug', 'rules|recipies|mob-head-drop-rates|relics-crafting-recipies')
         ->where('pageSlug', '[a-z0-9\-]+');
 
     // Pages
