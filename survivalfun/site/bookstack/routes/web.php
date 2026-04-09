@@ -381,4 +381,11 @@ Route::view('/help/wysiwyg', 'help.wysiwyg');
 Route::get('/theme/{theme}/{path}', [ThemeController::class, 'publicFile'])
     ->where('path', '.*$');
 
+// Custom wiki routes for simpler URLs
+Route::get('/wiki/{slug}', [EntityControllers\BookController::class, 'show'])
+    ->where('slug', '[a-z0-9\-]+');
+Route::get('/wiki/{bookSlug}/{pageSlug}', [EntityControllers\PageController::class, 'show'])
+    ->where('bookSlug', '[a-z0-9\-]+')
+    ->where('pageSlug', '[a-z0-9\-]+');
+
 Route::fallback([MetaController::class, 'notFound'])->name('fallback');
