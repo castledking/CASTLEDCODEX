@@ -1,6 +1,6 @@
 <div style="font-size: 1.08rem; line-height: 1.72;">
 
-These are the player-facing chat rules for SurvivalFun. If you need help with a chat issue, open a support ticket in Discord in [#get-support](https://discord.com/invite/pCKdCX6nYr). If staff are online, you can also use `/report` in-game to start a ticket.
+These are the player-facing chat rules for Survival Fun. If you need help with a chat issue, open a support ticket in Discord in [#get-support](https://discord.com/invite/pCKdCX6nYr). If staff are online, you can also use `/report` in-game to start a ticket.
 
 <p><strong>Tag key:</strong> <span style="color:#7cb342;font-weight:700;">[MIN]</span> <span style="color:#f4b400;font-weight:700;">[MOD]</span> <span style="color:#fb8c00;font-weight:700;">[MAJ]</span> <span style="color:#d50000;font-weight:700;">[ILL]</span> <span style="color:#7b1fa2;font-weight:700;">[PPPP]</span> <span style="color:#8e24aa;font-weight:700;">[PTP]</span></p>
 
