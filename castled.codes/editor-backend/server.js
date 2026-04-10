@@ -10,6 +10,7 @@ const path = require("path");
 const WebSocket = require("ws");
 const http = require("http");
 const crypto = require("crypto");
+const net = require("net");
 
 const PORT = process.env.PORT || 3000;
 const LICENSE_BOT_SECRET = process.env.LICENSE_BOT_SECRET || "";
@@ -21,7 +22,7 @@ const ADMIN_LOGIN_PASSWORD = process.env.ADMIN_LOGIN_PASSWORD || "";
 const ADMIN_PASSWORD_HASH = (process.env.ADMIN_PASSWORD_HASH || "").trim();
 const ADMIN_ALLOWED_IPS = (process.env.ADMIN_ALLOWED_IPS || "")
   .split(",")
-  .map((entry) => normalizeIp(entry.trim()))
+  .map((entry) => parseAllowedAdminIp(entry.trim()))
   .filter(Boolean);
 const ADMIN_SESSION_SECRET = process.env.ADMIN_SESSION_SECRET || "";
 const ADMIN_SESSION_COOKIE = process.env.ADMIN_SESSION_COOKIE || "castled_admin_session";
@@ -118,6 +119,62 @@ function normalizeIp(value) {
   return value.startsWith("::ffff:") ? value.slice(7) : value;
 }
 
+function expandIpv6(value) {
+  if (!value) return "";
+  const [head, tail = ""] = value.toLowerCase().split("::");
+  const headParts = head ? head.split(":").filter(Boolean) : [];
+  const tailParts = tail ? tail.split(":").filter(Boolean) : [];
+  const missing = 8 - (headParts.length + tailParts.length);
+  if (missing < 0) return "";
+  return [...headParts, ...Array(missing).fill("0"), ...tailParts]
+    .map((part) => part.padStart(4, "0"))
+    .join(":");
+}
+
+function ipToBigInt(value) {
+  const normalized = normalizeIp(value);
+  const version = net.isIP(normalized);
+  if (version === 4) {
+    return normalized.split(".").reduce((acc, octet) => (acc << 8n) + BigInt(Number(octet)), 0n);
+  }
+  if (version === 6) {
+    const expanded = expandIpv6(normalized);
+    if (!expanded) return null;
+    return expanded.split(":").reduce((acc, chunk) => (acc << 16n) + BigInt(parseInt(chunk, 16)), 0n);
+  }
+  return null;
+}
+
+function parseAllowedAdminIp(entry) {
+  const raw = normalizeIp(entry);
+  if (!raw) return null;
+
+  const slashIdx = raw.indexOf("/");
+  if (slashIdx === -1) {
+    const version = net.isIP(raw);
+    if (!version) return null;
+    return { type: "single", version, value: raw };
+  }
+
+  const ip = raw.slice(0, slashIdx);
+  const prefix = Number.parseInt(raw.slice(slashIdx + 1), 10);
+  const version = net.isIP(ip);
+  const maxBits = version === 4 ? 32 : version === 6 ? 128 : 0;
+  if (!version || !Number.isInteger(prefix) || prefix < 0 || prefix > maxBits) return null;
+
+  const ipValue = ipToBigInt(ip);
+  if (ipValue === null) return null;
+
+  const hostBits = BigInt(maxBits - prefix);
+  const mask = prefix === 0 ? 0n : ((1n << BigInt(prefix)) - 1n) << hostBits;
+  return {
+    type: "cidr",
+    version,
+    network: ipValue & mask,
+    mask,
+  };
+}
+
 function getClientIp(req) {
   return normalizeIp(req.ip || req.socket?.remoteAddress || "");
 }
@@ -165,7 +222,18 @@ function isAdminConfigured() {
 }
 
 function isAllowedAdminIp(ip) {
-  return ADMIN_ALLOWED_IPS.includes(ip);
+  const normalized = normalizeIp(ip);
+  const version = net.isIP(normalized);
+  if (!version) return false;
+
+  const ipValue = ipToBigInt(normalized);
+  if (ipValue === null) return false;
+
+  return ADMIN_ALLOWED_IPS.some((entry) => {
+    if (entry.version !== version) return false;
+    if (entry.type === "single") return entry.value === normalized;
+    return (ipValue & entry.mask) === entry.network;
+  });
 }
 
 function verifyPassword(password) {
