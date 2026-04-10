@@ -1,6 +1,6 @@
 <div style="font-size: 1.08rem; line-height: 1.72;">
 
-These are the player-facing gameplay rules for SurvivalFun. If you need help with a rule issue, open a support ticket in Discord in [#get-support](https://discord.com/invite/pCKdCX6nYr). If staff are online, you can also use `/report` in-game to start a ticket.
+These are the player-facing gameplay rules for Survival Fun. If you need help with a rule issue, open a support ticket in Discord in [#get-support](https://discord.com/invite/pCKdCX6nYr). If staff are online, you can also use `/report` in-game to start a ticket.
 
 <p><strong>Tag key:</strong> <span style="color:#fb8c00;font-weight:700;">[MDC]</span> <span style="color:#ef5350;font-weight:700;">[MJC]</span> <span style="color:#d50000;font-weight:700;">[MLC]</span> <span style="color:#d50000;font-weight:700;">[ILL]</span> <span style="color:#7cb342;font-weight:700;">[SC]</span></p>
 
