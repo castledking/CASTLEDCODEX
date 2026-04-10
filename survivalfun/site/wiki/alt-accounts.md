@@ -18,7 +18,7 @@ When our system identifies players on the same IP address, it automatically rest
 - `/ah` (allows payment)
 - `/pay` (allows payment)
 
-These restrictions apply to all accounts sharing the same IP address, regardless of which account joined first.
+When multiple accounts share the same IP address, restrictions are applied to subsequent connections beyond the first.
 
 ### Why We Do This
 
