@@ -24,6 +24,11 @@
               "slug": "punishment-tags",
               "name": "Punishment Tags",
               "source": "rules/punishment-tags.md"
+            },
+            {
+              "slug": "alt-accounts",
+              "name": "Alt Accounts",
+              "source": "alt-accounts.md"
             }
           ]
         }

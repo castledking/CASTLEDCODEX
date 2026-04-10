@@ -222,4 +222,15 @@ These categories cover repeated behavior that keeps dragging chat off track afte
 | 2nd | 1-week softmute |
 | Further | Upgrade to <span style="color:#8e24aa;font-weight:700;">[PTP]</span> |
 
+### Lying to Staff
+
+- **Reason:** <span style="color:#7b1fa2;font-weight:700;">[PPPP] lying to staff</span>
+- Providing false information during investigations or support tickets.
+- This includes lying about alt account status, rule violations, or other player behavior.
+
+| Offense | Action |
+| --- | --- |
+| 1st | /warn |
+| Further | Staff discretion |
+
 </div>

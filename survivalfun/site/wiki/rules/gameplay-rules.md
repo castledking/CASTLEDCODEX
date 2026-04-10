@@ -32,6 +32,24 @@ These are the player-facing gameplay rules for SurvivalFun. If you need help wit
 | 2nd | Clear inventory + 5-day ban |
 | 3rd | Staff discretion |
 
+## Boosting
+
+- **Reason:** <span style="color:#ef5350;font-weight:700;">[MJC] boosting</span>
+- Use of alternate accounts to gain items/money for a personal advantage.
+- Our automatic alt detection prevents these commands:
+  - `/tasks` (gives keys)
+  - `/milestones` (gives keys)
+  - `/jobs` (gives money)
+  - `/ah` (allows payment)
+  - `/pay` (allows payment)
+- See [Alt Accounts](/wiki/alt-accounts) for details on our alt detection system and how to request an exemption for legitimate household members.
+
+| Offense | Action |
+| --- | --- |
+| 1st | Clear inventory + verbal warning |
+| 2nd | Clear inventory + 7-day ban |
+| 3rd | Staff discretion |
+
 ## Movement Cheats
 
 - **Reason:** <span style="color:#fb8c00;font-weight:700;">[MDC] movement cheats</span>
