@@ -34,7 +34,7 @@ We understand that siblings, roommates, or family members may legitimately share
 
 #### How to Request an Exemption
 
-1. **Join the Discord server** if you haven't already: [SurvivalFun Discord](https://discord.com/invite/pCKdCX6nYr)
+1. **Join the Discord server** if you haven't already: [Discord](https://discord.com/invite/pCKdCX6nYr)
 2. **Both players must join** - the original account and the alt account user both need to be in the Discord server
 3. **Create separate tickets** - each player should create their own support ticket in the `#get-support` channel
 4. **Explain your situation** - clearly state that you are siblings/roommates sharing the same network connection
