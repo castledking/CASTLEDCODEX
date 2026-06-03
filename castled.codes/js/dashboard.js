@@ -316,6 +316,23 @@
 
     text = convertListBlocksToMarkdown(text);
 
+    // Pre-pass: aligned blocks that contain images render as HTML to preserve
+    // the original <p align="..."><a><img/></a></p> structure on roundtrip.
+    text = text.replace(/\[(LEFT|CENTER|RIGHT)\]([\s\S]*?)\[\/\1\]/gi, function (match, alignment, body) {
+      var trimmed = trimEmptyLines(body);
+      if (!/\[IMG\]/i.test(trimmed)) return match;
+
+      var html = trimmed
+        .replace(/\[URL=([^\]]+)\]\s*\[IMG\]([\s\S]*?)\[\/IMG\]\s*\[\/URL\]/gi, function (_, href, src) {
+          return '<a href="' + normalizeTagArgument(href) + '"><img src="' + trimEmptyLines(src) + '" alt="" /></a>';
+        })
+        .replace(/\[IMG\]([\s\S]*?)\[\/IMG\]/gi, function (_, src) {
+          return '<img src="' + trimEmptyLines(src) + '" alt="" />';
+        });
+
+      return store.take('<p align="' + String(alignment).toLowerCase() + '">\n' + html + '\n</p>');
+    });
+
     text = text.replace(/\[MEDIA=([^\]]+)\]([\s\S]*?)\[\/MEDIA\]/gi, function (_, site, mediaId) {
       var normalizedSite = normalizeTagArgument(site).toLowerCase();
       var value = trimEmptyLines(mediaId);
@@ -490,8 +507,44 @@
     text = text.replace(/>!([\s\S]*?)!</g, function (_, body) {
       return "[SPOILER]" + trimEmptyLines(body) + "[/SPOILER]";
     });
-    text = text.replace(/<div align="(left|center|right)">([\s\S]*?)<\/div>/gi, function (_, alignment, body) {
+    text = text.replace(/<div\s+align=["'](left|center|right)["']\s*>([\s\S]*?)<\/div>/gi, function (_, alignment, body) {
       return "[" + String(alignment).toUpperCase() + "]" + body + "[/" + String(alignment).toUpperCase() + "]";
+    });
+    text = text.replace(/<p\s+align=["'](left|center|right)["']\s*>([\s\S]*?)<\/p>/gi, function (_, alignment, body) {
+      var content = trimEmptyLines(body);
+      var tagName = String(alignment).toUpperCase();
+      // If the block contains <a><img> or <img> tags, treat it as a pill row:
+      // convert nested HTML inline and strip whitespace between consecutive
+      // [URL]/[IMG] pairs so they render on a single line in BBCode.
+      if (/<a\s+[^>]*?href|<img\s/i.test(content)) {
+        var processed = content
+          .replace(/<a\s+[^>]*?href=["']([^"']+)["'][^>]*>\s*<img\s+[^>]*?src=["']([^"']+)["'][^>]*?\/?\s*>(?:\s*<\/a>)?/gi, function (__, href, src) {
+            return "[URL=" + href + "][IMG]" + src + "[/IMG][/URL]";
+          })
+          .replace(/<img\s+[^>]*?src=["']([^"']+)["'][^>]*\/?>/gi, function (__, src) {
+            return "[IMG]" + src + "[/IMG]";
+          });
+        processed = processed.replace(/(\[\/URL\]|\[\/IMG\])\s+(?=\[URL=|\[IMG\])/g, "$1");
+        return "[" + tagName + "]" + processed + "[/" + tagName + "]";
+      }
+      return "[" + tagName + "]" + content + "[/" + tagName + "]";
+    });
+    text = text.replace(/<(h[1-6])\s+align=["'](left|center|right)["']\s*>([\s\S]*?)<\/\1>/gi, function (_, tag, alignment, body) {
+      var level = parseInt(tag.slice(1), 10);
+      var sized = level === 1 ? "[SIZE=6][B]" + trimEmptyLines(body) + "[/B][/SIZE]"
+                : level === 2 ? "[SIZE=5][B]" + trimEmptyLines(body) + "[/B][/SIZE]"
+                : "[B]" + trimEmptyLines(body) + "[/B]";
+      return "[" + String(alignment).toUpperCase() + "]" + sized + "[/" + String(alignment).toUpperCase() + "]";
+    });
+    text = text.replace(/<a\s+[^>]*?href=["']([^"']+)["'][^>]*>\s*<img\s+[^>]*?src=["']([^"']+)["'][^>]*?\/?\s*>(?:\s*<\/a>)?/gi, function (_, href, src) {
+      return "[URL=" + href + "][IMG]" + src + "[/IMG][/URL]";
+    });
+    text = text.replace(/<img\s+[^>]*?src=["']([^"']+)["'][^>]*\/?>/gi, function (_, src) {
+      return "[IMG]" + src + "[/IMG]";
+    });
+    // Markdown linked image: [![alt](src)](href) → [URL=href][IMG]src[/IMG][/URL]
+    text = text.replace(/\[!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g, function (_, src, href) {
+      return "[URL=" + trimEmptyLines(href) + "][IMG]" + trimEmptyLines(src) + "[/IMG][/URL]";
     });
     text = text.replace(/<u>([\s\S]*?)<\/u>/gi, "[U]$1[/U]");
     text = text.replace(/<span style="color:([^";]+);?">([\s\S]*?)<\/span>/gi, function (_, color, body) {

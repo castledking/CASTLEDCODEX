@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>castled.codes Dashboard - Media</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/logo.svg" />
+  <link rel="stylesheet" href="/css/style.css?v=21" />
+</head>
+<body class="dashboard-page" data-dashboard-route="media">
+  <div class="dashboard-shell">
+    <aside class="dashboard-sidebar">
+      <a href="/" class="dashboard-brand">
+        <span class="logo-icon-wrap"><img src="/assets/logo.svg" alt="" class="logo-icon" width="40" height="40" /></span>
+        <span>
+          <strong>castled.codes</strong>
+          <small>Admin dashboard</small>
+        </span>
+      </a>
+
+      <div class="dashboard-sidebar-block">
+        <span class="dashboard-sidebar-label">Signed in as</span>
+        <strong class="dashboard-sidebar-email" id="dashboard-email">Checking session...</strong>
+      </div>
+
+      <nav class="dashboard-nav" aria-label="Dashboard features">
+        <a class="dashboard-tab" data-route-link="home" href="/dashboard/home/">Home</a>
+        <a class="dashboard-tab" data-route-link="embed" href="/dashboard/embed/">Embed Generator</a>
+        <a class="dashboard-tab" data-route-link="converter" href="/dashboard/converter/">Converter</a>
+        <a class="dashboard-tab" data-route-link="audio" href="/dashboard/audio/">Audio Replacer</a>
+        <a class="dashboard-tab" data-route-link="video" href="/dashboard/video/">Video Transformer</a>
+        <a class="dashboard-tab" data-route-link="bannercraft" href="/dashboard/bannercraft/">Banner Craft</a>
+        <a class="dashboard-tab" data-route-link="wiki" href="/dashboard/wiki/">Wiki Editor</a>
+        <a class="dashboard-tab" data-route-link="cheatsheet" href="/dashboard/cheatsheet/">Cheatsheet</a>
+        <a class="dashboard-tab" data-route-link="media" href="/dashboard/media/">Media</a>
+      </nav>
+
+      <div class="dashboard-sidebar-spacer"></div>
+
+      <div class="dashboard-sidebar-actions">
+        <a href="/editor" class="dashboard-sidebar-link">Open web editor</a>
+        <button type="button" class="dashboard-logout-btn" id="dashboard-logout-btn">Sign out</button>
+      </div>
+    </aside>
+
+    <main class="dashboard-workspace">
+      <div class="dashboard-alert" id="dashboard-alert" hidden></div>
+
+      <section class="dashboard-panel dashboard-home-panel">
+        <div class="dashboard-home-topbar">
+          <div class="dashboard-home-intro">
+            <p class="dashboard-panel-kicker">Media</p>
+            <h1>Media Manager</h1>
+            <p class="dashboard-panel-copy">Manage background media for your site. Add MP4 videos, YouTube links, or SoundCloud tracks to play on the main page and dashboard. Media plays in the background with audio enabled.</p>
+          </div>
+        </div>
+
+        <div class="dashboard-home-toolbar">
+          <button type="button" class="dashboard-tool-btn" id="dashboard-media-add-btn">Add media</button>
+        </div>
+
+        <div class="dashboard-home-groups" id="dashboard-media-groups"></div>
+
+        <p class="dashboard-panel-note">Right-click any media item to edit it or delete it. Media items will play in the background on the main page and dashboard when enabled.</p>
+      </section>
+    </main>
+  </div>
+
+  <div class="background-media-player" id="background-media-player"></div>
+  
+  <button type="button" class="media-mute-btn" id="media-mute-btn" aria-label="Toggle mute">
+    <svg id="mute-icon-on" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+    </svg>
+    <svg id="mute-icon-off" viewBox="0 0 24 24" fill="currentColor" hidden>
+      <path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>
+    </svg>
+  </button>
+
+  <div class="dashboard-context-menu" id="dashboard-media-menu" hidden>
+    <button type="button" class="dashboard-context-menu-item" data-media-action="edit">Edit media</button>
+    <button type="button" class="dashboard-context-menu-item is-danger" data-media-action="delete">Delete media</button>
+  </div>
+
+  <div class="dashboard-home-modal" id="dashboard-media-modal" hidden>
+    <div class="dashboard-home-modal-backdrop" data-media-modal-close></div>
+    <section class="dashboard-home-modal-card" role="dialog" aria-modal="true" aria-labelledby="dashboard-media-modal-title">
+      <button type="button" class="dashboard-home-modal-close" data-media-modal-close aria-label="Close">×</button>
+      <p class="dashboard-panel-kicker" id="dashboard-media-modal-kicker">Add</p>
+      <h2 class="dashboard-home-modal-title" id="dashboard-media-modal-title">Add media</h2>
+
+      <form class="dashboard-home-form" id="dashboard-media-form">
+        <input type="hidden" id="dashboard-media-form-mode" />
+        <input type="hidden" id="dashboard-media-form-id" />
+
+        <div class="dashboard-home-form-section">
+          <label class="dashboard-home-field">
+            <span>Media name</span>
+            <input type="text" id="dashboard-media-name" maxlength="48" placeholder="Example: Lo-fi beats" required />
+          </label>
+
+          <label class="dashboard-home-field">
+            <span>Media type</span>
+            <select id="dashboard-media-type" required>
+              <option value="mp4">MP4 Video</option>
+              <option value="youtube">YouTube</option>
+              <option value="soundcloud">SoundCloud</option>
+            </select>
+          </label>
+
+          <label class="dashboard-home-field" id="dashboard-media-url-field">
+            <span>Media URL</span>
+            <input type="url" id="dashboard-media-url" placeholder="https://example.com/video.mp4" required />
+            <small id="dashboard-media-url-hint">Enter the URL to your MP4 file</small>
+          </label>
+        </div>
+
+        <div class="dashboard-home-form-actions">
+          <button type="button" class="dashboard-panel-link dashboard-panel-link--button" id="dashboard-media-cancel-btn">Cancel</button>
+          <button type="submit" class="dashboard-tool-btn" id="dashboard-media-save-btn">Save</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <script src="/js/main.js?v=1"></script>
+  <script src="/js/dashboard.js?v=8"></script>
+  <script src="/js/dashboard-media.js?v=1"></script>
+  <script src="/js/media-player.js?v=1"></script>
+</body>
+</html>
