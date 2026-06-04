@@ -1,0 +1,320 @@
+name: Plugin Release Automation
+
+on:
+  workflow_dispatch:
+    inputs:
+      repository:
+        description: Public repository to release
+        required: true
+        type: choice
+        options:
+          - Allium
+          - CrowBar
+          - GPExpansion
+          - GriefPrevention3D
+      version:
+        description: Version without the v prefix, for example 18.0.7
+        required: true
+        type: string
+      ref:
+        description: Branch, tag, or commit to release. Leave blank for that repo's default release branch.
+        required: false
+        type: string
+      dry_run:
+        description: Dry run marketplace steps where supported, and skip GitHub release/Discord.
+        required: false
+        default: false
+        type: boolean
+      create_github_release:
+        description: Create or update the public GitHub release.
+        required: false
+        default: true
+        type: boolean
+      publish_modrinth:
+        description: Publish to Modrinth.
+        required: false
+        default: true
+        type: boolean
+      publish_spigot:
+        description: Publish to SpigotMC. Ignored for CrowBar.
+        required: false
+        default: true
+        type: boolean
+      publish_curseforge:
+        description: Publish to CurseForge. Only GriefPrevention3D has CurseForge config.
+        required: false
+        default: true
+        type: boolean
+      notify_discord:
+        description: Send the release Discord notification.
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+env:
+  REPO_OWNER: castledking
+  REPO_NAME: ${{ inputs.repository }}
+  VERSION: ${{ inputs.version }}
+  RELEASE_TAG: v${{ inputs.version }}
+  TARGET_DIR: target-repo
+
+jobs:
+  release:
+    name: Release ${{ inputs.repository }} v${{ inputs.version }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout controller repo
+        uses: actions/checkout@v4
+
+      - name: Resolve release config
+        id: config
+        shell: bash
+        run: |
+          case "$REPO_NAME" in
+            Allium)
+              echo "default_ref=master" >> "$GITHUB_OUTPUT"
+              echo "java=21" >> "$GITHUB_OUTPUT"
+              echo "cache=maven" >> "$GITHUB_OUTPUT"
+              ;;
+            CrowBar)
+              echo "default_ref=main" >> "$GITHUB_OUTPUT"
+              echo "java=25" >> "$GITHUB_OUTPUT"
+              echo "cache=gradle" >> "$GITHUB_OUTPUT"
+              ;;
+            GPExpansion)
+              echo "default_ref=main" >> "$GITHUB_OUTPUT"
+              echo "java=21" >> "$GITHUB_OUTPUT"
+              echo "cache=maven" >> "$GITHUB_OUTPUT"
+              ;;
+            GriefPrevention3D)
+              echo "default_ref=master" >> "$GITHUB_OUTPUT"
+              echo "java=21" >> "$GITHUB_OUTPUT"
+              echo "cache=gradle" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "::error::Unsupported repository: $REPO_NAME"
+              exit 1
+              ;;
+          esac
+
+          if [ -n "${{ inputs.ref }}" ]; then
+            echo "ref=${{ inputs.ref }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=$(grep '^default_ref=' "$GITHUB_OUTPUT" | cut -d= -f2)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout public repo
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.REPO_OWNER }}/${{ env.REPO_NAME }}
+          ref: ${{ steps.config.outputs.ref }}
+          path: ${{ env.TARGET_DIR }}
+          token: ${{ secrets.RELEASE_GITHUB_TOKEN || github.token }}
+
+      - name: Checkout GriefPrevention3D dependency
+        if: ${{ inputs.repository == 'GPExpansion' }}
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.REPO_OWNER }}/GriefPrevention3D
+          ref: master
+          path: dependency/GriefPrevention3D
+          token: ${{ secrets.RELEASE_GITHUB_TOKEN || github.token }}
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ steps.config.outputs.java }}
+          cache: ${{ steps.config.outputs.cache }}
+
+      - name: Install release automation dependencies
+        run: npm ci --prefix .release-automation
+
+      - name: Build GPExpansion dependency
+        if: ${{ inputs.repository == 'GPExpansion' }}
+        working-directory: dependency/GriefPrevention3D
+        run: mvn --batch-mode install -DskipTests
+
+      - name: Build release artifacts
+        id: build
+        shell: bash
+        working-directory: ${{ env.TARGET_DIR }}
+        run: |
+          set -euo pipefail
+
+          assets_dir="$RUNNER_TEMP/release-assets"
+          artifacts_file="$RUNNER_TEMP/release-artifacts.txt"
+          rm -rf "$assets_dir"
+          mkdir -p "$assets_dir"
+          : > "$artifacts_file"
+
+          case "$REPO_NAME" in
+            Allium)
+              mvn install -DskipTests -B
+              jar=$(find target -name "Allium*.jar" -not -name "*-javadoc.jar" -not -name "*-sources.jar" | head -n1)
+              cp "$jar" "$assets_dir/Allium.jar"
+              ;;
+            CrowBar)
+              sed -i "s/^mod_version=.*/mod_version=${VERSION}/" gradle.properties
+              ./gradlew :version21:build :version26:build --no-daemon
+              cp "version21/build/libs/CrowBar-1.21.x-${VERSION}.jar" "$assets_dir/CrowBar-1.21.x-${VERSION}.jar"
+              cp "version26/build/libs/CrowBar-26.1.x-${VERSION}.jar" "$assets_dir/CrowBar-26.1.x-${VERSION}.jar"
+              ;;
+            GPExpansion)
+              mvn --batch-mode package -DskipTests
+              jar=$(find target -name "GPExpansion*.jar" -not -name "*-javadoc.jar" -not -name "*-sources.jar" | head -n1)
+              cp "$jar" "$assets_dir/GPExpansion.jar"
+              ;;
+            GriefPrevention3D)
+              chmod +x gradlew
+              ./gradlew build -x test
+              jar=$(find build/libs -name "GriefPrevention3D*.jar" -not -name "*-javadoc.jar" -not -name "*-sources.jar" | head -n1)
+              cp "$jar" "$assets_dir/GriefPrevention3D.jar"
+              ;;
+          esac
+
+          find "$assets_dir" -type f -name "*.jar" | sort > "$artifacts_file"
+          if [ ! -s "$artifacts_file" ]; then
+            echo "::error::No release artifacts were produced"
+            exit 1
+          fi
+
+          primary_jar=$(head -n1 "$artifacts_file")
+          jar_paths=$(paste -sd, "$artifacts_file")
+
+          echo "artifacts_file=$artifacts_file" >> "$GITHUB_OUTPUT"
+          echo "primary_jar=$primary_jar" >> "$GITHUB_OUTPUT"
+          echo "jar_paths=$jar_paths" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare release notes
+        id: notes
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          notes_dir="$RUNNER_TEMP/release-notes"
+          mkdir -p "$notes_dir"
+
+          source_notes="$TARGET_DIR/.release/latest/v${VERSION}.md"
+          notes_path="$notes_dir/v${VERSION}.md"
+
+          if [ -f "$source_notes" ]; then
+            cp "$source_notes" "$notes_path"
+          else
+            {
+              echo "${REPO_NAME} v${VERSION}"
+              echo
+              echo "Release notes were not found in ${source_notes}."
+            } > "$notes_path"
+          fi
+
+          title=$(head -n1 "$notes_path" | sed 's/^# *//')
+          if [ -z "$title" ]; then
+            title="${REPO_NAME} v${VERSION}"
+          fi
+
+          echo "path=$notes_path" >> "$GITHUB_OUTPUT"
+          echo "dir=$notes_dir" >> "$GITHUB_OUTPUT"
+          echo "title=$title" >> "$GITHUB_OUTPUT"
+
+      - name: Create or update public GitHub release
+        if: ${{ inputs.create_github_release && !inputs.dry_run }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${GH_TOKEN:-}" ]; then
+            echo "::error::RELEASE_GITHUB_TOKEN is required to create releases in public repos"
+            exit 1
+          fi
+
+          repo="${REPO_OWNER}/${REPO_NAME}"
+          target_sha=$(git -C "$TARGET_DIR" rev-parse HEAD)
+          mapfile -t assets < "${{ steps.build.outputs.artifacts_file }}"
+
+          if gh release view "$RELEASE_TAG" --repo "$repo" >/dev/null 2>&1; then
+            gh release edit "$RELEASE_TAG" \
+              --repo "$repo" \
+              --title "${{ steps.notes.outputs.title }}" \
+              --notes-file "${{ steps.notes.outputs.path }}"
+            gh release upload "$RELEASE_TAG" \
+              --repo "$repo" \
+              --clobber \
+              "${assets[@]}"
+          else
+            gh release create "$RELEASE_TAG" \
+              --repo "$repo" \
+              --target "$target_sha" \
+              --title "${{ steps.notes.outputs.title }}" \
+              --notes-file "${{ steps.notes.outputs.path }}" \
+              "${assets[@]}"
+          fi
+
+      - name: Publish to Modrinth
+        if: ${{ inputs.publish_modrinth && !inputs.dry_run }}
+        env:
+          MODRINTH_API_KEY: ${{ secrets.MODRINTH_API_KEY || secrets.MODRINTH_TOKEN }}
+          JAR_PATH: ${{ steps.build.outputs.primary_jar }}
+          JAR_PATHS: ${{ steps.build.outputs.jar_paths }}
+          JAR_DIR: ${{ github.workspace }}/${{ env.TARGET_DIR }}
+        run: |
+          if [ -z "${MODRINTH_API_KEY:-}" ]; then
+            echo "::error::MODRINTH_API_KEY or MODRINTH_TOKEN is required"
+            exit 1
+          fi
+          node .release-automation/src/modrinth-release.js
+
+      - name: Build SpigotMC automation image
+        if: ${{ inputs.publish_spigot && inputs.repository != 'CrowBar' }}
+        run: docker build -t castled-release-automation .release-automation
+
+      - name: Publish to SpigotMC
+        if: ${{ inputs.publish_spigot && inputs.repository != 'CrowBar' }}
+        env:
+          SPIGOT_USERNAME: ${{ secrets.SPIGOT_USERNAME }}
+          SPIGOT_PASSWORD: ${{ secrets.SPIGOT_PASSWORD }}
+          SPIGOT_COOKIES: ${{ secrets.SPIGOT_COOKIES }}
+          SPIGOT_RESOURCE_IDS: ${{ secrets.SPIGOT_RESOURCE_IDS }}
+          DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+        run: |
+          docker run --rm --shm-size=2g \
+            -v "${{ steps.notes.outputs.dir }}:/tmp/release-notes:ro" \
+            -e SPIGOT_USERNAME \
+            -e SPIGOT_PASSWORD \
+            -e SPIGOT_COOKIES \
+            -e SPIGOT_RESOURCE_IDS \
+            -e REPO_NAME \
+            -e REPO_OWNER \
+            -e VERSION \
+            -e RELEASE_TAG \
+            -e DRY_RUN \
+            castled-release-automation
+
+      - name: Publish to CurseForge
+        if: ${{ inputs.publish_curseforge && inputs.repository == 'GriefPrevention3D' }}
+        env:
+          CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
+          JAR_PATH: ${{ steps.build.outputs.primary_jar }}
+          DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+        run: |
+          if [ -z "${CURSEFORGE_API_TOKEN:-}" ]; then
+            echo "::error::CURSEFORGE_API_TOKEN is required"
+            exit 1
+          fi
+          mkdir -p /tmp/release-notes
+          cp "${{ steps.notes.outputs.path }}" "/tmp/release-notes/v${VERSION}.md"
+          node .release-automation/src/curseforge-release.js
+
+      - name: Send Discord notification
+        if: ${{ inputs.notify_discord && !inputs.dry_run }}
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_CONFIG_PATH: .release-automation/discord/${{ inputs.repository }}.yml
+          RELEASE_NOTES_PATH: ${{ steps.notes.outputs.path }}
+        run: python3 .release-automation/src/discord-notify.py

@@ -1,0 +1,17 @@
+message:
+  username: "CrowBar"
+  avatar_url: "https://castled.codes/assets/crowbar.png"
+  content: "<@&1400394882727673906>"
+embed:
+  author:
+    name: "Download on Modrinth"
+    url: "https://modrinth.com/plugin/crowbar#download"
+    icon_url: "https://castled.codes/assets/modrinth.png"
+  color: 5793266
+  thumbnail:
+    url: "https://castled.codes/assets/crowbar.png"
+  footer:
+    text: "Released via GitHub Actions"
+  timestamp: true
+edit:
+  message_id: ""

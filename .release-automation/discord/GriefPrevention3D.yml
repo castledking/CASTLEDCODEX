@@ -1,0 +1,17 @@
+message:
+  username: "GriefPrevention 3D Subdivisions"
+  avatar_url: "https://www.spigotmc.org/data/resource_icons/127/127137.jpg?1769636037"
+  content: "<@&1400394882727673906>"
+embed:
+  author:
+    name: "Download on Modrinth"
+    url: "https://modrinth.com/plugin/griefprevention-3d-subdivisions#download"
+    icon_url: "https://castled.codes/assets/modrinth.png"
+  color: 1474606
+  thumbnail:
+    url: "https://i.imgur.com/qKjksHM.png"
+  footer:
+    text: "Released via GitHub Actions"
+  timestamp: true
+edit:
+  message_id: ""
