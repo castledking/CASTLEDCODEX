@@ -44,6 +44,29 @@ function findAllJars(jarDir, pattern) {
   } catch { return []; }
 }
 
+function globToRegExp(glob) {
+  const escaped = glob.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`^${escaped.replaceAll('*', '.*')}$`);
+}
+
+function filterJarPaths(paths, pattern, version) {
+  if (!pattern) return paths;
+  const resolvedPattern = pattern.replace(/\{version\}/g, version);
+  const matcher = globToRegExp(resolvedPattern);
+  return paths.filter((path) => {
+    const fileName = path.split('/').pop() || path;
+    return matcher.test(fileName) || matcher.test(path);
+  });
+}
+
+function formatReleaseField(value, replacements) {
+  if (typeof value !== 'string' || value === '') return '';
+  return Object.entries(replacements).reduce(
+    (result, [key, replacement]) => result.replaceAll(`{${key}}`, replacement),
+    value,
+  );
+}
+
 async function main() {
   log('=== Modrinth Release ===');
 
@@ -76,21 +99,28 @@ async function main() {
 
     for (const project of projects) {
       const jarsFromEnv = env('JAR_PATHS', '');
-      const jars = jarsFromEnv
-        ? jarsFromEnv.split(',').filter(p => p && existsSync(p))
-        : findAllJars(jarDir, project.jar_pattern);
-      if (!jars.length) {
+      const envJars = jarsFromEnv.split(',').filter(p => p && existsSync(p));
+      const jars = project.asset_pattern
+        ? filterJarPaths(envJars, project.asset_pattern, version)
+        : [];
+      const resolvedJars = jars.length
+        ? jars
+        : (project.jar_pattern ? findAllJars(jarDir, project.jar_pattern) : envJars);
+      if (!resolvedJars.length) {
         log(`No JARs found for ${project.slug}, skipping`);
         continue;
       }
       try {
+        const releaseVersion = formatReleaseField(project.version_number, { version, repoName }) || version;
+        const releaseName = formatReleaseField(project.name, { version, releaseVersion, repoName }) ||
+          `${repoName} v${releaseVersion}`;
         const result = await releaseToModrinth({
-          token, projectId: project.project_id, version,
-          name: `${repoName} v${version}`,
+          token, projectId: project.project_id, version: releaseVersion,
+          name: releaseName,
           changelogMd,
           gameVersions: project.game_versions || [],
           loaders: project.loaders || ['paper'],
-          jarPaths: jars,
+          jarPaths: resolvedJars,
           dependencies: project.dependencies || [],
           environment: project.environment,
           versionType: 'release', featured: false, status: 'listed',
