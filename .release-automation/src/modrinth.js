@@ -18,6 +18,7 @@ export async function releaseToModrinth({
   jarPath,
   jarPaths,
   dependencies = [],
+  environment,
   versionType = 'release',
   featured = false,
   status = 'listed',
@@ -28,6 +29,7 @@ export async function releaseToModrinth({
   log(`Creating version ${version} for project ${projectId}`);
   log(`Game versions: ${gameVersions.join(', ')}`);
   log(`Loaders: ${loaders.join(', ')}`);
+  if (environment) log(`Environment: ${environment}`);
   log(`Files: ${files.join(', ')}`);
 
   const file_parts = files.map((_, i) => `file${i}`);
@@ -46,6 +48,10 @@ export async function releaseToModrinth({
     primary_file: file_parts[0],
     dependencies: dependencies,
   };
+
+  if (environment) {
+    metadata.environment = environment;
+  }
 
   const metadataJson = JSON.stringify(metadata);
 

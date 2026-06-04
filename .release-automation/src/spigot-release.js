@@ -274,6 +274,7 @@ async function release() {
           loaders: repoConfig.loaders || ['paper'],
           jarPath: jarPath,
           dependencies: repoConfig.dependencies || [],
+          environment: repoConfig.environment,
           versionType: 'release',
           featured: false,
           status: 'listed',

@@ -92,6 +92,7 @@ async function main() {
           loaders: project.loaders || ['paper'],
           jarPaths: jars,
           dependencies: project.dependencies || [],
+          environment: project.environment,
           versionType: 'release', featured: false, status: 'listed',
         });
         log(`Released ${project.slug}: ${result.id} (${result.version_number})`);
@@ -114,6 +115,7 @@ async function main() {
         gameVersions: repoConfig.game_versions || [],
         loaders: repoConfig.loaders || ['paper'],
         jarPath, dependencies: repoConfig.dependencies || [],
+        environment: repoConfig.environment,
         versionType: 'release', featured: false, status: 'listed',
       });
       log(`Modrinth release complete: ${result.id} (${result.version_number})`);

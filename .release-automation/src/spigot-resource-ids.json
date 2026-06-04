@@ -83,6 +83,7 @@
           "26.1","26.1.1","26.1.2"
         ],
         "loaders": ["fabric"],
+        "environment": "client",
         "jar_pattern": "*/version*/build/libs/CrowBar-*-{version}.jar",
         "dependencies": []
       }
