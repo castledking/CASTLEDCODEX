@@ -137,7 +137,17 @@ jobs:
       - name: Build GPExpansion dependency
         if: ${{ inputs.repository == 'GPExpansion' }}
         working-directory: dependency/GriefPrevention3D
-        run: mvn --batch-mode install -DskipTests
+        shell: bash
+        run: |
+          chmod +x gradlew
+          ./gradlew jar
+          GP3D_VER=$(grep '^version=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')
+          mvn install:install-file \
+            -Dfile=build/libs/GriefPrevention3D-${GP3D_VER}.jar \
+            -DgroupId=com.griefprevention \
+            -DartifactId=GriefPrevention3D \
+            -Dversion=${GP3D_VER} \
+            -Dpackaging=jar
 
       - name: Build release artifacts
         id: build
