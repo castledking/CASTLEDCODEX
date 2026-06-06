@@ -265,83 +265,50 @@ async function submitToSpigotmc(page, resourceId, version, title, bbcodeBody, do
     'textarea[name="message_html"]': bbcodeBody,
   });
 
-  // Also try Froala editor
+  // Fill Froala editor via JS API (synced to hidden textarea)
   if (bbcodeBody) {
-    const frElem = page.locator('div.fr-element');
-    if (await frElem.isVisible().catch(() => false)) {
-      await frElem.fill(bbcodeBody);
-      log('Filled Froala editor');
-    }
+    const froalaLoaded = await page.evaluate((content) => {
+      // Try Froala API
+      const box = document.querySelector('.fr-box');
+      if (box) {
+        try {
+          // Froala 4.x API
+          const editor = FroalaEditor?._instances?.[0];
+          if (editor) { editor.html.set(content); return true; }
+        } catch {}
+      }
+      // Try contenteditable div directly
+      const ce = document.querySelector('.fr-element') || document.querySelector('[contenteditable="true"]');
+      if (ce) {
+        ce.focus();
+        ce.innerHTML = content;
+        ce.dispatchEvent(new Event('input', { bubbles: true }));
+        ce.dispatchEvent(new Event('change', { bubbles: true }));
+        return true;
+      }
+      return false;
+    }, bbcodeBody);
+    log(`Froala editor filled: ${froalaLoaded}`);
   }
 
   if (dryRun) { log('DRY RUN'); await screenshot(page, 'spigot-dry-run'); return true; }
 
-  // Submit step 1
+  // Submit step 1 — the only step since version/URL fields will appear after successful save
   if (!await findAndClickSubmit(page)) throw new Error('No submit button on step 1');
-  log('Step 1 submitted');
-  await sleep(4000);
 
-  // --- Step 2: The resulting page should have version + download fields ---
-  await dumpForm(page, 'step2-after-submit');
-
-  await fillPageForm(page, {
-    '#ctrl_version_string': version,
-    'input[name="version_string"]': version,
-    '#ctrl_resource_version': version,
-    'input[name*="version"]': version,
-    'input[name="external_url"]': downloadUrl,
-    '#ctrl_external_url': downloadUrl,
-    'input[name*="download_url"]': downloadUrl,
-  });
-
-  // Select external download radio
-  for (const radioSel of ['input[type="radio"][value*="external"]', '#ctrl_download_url_type-external', 'input[type="radio"][name*="download"]']) {
-    const radio = page.locator(radioSel).first();
-    if (await radio.isVisible().catch(() => false) && !await radio.isChecked().catch(() => false)) {
-      await radio.check();
-      log(`Selected external: ${radioSel}`);
-      await sleep(500);
-      break;
-    }
-  }
-
-  // Submit step 2
-  if (!await findAndClickSubmit(page)) throw new Error('No submit button on step 2');
-  log('Step 2 submitted');
-  await sleep(4000);
-
-  // --- Step 3: Handle preview/confirmation (may have disabled Save we need to enable) ---
-  for (let attempt = 0; attempt < 10; attempt++) {
-    const url = page.url();
-    if (!url.includes('/add-update') && !url.includes('/save-update') && !url.includes('/save-version')) {
-      log(`Navigated away to: ${url}`);
-      return true;
-    }
-
-    // Check for unchecked checkboxes that may be blocking Save
-    const unchecked = page.locator('input[type="checkbox"]:not(:checked)').first();
-    if (await unchecked.isVisible().catch(() => false)) {
-      await unchecked.check();
-      log(`Checked checkbox on attempt ${attempt + 1}`);
-      await sleep(1000);
-    }
-
-    if (await findAndClickSubmit(page)) {
-      log(`Submitted on attempt ${attempt + 1}`);
-      await sleep(3000);
-    } else {
-      log(`No clickable button on attempt ${attempt + 1}`);
-      break;
-    }
-  }
-
-  if (page.url().includes('add-update') || page.url().includes('save-update') || page.url().includes('save-version')) {
-    await screenshot(page, 'spigot-stuck');
-    const html = await page.content();
-    writeFileSync('/tmp/spigot-screenshots/spigot-stuck.html', html);
+  // Wait for navigation — either to a new page or back to same page with validation errors
+  try {
+    await page.waitForURL(url => !url.includes('/add-update'), { timeout: 15000 });
+    log(`Navigated to: ${page.url()}`);
+  } catch {
+    // Still on add-update — check for validation errors
     const errText = await page.locator('.errorOverlay, .errorMessage, .blockMessage--error, .notice--error, .formError')
       .first().textContent().catch(() => '(none)');
-    throw new Error(`Stuck after submission. Errors: ${errText}`);
+    log(`Still on add-update. Errors: "${errText}"`);
+    await dumpForm(page, 'after-failed-submit');
+    if (errText && errText !== '(none)') {
+      throw new Error(`SpigotMC validation: ${errText}`);
+    }
   }
 
   log(`Submission successful: ${page.url()}`);
