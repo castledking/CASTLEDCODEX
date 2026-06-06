@@ -155,6 +155,31 @@ function parseReleaseNotes(filePath) {
   return { title, body };
 }
 
+function fillFieldByJS(page, selector, value) {
+  return page.evaluate(({ selector, value }) => {
+    const el = document.querySelector(selector);
+    if (!el) return false;
+    if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') {
+      const nativeInputValueSetter = Object.getOwnPropertyDescriptor(
+        window.HTMLInputElement.prototype, 'value'
+      )?.set || Object.getOwnPropertyDescriptor(
+        window.HTMLTextAreaElement.prototype, 'value'
+      )?.set;
+      if (nativeInputValueSetter) {
+        nativeInputValueSetter.call(el, value);
+      } else {
+        el.value = value;
+      }
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    } else if (el.isContentEditable) {
+      el.textContent = value;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    return true;
+  }, { selector, value });
+}
+
 async function submitToSpigotmc(page, resourceId, version, title, bbcodeBody, downloadUrl, dryRun) {
   log('--- SpigotMC submission ---');
   await page.goto(`${BASE_URL}/resources/${resourceId}/add-update`, {
@@ -170,43 +195,60 @@ async function submitToSpigotmc(page, resourceId, version, title, bbcodeBody, do
   log(`Page loaded: ${await page.title()}`);
   await sleep(2000);
 
-  const versionInput = page.locator('input[name="version_string"]');
-  if (await versionInput.isVisible().catch(() => false)) {
-    await versionInput.fill(version);
-    log(`Filled version: ${version}`);
-  }
-
-  const titleInput = page.locator('input[name="title"]');
-  if (await titleInput.isVisible().catch(() => false) && title) {
-    const cleanTitle = title.replace(/^#\s*/, '');
-    await titleInput.fill(cleanTitle);
-    log(`Filled title: ${cleanTitle}`);
-  }
-
-  const externalRadio = page.locator(
-    'input[type="radio"][value*="external"], ' +
-    'input[type="radio"][name*="download"][value*="url"], ' +
-    'label:has-text("External") input[type="radio"]'
+  // Dump available form fields for debugging
+  const fieldNames = await page.evaluate(() =>
+    [...document.querySelectorAll('input, textarea, select')].map(e =>
+      `${e.tagName}[name="${e.name}"] type="${e.type || ''}" visible=${e.offsetParent !== null}`
+    )
   );
-  if (await externalRadio.isVisible().catch(() => false)) {
+  log('Form fields found:', fieldNames.join(' | '));
+
+  // Fill all fields via JS dispatch (works on hidden elements too)
+  const cleanTitle = title.replace(/^#\s*/, '');
+
+  let filled = 0;
+  if (await fillFieldByJS(page, 'input[name="version_string"]', version)) {
+    log('Filled version via JS');
+    filled++;
+  }
+  if (title && await fillFieldByJS(page, 'input[name="title"]', cleanTitle)) {
+    log('Filled title via JS');
+    filled++;
+  }
+  if (bbcodeBody && await fillFieldByJS(page, 'textarea[name="message"]', bbcodeBody)) {
+    log('Filled message via JS');
+    filled++;
+  }
+  // Also try Froala editor if present
+  const frElem = page.locator('div.fr-element');
+  if (bbcodeBody && await frElem.isVisible().catch(() => false)) {
+    await frElem.fill(bbcodeBody);
+    log('Filled Froala editor');
+    filled++;
+  }
+  const urlFilled = await fillFieldByJS(page, 'input[name="external_url"]', downloadUrl);
+  if (urlFilled) {
+    log('Filled external URL via JS');
+    filled++;
+  }
+  // Fallback: try other common URL field names
+  for (const sel of ['input[name*="download_url"]', 'input[type="url"]']) {
+    if (await fillFieldByJS(page, sel, downloadUrl)) {
+      log(`Filled URL via ${sel}`);
+      filled++;
+      break;
+    }
+  }
+
+  // Select external download radio if present
+  const externalRadio = page.locator('input[type="radio"][value*="external"]').first();
+  if (await externalRadio.isVisible().catch(() => false) && !await externalRadio.isChecked().catch(() => false)) {
     await externalRadio.check();
     log('Selected external download link');
     await sleep(500);
   }
 
-  const urlInput = page.locator(
-    'input[name="external_url"], input[name*="download_url"], input[type="url"]'
-  );
-  if (await urlInput.isVisible().catch(() => false)) {
-    await urlInput.fill(downloadUrl);
-    log(`Filled download URL: ${downloadUrl}`);
-  }
-
-  const messageEditor = page.locator('textarea[name="message"]');
-  if (await messageEditor.isVisible().catch(() => false) && bbcodeBody) {
-    await messageEditor.fill(bbcodeBody);
-    log('Filled BBCode description');
-  }
+  log(`Filled ${filled} fields`);
 
   if (dryRun) {
     log('DRY RUN - skipping SpigotMC submission');
@@ -228,27 +270,60 @@ async function submitToSpigotmc(page, resourceId, version, title, bbcodeBody, do
   await submitBtn.first().click();
   log('Form submitted');
 
-  // XenForo may show a preview/confirmation step — click through it
-  await sleep(2000);
-  const confirmBtn = page.locator(
-    'input[type="submit"][value="Confirm"], input[type="submit"][value="Save"], ' +
-    'button:has-text("Confirm"), button:has-text("Save"), a:has-text("Confirm")'
-  ).first();
-  for (let attempt = 0; attempt < 5; attempt++) {
+  await sleep(3000);
+
+  // XenForo may show a preview/confirmation — handle both Save and its variants
+  for (let attempt = 0; attempt < 10; attempt++) {
     const url = page.url();
-    if (!url.includes('/add-update')) break;
-    if (await confirmBtn.isVisible().catch(() => false)) {
-      await confirmBtn.click();
-      log('Clicked confirmation button');
+    if (!url.includes('/add-update')) {
+      log(`Navigated away from /add-update to: ${url}`);
+      break;
+    }
+
+    // Check for a disabled Save button we need to enable first
+    const disabledSave = page.locator('input[type="submit"].disabled, input[type="submit"][disabled]').first();
+    if (await disabledSave.isVisible().catch(() => false)) {
+      // Try to find what's blocking it — look for a checkbox that needs to be checked
+      const checkbox = page.locator('input[type="checkbox"]:not(:checked)').first();
+      if (await checkbox.isVisible().catch(() => false)) {
+        await checkbox.check();
+        log('Checked a required checkbox to enable Save');
+        await sleep(1000);
+      }
+      // Try clicking the parent form's submit again
+      const formSubmit = page.locator('form input[type="submit"]:not([disabled])').first();
+      if (await formSubmit.isVisible().catch(() => false)) {
+        await formSubmit.click();
+        log('Clicked non-disabled form submit');
+        await sleep(2000);
+        continue;
+      }
+    }
+
+    // Check for any active Save/Confirm button
+    const btn = page.locator(
+      'input[type="submit"]:not([disabled]):not(.disabled)[value="Save"], ' +
+      'input[type="submit"]:not([disabled]):not(.disabled)[value="Confirm"], ' +
+      'button:not([disabled]):not(.disabled):has-text("Save"), ' +
+      'button:not([disabled]):not(.disabled):has-text("Confirm"), ' +
+      'a:not([disabled]):not(.disabled):has-text("Confirm"), ' +
+      'a:not([disabled]):not(.disabled):has-text("Save")'
+    ).first();
+
+    if (await btn.isVisible().catch(() => false)) {
+      await btn.click();
+      log(`Clicked button on attempt ${attempt + 1}`);
       await sleep(2000);
     } else {
+      log(`No clickable button found on attempt ${attempt + 1}`);
       break;
     }
   }
 
   if (page.url().includes('/add-update')) {
-    const errText = await page.locator('.errorOverlay, .errorMessage, .blockMessage--error, .notice--error, .formError, .block--form-validation-error')
-      .first().textContent().catch(() => '(none)');
+    const errText = await page.locator(
+      '.errorOverlay, .errorMessage, .blockMessage--error, .notice--error, .formError, .block--form-validation-error'
+    ).first().textContent().catch(() => '(none)');
     await screenshot(page, 'spigot-stuck-on-add-update');
     const html = await page.content();
     require('fs').writeFileSync('/tmp/spigot-screenshots/spigot-stuck.html', html);
