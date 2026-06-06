@@ -228,13 +228,34 @@ async function submitToSpigotmc(page, resourceId, version, title, bbcodeBody, do
   await submitBtn.first().click();
   log('Form submitted');
 
-  try {
-    await page.waitForURL(url => !url.toString().includes('/add-update'), { timeout: 15000 });
-    log(`SpigotMC submission successful: ${page.url()}`);
-  } catch {
-    await screenshot(page, 'submission-result');
-    log('SpigotMC submission completed');
+  // XenForo may show a preview/confirmation step — click through it
+  await sleep(2000);
+  const confirmBtn = page.locator(
+    'input[type="submit"][value="Confirm"], input[type="submit"][value="Save"], ' +
+    'button:has-text("Confirm"), button:has-text("Save"), a:has-text("Confirm")'
+  ).first();
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const url = page.url();
+    if (!url.includes('/add-update')) break;
+    if (await confirmBtn.isVisible().catch(() => false)) {
+      await confirmBtn.click();
+      log('Clicked confirmation button');
+      await sleep(2000);
+    } else {
+      break;
+    }
   }
+
+  if (page.url().includes('/add-update')) {
+    const errText = await page.locator('.errorOverlay, .errorMessage, .blockMessage--error, .notice--error, .formError, .block--form-validation-error')
+      .first().textContent().catch(() => '(none)');
+    await screenshot(page, 'spigot-stuck-on-add-update');
+    const html = await page.content();
+    require('fs').writeFileSync('/tmp/spigot-screenshots/spigot-stuck.html', html);
+    throw new Error(`Submission still on /add-update after clicking submit. Validation errors: ${errText}`);
+  }
+
+  log(`SpigotMC submission successful: ${page.url()}`);
   return true;
 }
 

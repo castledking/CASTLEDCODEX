@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Discord notification for plugin releases. Reads config from env vars and YAML."""
 import os, sys, json
-from datetime import datetime
+from datetime import datetime, timezone
 
 try:
     import yaml
@@ -12,10 +12,11 @@ except ImportError:
     import yaml
 
 def main():
-    webhook_url = os.environ.get('DISCORD_WEBHOOK_URL', '')
+    webhook_url = os.environ.get('DISCORD_WEBHOOK_URL', '').strip()
     if not webhook_url:
         print("No DISCORD_WEBHOOK_URL set, skipping")
         return
+    print(f"Webhook URL prefix: {webhook_url[:50]}...")
 
     version = os.environ['VERSION']
     release_tag = os.environ.get('RELEASE_TAG', version)
@@ -70,7 +71,7 @@ def main():
                 'icon_url': ec['footer'].get('icon_url', '')
             }
         if ec.get('timestamp', True):
-            embed['timestamp'] = datetime.utcnow().isoformat() + 'Z'
+            embed['timestamp'] = datetime.now(timezone.utc).isoformat()
         if 'fields' in ec:
             embed['fields'] = []
             for field in ec['fields']:
@@ -84,9 +85,14 @@ def main():
     payload_json = json.dumps(payload)
 
     import urllib.request
+    import urllib.parse
+    # ?wait=true ensures synchronous processing so we get a real response
     req = urllib.request.Request(
-        webhook_url, data=payload_json.encode('utf-8'),
-        headers={'Content-Type': 'application/json'},
+        webhook_url.rstrip('/') + '?wait=true', data=payload_json.encode('utf-8'),
+        headers={
+            'Content-Type': 'application/json',
+            'User-Agent': 'CastledReleaseAutomation/1.0',
+        },
         method='POST')
 
     try:
@@ -94,7 +100,11 @@ def main():
         print(f"Discord notification sent (HTTP {resp.status})")
     except urllib.error.HTTPError as e:
         body = e.read().decode()
-        print(f"Discord webhook error: {e.code} {body}")
+        print(f"Discord webhook error: {e.code}")
+        print(f"Response body: {body}")
+        # 1010 means the webhook token was rejected - try to re-create the webhook
+        if e.code == 403:
+            print("TIP: Re-create the webhook in Discord channel settings and update the DISCORD_WEBHOOK_URL secret")
         sys.exit(1)
 
     # Edit mode
