@@ -218,12 +218,15 @@ async function fillPageForm(page, fields) {
 
 async function findAndClickSubmit(page) {
   const selectors = [
+    'input[type="submit"][value="Post"]:not([disabled])',
     'input[type="submit"][value="Save"]:not([disabled])',
     'input[type="submit"][value="Submit"]:not([disabled])',
     'input[type="submit"][value="Add Update"]:not([disabled])',
+    'button:not([disabled]):has-text("Post")',
     'button:not([disabled]):has-text("Save")',
     'button:not([disabled]):has-text("Submit")',
     'button:not([disabled]):has-text("Add Update")',
+    'input[type="submit"][value="Post"]',
     'input[type="submit"][value="Save"]',
     'input[type="submit"]',
     'button[type="submit"]',
@@ -236,6 +239,13 @@ async function findAndClickSubmit(page) {
       return true;
     }
   }
+  // Force click via evaluate as last resort
+  const submitted = await page.evaluate(() => {
+    const btn = document.querySelector('input[type="submit"], button[type="submit"]');
+    if (btn && btn.offsetParent !== null) { btn.click(); return true; }
+    return false;
+  });
+  if (submitted) { log('Clicked submit via evaluate (force)'); return true; }
   const allBtns = await page.evaluate(() =>
     [...document.querySelectorAll('input[type="submit"], button')].map(b =>
       `${b.tagName} value="${b.value}" visible=${b.offsetParent !== null} disabled=${b.disabled} text="${b.textContent?.trim()?.slice(0, 40)}"`
@@ -245,98 +255,133 @@ async function findAndClickSubmit(page) {
   return false;
 }
 
-async function submitToSpigotmc(page, resourceId, version, title, bbcodeBody, downloadUrl, dryRun) {
-  log('--- SpigotMC submission ---');
+async function fillBbcodeEditor(page, content) {
+  if (!content) return 'none';
+  return page.evaluate((c) => {
+    const textarea = document.getElementById('ctrl_message_html');
+    const editable = document.querySelector('[contenteditable="true"]');
 
+    // Try Redactor API first (XenForo 2.x)
+    if (typeof window.$ !== 'undefined' && window.$.fn && window.$.fn.redactor) {
+      window.$(textarea).redactor('set', c);
+      return 'redactor-api';
+    }
+
+    // Try XF.Editor (Froala-based, older XF)
+    if (typeof XF !== 'undefined' && XF.Editor) {
+      const editor = XF.Editor.getInstance(textarea);
+      if (editor) { editor.setHtml(c); return 'XF.Editor'; }
+    }
+
+    // Try contenteditable div — newlines must be <br> in HTML
+    if (editable) {
+      editable.focus();
+      editable.innerHTML = c.replace(/\n/g, '<br>');
+      editable.dispatchEvent(new Event('input', { bubbles: true }));
+      return 'contenteditable';
+    }
+
+    // Try iframe body — same: newlines → <br>
+    const iframe = document.querySelector('iframe');
+    if (iframe && iframe.contentDocument) {
+      iframe.contentDocument.body.innerHTML = c.replace(/\n/g, '<br>');
+      return 'iframe';
+    }
+
+    // Fallback: set textarea value directly
+    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set;
+    if (setter) setter.call(textarea, c); else textarea.value = c;
+    textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    return 'textarea-direct';
+  }, content);
+}
+
+async function waitForReleaseNavigation(page) {
+  try {
+    await Promise.race([
+      page.waitForNavigation({ waitUntil: 'networkidle', timeout: 45000 }),
+      sleep(45000),
+    ]);
+    return page.url();
+  } catch {
+    return page.url();
+  }
+}
+
+async function releaseVersion(page, resourceId, version, title, bbcodeBody, downloadUrl, dryRun) {
+  // The /add-version page is a combined form: version + update in one submission.
+  // /add-update is only for post-release updates (no new version).
   const cleanTitle = title.replace(/^#\s*/, '');
+  log('--- SpigotMC release (add-version) ---');
 
-  // --- Step 1: Add version (version string + download URL) ---
-  // Dump the resource page to find all management links
-  await page.goto(`${BASE_URL}/resources/${resourceId}/`, {
+  await page.goto(`${BASE_URL}/resources/${resourceId}/add-version`, {
     waitUntil: 'networkidle', timeout: 30000,
   });
-  if (page.url().includes('/login')) { log('Session expired'); return false; }
+  if (page.url().includes('/login')) { log('Session expired'); return null; }
+  log(`Page: ${await page.title()} | ${page.url()}`);
 
-  const allLinks = await page.evaluate(() =>
-    [...document.querySelectorAll('a[href*="/resources/"]')]
-      .filter(a => a.href && a.textContent.trim())
-      .map(a => ({
-        href: a.href.replace(location.origin, '').split('?')[0],
-        text: a.textContent.trim().slice(0, 60),
-      }))
-  );
-  const seen = new Set();
-  const uniqueLinks = allLinks.filter(l => { const k = l.href; return seen.has(k) ? false : seen.add(k); });
-  log('Resource links:', JSON.stringify(uniqueLinks, null, 2));
-
-  // Try version management URLs
-  const versionUrls = [
-    `${BASE_URL}/resources/${resourceId}/add-version`,
-    `${BASE_URL}/resources/${resourceId}/versions/add`,
-    `${BASE_URL}/resources/${resourceId}/version/create`,
-    `${BASE_URL}/resources/${resourceId}/edit`,
-    `${BASE_URL}/resources/${resourceId}/manage`,
-    `${BASE_URL}/resources/${resourceId}/versions`,
-    `${BASE_URL}/resources/${resourceId}/changelog`,
-  ];
-  let versionPageFound = false;
-  for (const vu of versionUrls) {
-    const resp = await page.goto(vu, { waitUntil: 'networkidle', timeout: 15000 }).catch(() => null);
-    if (!resp) { log(`  ${vu} — failed`); continue; }
-    if (resp.status() === 404) { log(`  ${vu} — 404`); continue; }
-    if (page.url().includes('/login')) { log(`  ${vu} → login (session expired)`); return false; }
-    if (page.url().includes('/add-update')) { log(`  ${vu} → redirected to add-update`); continue; }
-
-    // Check if this page has version string fields
-    const hasVersionFields = await page.locator(
-      '#ctrl_version_string, input[name="version_string"], input[name="version"]'
-    ).count();
-    if (hasVersionFields > 0) {
-      log(`  ✅ Found version page: ${vu}`);
-      versionPageFound = true;
-      await sleep(1500);
-      await dumpForm(page, 'add-version');
-
-      await fillPageForm(page, {
-        '#ctrl_version_string': version,
-        'input[name="version_string"]': version,
-        'input[name="version"]': version,
-        '#ctrl_external_url': downloadUrl,
-        'input[name="external_url"]': downloadUrl,
-      });
-
-      for (const radioSel of ['input[type="radio"][value*="external"]', '#ctrl_download_url_type-external']) {
-        const radio = page.locator(radioSel).first();
-        if (await radio.isVisible().catch(() => false) && !await radio.isChecked().catch(() => false)) {
-          await radio.check();
-          log(`Selected external: ${radioSel}`);
-          await sleep(500);
-          break;
-        }
-      }
-
-      if (!dryRun && await findAndClickSubmit(page)) {
-        log('Version submitted');
-        await sleep(5000);
-        log('After version submit URL:', page.url());
-      }
-      break;
-    } else {
-      log(`  ${vu} — page loaded, no version fields found`);
-    }
-  }
-  if (!versionPageFound) {
-    log('No version management page found — version may need to be set via SpigotMC web UI');
+  // If redirected to add-update, the add-version form doesn't exist as a page
+  if (page.url().includes('/add-update')) {
+    log('add-version redirected to add-update — using single-step add-update');
+    return await releaseUpdateOnly(page, resourceId, cleanTitle, bbcodeBody, dryRun);
   }
 
-  // --- Step 2: Add update description (title + message) ---
+  await sleep(1500);
+  await dumpForm(page, 'add-version');
+
+  // Step A: Select external download URL radio
+  const urlRadio = page.locator('#ctrl_resource_file_type_url');
+  if (await urlRadio.isVisible().catch(() => false)) {
+    await urlRadio.check();
+    log('Selected URL download type');
+    await sleep(500);
+  }
+
+  // Step B: Fill version string + download URL + title
+  await fillPageForm(page, {
+    '#ctrl_version_string': version,
+    'input[name="download_url"]': downloadUrl,
+    '#ctrl_title': cleanTitle,
+  });
+
+  // Step C: Fill BBCode editor
+  const editorMethod = await fillBbcodeEditor(page, bbcodeBody);
+  log(`Editor filled: ${editorMethod}`);
+
+  if (dryRun) { log('DRY RUN'); await screenshot(page, 'spigot-dry-run'); return null; }
+
+  // Step D: Submit
+  if (!await findAndClickSubmit(page)) throw new Error('No submit on add-version');
+
+  const url = await waitForReleaseNavigation(page);
+  log(`Post-submit URL: ${url}`);
+
+  if (url && url.includes('/update?update=')) {
+    log(`✅ Version/update published: ${url}`);
+    return url;
+  }
+
+  // Check for errors
+  const errText = await page.locator('.errorOverlay, .errorMessage, .blockMessage--error, .notice--error, .formError')
+    .first().textContent().catch(() => '(none)');
+  if (errText && errText !== '(none)') {
+    log(`Validation error: "${errText}"`);
+    throw new Error(`SpigotMC validation: ${errText}`);
+  }
+
+  log('Release submitted (no navigation detected)');
+  return null;
+}
+
+async function releaseUpdateOnly(page, resourceId, cleanTitle, bbcodeBody, dryRun) {
+  log('--- SpigotMC update-only (add-update) ---');
+
   await page.goto(`${BASE_URL}/resources/${resourceId}/add-update`, {
     waitUntil: 'networkidle', timeout: 30000,
   });
-  if (page.url().includes('/login')) { log('Session expired'); return false; }
-  log(`Update page loaded: ${await page.title()}`);
+  if (page.url().includes('/login')) { log('Session expired'); return null; }
+  log(`Page: ${await page.title()}`);
   await sleep(2000);
-
   await dumpForm(page, 'add-update');
 
   await fillPageForm(page, {
@@ -344,80 +389,40 @@ async function submitToSpigotmc(page, resourceId, version, title, bbcodeBody, do
     'textarea[name="message_html"]': bbcodeBody,
   });
 
-  // Fill WYSIWYG editor
-  await sleep(1000);
-  if (bbcodeBody) {
-    const method = await page.evaluate((content) => {
-      const textarea = document.getElementById('ctrl_message_html');
-      const editable = document.querySelector('[contenteditable="true"]');
+  const editorMethod = await fillBbcodeEditor(page, bbcodeBody);
+  log(`Editor filled: ${editorMethod}`);
 
-      // Try Redactor API first (XenForo 2.x)
-      if (typeof window.$ !== 'undefined' && window.$.fn && window.$.fn.redactor) {
-        window.$(textarea).redactor('set', content);
-        return 'redactor-api';
-      }
-
-      // Try XF.Editor (Froala-based, older XF)
-      if (typeof XF !== 'undefined' && XF.Editor) {
-        const editor = XF.Editor.getInstance(textarea);
-        if (editor) { editor.setHtml(content); return 'XF.Editor'; }
-      }
-
-      // Try contenteditable div — newlines must be <br> in HTML
-      if (editable) {
-        editable.focus();
-        editable.innerHTML = content.replace(/\n/g, '<br>');
-        editable.dispatchEvent(new Event('input', { bubbles: true }));
-        return 'contenteditable';
-      }
-
-      // Try iframe body — same: newlines → <br>
-      const iframe = document.querySelector('iframe');
-      if (iframe && iframe.contentDocument) {
-        iframe.contentDocument.body.innerHTML = content.replace(/\n/g, '<br>');
-        return 'iframe';
-      }
-
-      // Fallback: set textarea value directly
-      const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set;
-      if (setter) setter.call(textarea, content); else textarea.value = content;
-      textarea.dispatchEvent(new Event('input', { bubbles: true }));
-      return 'textarea-direct';
-    }, bbcodeBody);
-    log(`Editor filled: ${method}`);
-  }
-
-  if (dryRun) { log('DRY RUN'); await screenshot(page, 'spigot-dry-run'); return true; }
+  if (dryRun) { log('DRY RUN'); await screenshot(page, 'spigot-dry-run'); return null; }
 
   if (!await findAndClickSubmit(page)) throw new Error('No submit on add-update');
 
-  // Wait for navigation after submission — use waitForNavigation for robustness
-  let submittedUrl = null;
-  try {
-    await Promise.race([
-      page.waitForNavigation({ waitUntil: 'networkidle', timeout: 30000 }),
-      sleep(30000),
-    ]);
-    submittedUrl = page.url();
-    log(`Navigated to: ${submittedUrl}`);
-  } catch {
-    submittedUrl = page.url();
-    log(`URL after submit: ${submittedUrl}`);
+  const url = await waitForReleaseNavigation(page);
+  log(`Post-submit URL: ${url}`);
+
+  if (url && url.includes('/update?update=')) {
+    log(`✅ Update published: ${url}`);
+    return url;
   }
 
-  if (submittedUrl && submittedUrl.includes('/update?update=')) {
-    log(`Submission successful: ${submittedUrl}`);
-    return true;
-  }
-
-  // Still on add-update — look for validation errors
   const errText = await page.locator('.errorOverlay, .errorMessage, .blockMessage--error, .notice--error, .formError')
     .first().textContent().catch(() => '(none)');
-  log(`Still on add-update. Error: "${errText}"`);
-  if (errText && errText !== '(none)') throw new Error(`SpigotMC validation: ${errText}`);
+  if (errText && errText !== '(none)') {
+    log(`Validation error: "${errText}"`);
+    throw new Error(`SpigotMC validation: ${errText}`);
+  }
 
-  log('Submission complete (no navigation detected)');
-  return true;
+  log('Update submitted (no navigation detected)');
+  return null;
+}
+
+async function submitToSpigotmc(page, resourceId, version, title, bbcodeBody, downloadUrl, dryRun) {
+  const result = await releaseVersion(page, resourceId, version, title, bbcodeBody, downloadUrl, dryRun);
+  if (result) return true;
+
+  log('add-version failed, trying add-update as fallback...');
+  const cleanTitle = title.replace(/^#\s*/, '');
+  const result2 = await releaseUpdateOnly(page, resourceId, cleanTitle, bbcodeBody, dryRun);
+  return !!result2;
 }
 
 async function release() {
