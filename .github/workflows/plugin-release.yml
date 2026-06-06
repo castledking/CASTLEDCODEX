@@ -273,6 +273,7 @@ jobs:
           JAR_PATH: ${{ steps.build.outputs.primary_jar }}
           JAR_PATHS: ${{ steps.build.outputs.jar_paths }}
           JAR_DIR: ${{ github.workspace }}/${{ env.TARGET_DIR }}
+          RELEASE_NOTES_DIR: ${{ steps.notes.outputs.dir }}
         run: |
           if [ -z "${MODRINTH_API_KEY:-}" ]; then
             echo "::error::MODRINTH_API_KEY or MODRINTH_TOKEN is required"

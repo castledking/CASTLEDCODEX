@@ -24,7 +24,7 @@ def main():
 
     payload = {}
 
-    config_path = os.environ.get('DISCORD_CONFIG_PATH', '.release/discord-updater-webhook.yml')
+    config_path = os.environ.get('DISCORD_CONFIG_PATH', '.release/latest/discord-updater-webhook.yml')
     config = {}
     if os.path.exists(config_path):
         with open(config_path) as f:

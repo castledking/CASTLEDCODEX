@@ -81,7 +81,8 @@ async function main() {
     return;
   }
 
-  const notesPath = `/tmp/release-notes/v${version}.md`;
+  const notesDir = process.env.RELEASE_NOTES_DIR || '/tmp/release-notes';
+  const notesPath = `${notesDir}/v${version}.md`;
   let changelogMd = `Version ${version}`;
   if (existsSync(notesPath)) {
     const content = readFileSync(notesPath, 'utf-8').replace(/\r\n/g, '\n');

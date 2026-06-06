@@ -66,7 +66,7 @@ async function login(page, username, password) {
   log('Logging in...');
   await page.goto(`${BASE_URL}/login`, { waitUntil: 'networkidle' });
 
-  const radio = page.locator('input[name="register"][value="0"]');
+  const radio = page.locator('input[name="register"][value="0"]').first();
   if (await radio.isVisible()) {
     await radio.check();
     await sleep(500);
