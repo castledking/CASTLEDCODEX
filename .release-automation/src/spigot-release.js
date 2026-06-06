@@ -66,15 +66,22 @@ async function login(page, username, password) {
   log('Logging in...');
   await page.goto(`${BASE_URL}/login`, { waitUntil: 'networkidle' });
 
-  const radio = page.locator('input[name="register"][value="0"]').first();
-  if (await radio.isVisible()) {
+  const loginTab = page.locator('a:has-text("Log in"), .loginTab, a[href*="/login"]').first();
+  if (await loginTab.isVisible().catch(() => false)) {
+    await loginTab.click();
+    await sleep(500);
+  }
+
+  const radio = page.locator('#ctrl_registered');
+  if (await radio.isVisible().catch(() => false)) {
     await radio.check();
     await sleep(500);
   }
 
-  await page.fill('input[name="login"]', username);
-  await page.fill('input[name="password"]', password);
-  await page.click('input[type="submit"][value="Log in"]');
+  await page.locator('#LoginControl').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+  await page.locator('input[name="login"]:visible').first().fill(username);
+  await page.locator('input[name="password"]:visible').first().fill(password);
+  await page.locator('input[type="submit"]:visible').first().click();
 
   try {
     await page.waitForURL(url => !url.toString().includes('/login'), { timeout: 15000 });
