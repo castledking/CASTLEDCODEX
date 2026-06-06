@@ -197,67 +197,72 @@ async function submitToSpigotmc(page, resourceId, version, title, bbcodeBody, do
   log(`Page loaded: ${await page.title()}`);
   await sleep(2000);
 
-  // Dump available form fields for debugging
-  const fieldInfo = await page.evaluate(() =>
-    [...document.querySelectorAll('input, textarea, select')].map(e => ({
-      tag: e.tagName,
-      name: e.name,
-      type: e.type || '',
-      id: e.id,
-      placeholder: e.placeholder || '',
-      visible: e.offsetParent !== null,
-    }))
-  );
-  log('Form fields:');
-  for (const f of fieldInfo) {
-    log(`  ${f.tag}[name="${f.name}"] id="${f.id}" type="${f.type}" placeholder="${f.placeholder}" visible=${f.visible}`);
-  }
-  // Also dump any sections/tabs on the page
-  const sections = await page.evaluate(() =>
-    [...document.querySelectorAll('.tabPanes > div, .formTab, .block-container > .block, section')]
-      .map(s => s.id || s.className?.slice(0, 60) || '(unknown)')
-  );
-  log('Sections/tabs:', sections.join(' | '));
-
-  // Try clicking tabs/sections that might reveal more fields
-  for (const tabSel of ['.formTab', '.tabPanes a', '.block-tabHeader a', 'a[data-tab*="download"]', 'a[data-tab*="version"]', 'a:has-text("Download")', 'a:has-text("Version")', 'a:has-text("Description")']) {
-    const tabs = page.locator(tabSel);
-    const count = await tabs.count();
-    for (let i = 0; i < count; i++) {
-      const tab = tabs.nth(i);
-      if (await tab.isVisible().catch(() => false)) {
-        await tab.click();
-        log(`Clicked tab: ${tabSel} [${i}]`);
-        await sleep(500);
-      }
-    }
-  }
+  // Dump form structure — use evaluate to get the actual form elements
+  const formInfo = await page.evaluate(() => {
+    // Find the resource update form specifically
+    const form = document.querySelector('form[action*="add-update"], form[action*="resources"]');
+    if (!form) return { error: 'no form found', allForms: [...document.forms].map(f => ({ action: f.action, id: f.id })) };
+    const formEl = form;
+    return {
+      action: formEl.action,
+      id: formEl.id,
+      method: formEl.method,
+      fields: [...formEl.querySelectorAll('input, textarea, select')].map(e => ({
+        tag: e.tagName,
+        name: e.name,
+        id: e.id,
+        type: e.type || '',
+        placeholder: e.placeholder || '',
+        className: e.className?.slice(0, 60) || '',
+        visible: e.offsetParent !== null,
+      })),
+    };
+  });
+  log('Form info:', JSON.stringify(formInfo, null, 2));
 
   // Fill all fields via JS dispatch (works on hidden elements too)
   const cleanTitle = title.replace(/^#\s*/, '');
-
   let filled = 0;
+  let fieldDump = '';
 
-  // Version — try multiple possible names
-  for (const sel of ['input[name="version_string"]', 'input[name*="version"]', 'input[name="resource_version"]']) {
-    if (await fillFieldByJS(page, sel, version)) {
-      log(`Filled version via ${sel}`);
-      filled++;
-      break;
+  // Try filling known fields by ID (more precise than name)
+  const fieldAttempts = [
+    // version
+    { sel: '#ctrl_version_string', val: version },
+    { sel: 'input[name="version_string"]', val: version },
+    { sel: '#ctrl_resource_version', val: version },
+    { sel: 'input[name*="version"]', val: version },
+    // title
+    { sel: '#ctrl_title', val: cleanTitle },
+    { sel: 'input[name="title"]', val: cleanTitle },
+    // message textarea (hidden by Froala)
+    { sel: 'textarea[name="message_html"]', val: bbcodeBody },
+    { sel: 'textarea#ctrl_message_html', val: bbcodeBody },
+    { sel: 'textarea[name="message"]', val: bbcodeBody },
+    // URL
+    { sel: '#ctrl_external_url', val: downloadUrl },
+    { sel: 'input[name="external_url"]', val: downloadUrl },
+    { sel: 'input[name*="download_url"]', val: downloadUrl },
+    { sel: 'input[name*="download"]', val: downloadUrl },
+  ];
+  for (const attempt of fieldAttempts) {
+    if (!attempt.val) continue;
+    try {
+      if (await fillFieldByJS(page, attempt.sel, attempt.val)) {
+        log(`Filled ${attempt.sel}`);
+        filled++;
+        fieldDump += `${attempt.sel} ✅ `;
+      } else {
+        fieldDump += `${attempt.sel} ❌ `;
+      }
+    } catch (e) {
+      fieldDump += `${attempt.sel} ❌(${e.message}) `;
     }
   }
+  log('Field fill results:', fieldDump);
 
-  if (title && await fillFieldByJS(page, 'input[name="title"]', cleanTitle)) {
-    log('Filled title via JS');
-    filled++;
-  }
-
-  // Message — try textarea and Froala
+  // Also try Froala editor for the message
   if (bbcodeBody) {
-    if (await fillFieldByJS(page, 'textarea[name="message"]', bbcodeBody)) {
-      log('Filled message via textarea');
-      filled++;
-    }
     const frElem = page.locator('div.fr-element');
     if (await frElem.isVisible().catch(() => false)) {
       await frElem.fill(bbcodeBody);
@@ -266,17 +271,8 @@ async function submitToSpigotmc(page, resourceId, version, title, bbcodeBody, do
     }
   }
 
-  // External URL — try multiple possible names
-  for (const sel of ['input[name="external_url"]', 'input[name*="download_url"]', 'input[name*="download"]', 'input[type="url"]']) {
-    if (await fillFieldByJS(page, sel, downloadUrl)) {
-      log(`Filled URL via ${sel}`);
-      filled++;
-      break;
-    }
-  }
-
   // Select external download radio if present
-  for (const radioSel of ['input[type="radio"][value*="external"]', 'input[type="radio"][name*="download"]', 'label:has-text("External") input[type="radio"]']) {
+  for (const radioSel of ['input[type="radio"][value*="external"]', 'input[type="radio"][name*="download"]', '#ctrl_download_url_type-external', 'label:has-text("External") input[type="radio"]']) {
     const radio = page.locator(radioSel).first();
     if (await radio.isVisible().catch(() => false) && !await radio.isChecked().catch(() => false)) {
       await radio.check();
@@ -294,18 +290,37 @@ async function submitToSpigotmc(page, resourceId, version, title, bbcodeBody, do
     return true;
   }
 
-  const submitBtn = page.locator(
-    'input[type="submit"][value="Save"], input[type="submit"][value="Submit"], ' +
-    'input[type="submit"][value="Add Update"], button:has-text("Save"), ' +
-    'button:has-text("Submit"), button:has-text("Add Update")'
-  );
+  const submitSelectors = [
+    'input[type="submit"][value="Save"]',
+    'input[type="submit"][value="Submit"]',
+    'input[type="submit"][value="Add Update"]',
+    'button:has-text("Save")',
+    'button:has-text("Submit")',
+    'button:has-text("Add Update")',
+  ];
+  let submitBtn = null;
+  for (const sel of submitSelectors) {
+    const btn = page.locator(sel).first();
+    if (await btn.isVisible().catch(() => false)) {
+      submitBtn = btn;
+      log(`Found submit button: ${sel}`);
+      break;
+    }
+  }
 
-  if (!await submitBtn.first().isVisible().catch(() => false)) {
+  if (!submitBtn) {
     await screenshot(page, 'no-submit-button');
+    // Dump all buttons on page for debugging
+    const allBtns = await page.evaluate(() =>
+      [...document.querySelectorAll('input[type="submit"], button')].map(b =>
+        `${b.tagName} value="${b.value}" visible=${b.offsetParent !== null} disabled=${b.disabled} text="${b.textContent?.trim()?.slice(0, 40)}"`
+      )
+    );
+    log('All buttons on page:', allBtns.join(' | '));
     throw new Error('Could not find submit button');
   }
 
-  await submitBtn.first().click();
+  await submitBtn.click();
   log('Form submitted');
 
   await sleep(3000);
