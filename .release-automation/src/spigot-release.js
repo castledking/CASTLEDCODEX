@@ -1,5 +1,5 @@
 import { chromium } from 'playwright';
-import { readFileSync, existsSync, mkdirSync } from 'fs';
+import { readFileSync, existsSync, mkdirSync, writeFileSync } from 'fs';
 import { markdownToBbcode } from './converter.js';
 import { releaseToModrinth } from './modrinth.js';
 
@@ -126,7 +126,7 @@ async function login(page, username, password) {
 
 async function dumpLoginDebug(page) {
   const html = await page.content();
-  require('fs').writeFileSync('/tmp/spigot-screenshots/login-failed.html', html);
+  writeFileSync('/tmp/spigot-screenshots/login-failed.html', html);
 
   const bodyText = await page.locator('body').innerText().catch(() => '(no body)');
   log('Page title:', await page.title());
@@ -182,208 +182,169 @@ function fillFieldByJS(page, selector, value) {
   }, { selector, value });
 }
 
-async function submitToSpigotmc(page, resourceId, version, title, bbcodeBody, downloadUrl, dryRun) {
-  log('--- SpigotMC submission ---');
-  await page.goto(`${BASE_URL}/resources/${resourceId}/add-update`, {
-    waitUntil: 'networkidle',
-    timeout: 30000,
-  });
-
-  if (page.url().includes('/login')) {
-    log('Session expired, logging in...');
-    return false;
-  }
-
-  log(`Page loaded: ${await page.title()}`);
-  await sleep(2000);
-
-  // Dump form structure — use evaluate to get the actual form elements
-  const formInfo = await page.evaluate(() => {
-    // Find the resource update form specifically
-    const form = document.querySelector('form[action*="add-update"], form[action*="resources"]');
-    if (!form) return { error: 'no form found', allForms: [...document.forms].map(f => ({ action: f.action, id: f.id })) };
-    const formEl = form;
+async function dumpForm(page, label) {
+  log(`--- Form dump at: ${label} ---`);
+  const info = await page.evaluate(() => {
+    const form = document.querySelector('form[action*="resource"], form[action*="save"], form[action*="add-update"], form[action*="version"]');
+    if (!form) return { error: 'no matching form', url: location.href };
     return {
-      action: formEl.action,
-      id: formEl.id,
-      method: formEl.method,
-      fields: [...formEl.querySelectorAll('input, textarea, select')].map(e => ({
-        tag: e.tagName,
-        name: e.name,
-        id: e.id,
-        type: e.type || '',
-        placeholder: e.placeholder || '',
-        className: e.className?.slice(0, 60) || '',
-        visible: e.offsetParent !== null,
+      action: form.action,
+      fields: [...form.querySelectorAll('input, textarea, select')].map(e => ({
+        tag: e.tagName, name: e.name, id: e.id, type: e.type || '',
+        className: e.className?.slice(0, 60) || '', visible: e.offsetParent !== null,
       })),
     };
   });
-  log('Form info:', JSON.stringify(formInfo, null, 2));
+  log(JSON.stringify(info, null, 2));
+}
 
-  // Fill all fields via JS dispatch (works on hidden elements too)
-  const cleanTitle = title.replace(/^#\s*/, '');
-  let filled = 0;
-  let fieldDump = '';
-
-  // Try filling known fields by ID (more precise than name)
-  const fieldAttempts = [
-    // version
-    { sel: '#ctrl_version_string', val: version },
-    { sel: 'input[name="version_string"]', val: version },
-    { sel: '#ctrl_resource_version', val: version },
-    { sel: 'input[name*="version"]', val: version },
-    // title
-    { sel: '#ctrl_title', val: cleanTitle },
-    { sel: 'input[name="title"]', val: cleanTitle },
-    // message textarea (hidden by Froala)
-    { sel: 'textarea[name="message_html"]', val: bbcodeBody },
-    { sel: 'textarea#ctrl_message_html', val: bbcodeBody },
-    { sel: 'textarea[name="message"]', val: bbcodeBody },
-    // URL
-    { sel: '#ctrl_external_url', val: downloadUrl },
-    { sel: 'input[name="external_url"]', val: downloadUrl },
-    { sel: 'input[name*="download_url"]', val: downloadUrl },
-    { sel: 'input[name*="download"]', val: downloadUrl },
-  ];
-  for (const attempt of fieldAttempts) {
-    if (!attempt.val) continue;
+async function fillPageForm(page, fields) {
+  // fields is { selector: value, ... }
+  const results = [];
+  for (const [sel, val] of Object.entries(fields)) {
+    if (!val) continue;
     try {
-      if (await fillFieldByJS(page, attempt.sel, attempt.val)) {
-        log(`Filled ${attempt.sel}`);
-        filled++;
-        fieldDump += `${attempt.sel} ✅ `;
+      if (await fillFieldByJS(page, sel, val)) {
+        results.push(`${sel} ✅`);
       } else {
-        fieldDump += `${attempt.sel} ❌ `;
+        results.push(`${sel} ❌ not found`);
       }
     } catch (e) {
-      fieldDump += `${attempt.sel} ❌(${e.message}) `;
+      results.push(`${sel} ❌ ${e.message}`);
     }
   }
-  log('Field fill results:', fieldDump);
+  log('Field fill:', results.join(' | '));
+}
 
-  // Also try Froala editor for the message
+async function findAndClickSubmit(page) {
+  const selectors = [
+    'input[type="submit"][value="Save"]:not([disabled])',
+    'input[type="submit"][value="Submit"]:not([disabled])',
+    'input[type="submit"][value="Add Update"]:not([disabled])',
+    'button:not([disabled]):has-text("Save")',
+    'button:not([disabled]):has-text("Submit")',
+    'button:not([disabled]):has-text("Add Update")',
+    'input[type="submit"][value="Save"]',
+    'input[type="submit"]',
+    'button[type="submit"]',
+  ];
+  for (const sel of selectors) {
+    const btn = page.locator(sel).first();
+    if (await btn.isVisible().catch(() => false)) {
+      log(`Clicking: ${sel}`);
+      await btn.click();
+      return true;
+    }
+  }
+  const allBtns = await page.evaluate(() =>
+    [...document.querySelectorAll('input[type="submit"], button')].map(b =>
+      `${b.tagName} value="${b.value}" visible=${b.offsetParent !== null} disabled=${b.disabled} text="${b.textContent?.trim()?.slice(0, 40)}"`
+    )
+  );
+  log('All buttons:', allBtns.join(' | '));
+  return false;
+}
+
+async function submitToSpigotmc(page, resourceId, version, title, bbcodeBody, downloadUrl, dryRun) {
+  log('--- SpigotMC submission ---');
+
+  const cleanTitle = title.replace(/^#\s*/, '');
+
+  // --- Step 1: Load add-update and fill title + message ---
+  await page.goto(`${BASE_URL}/resources/${resourceId}/add-update`, {
+    waitUntil: 'networkidle', timeout: 30000,
+  });
+  if (page.url().includes('/login')) { log('Session expired, logging in...'); return false; }
+  log(`Page loaded: ${await page.title()}`);
+  await sleep(2000);
+
+  await dumpForm(page, 'step1-initial');
+
+  await fillPageForm(page, {
+    '#ctrl_title': cleanTitle,
+    'textarea[name="message_html"]': bbcodeBody,
+  });
+
+  // Also try Froala editor
   if (bbcodeBody) {
     const frElem = page.locator('div.fr-element');
     if (await frElem.isVisible().catch(() => false)) {
       await frElem.fill(bbcodeBody);
       log('Filled Froala editor');
-      filled++;
     }
   }
 
-  // Select external download radio if present
-  for (const radioSel of ['input[type="radio"][value*="external"]', 'input[type="radio"][name*="download"]', '#ctrl_download_url_type-external', 'label:has-text("External") input[type="radio"]']) {
+  if (dryRun) { log('DRY RUN'); await screenshot(page, 'spigot-dry-run'); return true; }
+
+  // Submit step 1
+  if (!await findAndClickSubmit(page)) throw new Error('No submit button on step 1');
+  log('Step 1 submitted');
+  await sleep(4000);
+
+  // --- Step 2: The resulting page should have version + download fields ---
+  await dumpForm(page, 'step2-after-submit');
+
+  await fillPageForm(page, {
+    '#ctrl_version_string': version,
+    'input[name="version_string"]': version,
+    '#ctrl_resource_version': version,
+    'input[name*="version"]': version,
+    'input[name="external_url"]': downloadUrl,
+    '#ctrl_external_url': downloadUrl,
+    'input[name*="download_url"]': downloadUrl,
+  });
+
+  // Select external download radio
+  for (const radioSel of ['input[type="radio"][value*="external"]', '#ctrl_download_url_type-external', 'input[type="radio"][name*="download"]']) {
     const radio = page.locator(radioSel).first();
     if (await radio.isVisible().catch(() => false) && !await radio.isChecked().catch(() => false)) {
       await radio.check();
-      log(`Selected external radio: ${radioSel}`);
+      log(`Selected external: ${radioSel}`);
       await sleep(500);
       break;
     }
   }
 
-  log(`Filled ${filled} fields`);
+  // Submit step 2
+  if (!await findAndClickSubmit(page)) throw new Error('No submit button on step 2');
+  log('Step 2 submitted');
+  await sleep(4000);
 
-  if (dryRun) {
-    log('DRY RUN - skipping SpigotMC submission');
-    await screenshot(page, 'spigot-dry-run');
-    return true;
-  }
-
-  const submitSelectors = [
-    'input[type="submit"][value="Save"]',
-    'input[type="submit"][value="Submit"]',
-    'input[type="submit"][value="Add Update"]',
-    'button:has-text("Save")',
-    'button:has-text("Submit")',
-    'button:has-text("Add Update")',
-  ];
-  let submitBtn = null;
-  for (const sel of submitSelectors) {
-    const btn = page.locator(sel).first();
-    if (await btn.isVisible().catch(() => false)) {
-      submitBtn = btn;
-      log(`Found submit button: ${sel}`);
-      break;
-    }
-  }
-
-  if (!submitBtn) {
-    await screenshot(page, 'no-submit-button');
-    // Dump all buttons on page for debugging
-    const allBtns = await page.evaluate(() =>
-      [...document.querySelectorAll('input[type="submit"], button')].map(b =>
-        `${b.tagName} value="${b.value}" visible=${b.offsetParent !== null} disabled=${b.disabled} text="${b.textContent?.trim()?.slice(0, 40)}"`
-      )
-    );
-    log('All buttons on page:', allBtns.join(' | '));
-    throw new Error('Could not find submit button');
-  }
-
-  await submitBtn.click();
-  log('Form submitted');
-
-  await sleep(3000);
-
-  // XenForo may show a preview/confirmation — handle both Save and its variants
+  // --- Step 3: Handle preview/confirmation (may have disabled Save we need to enable) ---
   for (let attempt = 0; attempt < 10; attempt++) {
     const url = page.url();
-    if (!url.includes('/add-update')) {
-      log(`Navigated away from /add-update to: ${url}`);
-      break;
+    if (!url.includes('/add-update') && !url.includes('/save-update') && !url.includes('/save-version')) {
+      log(`Navigated away to: ${url}`);
+      return true;
     }
 
-    // Check for a disabled Save button we need to enable first
-    const disabledSave = page.locator('input[type="submit"].disabled, input[type="submit"][disabled]').first();
-    if (await disabledSave.isVisible().catch(() => false)) {
-      // Try to find what's blocking it — look for a checkbox that needs to be checked
-      const checkbox = page.locator('input[type="checkbox"]:not(:checked)').first();
-      if (await checkbox.isVisible().catch(() => false)) {
-        await checkbox.check();
-        log('Checked a required checkbox to enable Save');
-        await sleep(1000);
-      }
-      // Try clicking the parent form's submit again
-      const formSubmit = page.locator('form input[type="submit"]:not([disabled])').first();
-      if (await formSubmit.isVisible().catch(() => false)) {
-        await formSubmit.click();
-        log('Clicked non-disabled form submit');
-        await sleep(2000);
-        continue;
-      }
+    // Check for unchecked checkboxes that may be blocking Save
+    const unchecked = page.locator('input[type="checkbox"]:not(:checked)').first();
+    if (await unchecked.isVisible().catch(() => false)) {
+      await unchecked.check();
+      log(`Checked checkbox on attempt ${attempt + 1}`);
+      await sleep(1000);
     }
 
-    // Check for any active Save/Confirm button
-    const btn = page.locator(
-      'input[type="submit"]:not([disabled]):not(.disabled)[value="Save"], ' +
-      'input[type="submit"]:not([disabled]):not(.disabled)[value="Confirm"], ' +
-      'button:not([disabled]):not(.disabled):has-text("Save"), ' +
-      'button:not([disabled]):not(.disabled):has-text("Confirm"), ' +
-      'a:not([disabled]):not(.disabled):has-text("Confirm"), ' +
-      'a:not([disabled]):not(.disabled):has-text("Save")'
-    ).first();
-
-    if (await btn.isVisible().catch(() => false)) {
-      await btn.click();
-      log(`Clicked button on attempt ${attempt + 1}`);
-      await sleep(2000);
+    if (await findAndClickSubmit(page)) {
+      log(`Submitted on attempt ${attempt + 1}`);
+      await sleep(3000);
     } else {
-      log(`No clickable button found on attempt ${attempt + 1}`);
+      log(`No clickable button on attempt ${attempt + 1}`);
       break;
     }
   }
 
-  if (page.url().includes('/add-update')) {
-    const errText = await page.locator(
-      '.errorOverlay, .errorMessage, .blockMessage--error, .notice--error, .formError, .block--form-validation-error'
-    ).first().textContent().catch(() => '(none)');
-    await screenshot(page, 'spigot-stuck-on-add-update');
+  if (page.url().includes('add-update') || page.url().includes('save-update') || page.url().includes('save-version')) {
+    await screenshot(page, 'spigot-stuck');
     const html = await page.content();
-    require('fs').writeFileSync('/tmp/spigot-screenshots/spigot-stuck.html', html);
-    throw new Error(`Submission still on /add-update after clicking submit. Validation errors: ${errText}`);
+    writeFileSync('/tmp/spigot-screenshots/spigot-stuck.html', html);
+    const errText = await page.locator('.errorOverlay, .errorMessage, .blockMessage--error, .notice--error, .formError')
+      .first().textContent().catch(() => '(none)');
+    throw new Error(`Stuck after submission. Errors: ${errText}`);
   }
 
-  log(`SpigotMC submission successful: ${page.url()}`);
+  log(`Submission successful: ${page.url()}`);
   return true;
 }
 
