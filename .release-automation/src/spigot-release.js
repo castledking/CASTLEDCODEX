@@ -53,6 +53,12 @@ function sleep(ms) {
 async function loadCookies(page, cookiesB64) {
   try {
     const cookies = JSON.parse(Buffer.from(cookiesB64, 'base64').toString());
+    const validSameSites = new Set(['Strict', 'Lax', 'None']);
+    for (const c of cookies) {
+      if (c.sameSite && !validSameSites.has(c.sameSite)) {
+        c.sameSite = 'Lax';
+      }
+    }
     await page.context().addCookies(cookies);
     log(`Loaded ${cookies.length} cookies`);
     return true;
@@ -88,8 +94,12 @@ async function login(page, username, password) {
     log('Login successful');
     return true;
   } catch {
+    const errText = await page.locator('.errorOverlay, .errorMessage, .blockMessage--error, .notice--error, .formError')
+      .first().textContent().catch(() => '(no error element found)');
+    log('Page URL after submit:', page.url());
+    log('Error on page:', errText);
     await screenshot(page, 'login-failed');
-    die('Login failed - check credentials or CAPTCHA challenge');
+    die(`Login failed after submit: ${errText}`);
   }
 }
 
