@@ -265,30 +265,69 @@ async function submitToSpigotmc(page, resourceId, version, title, bbcodeBody, do
     'textarea[name="message_html"]': bbcodeBody,
   });
 
-  // Fill Froala editor via JS API (synced to hidden textarea)
+  // Wait for editor to initialize
+  await sleep(1000);
+
+  // Fill WYSIWYG editor content — dump editor structure for debugging
+  const editorInfo = await page.evaluate(() => {
+    const textarea = document.getElementById('ctrl_message_html');
+    if (!textarea) return { error: 'textarea not found' };
+    // Find the editor container (sibling or parent)
+    const parent = textarea.parentElement;
+    const children = parent ? [...parent.children].map(c => ({
+      tag: c.tagName, id: c.id, className: c.className?.slice(0, 80),
+      contentEditable: c.contentEditable, role: c.getAttribute('role') || '',
+      innerHTML: c.innerHTML?.slice(0, 100),
+    })) : [];
+    // Also look for any contenteditable on the page
+    const allEditable = [...document.querySelectorAll('[contenteditable="true"]')].map(e => ({
+      tag: e.tagName, id: e.id, className: e.className?.slice(0, 80),
+      innerHTML: e.innerHTML?.slice(0, 100),
+    }));
+    return { textareaParentId: parent?.id, textareaSiblings: children, allEditable };
+  });
+  log('Editor structure:', JSON.stringify(editorInfo, null, 2));
+
   if (bbcodeBody) {
-    const froalaLoaded = await page.evaluate((content) => {
-      // Try Froala API
-      const box = document.querySelector('.fr-box');
-      if (box) {
-        try {
-          // Froala 4.x API
-          const editor = FroalaEditor?._instances?.[0];
-          if (editor) { editor.html.set(content); return true; }
-        } catch {}
+    const filled = await page.evaluate((content) => {
+      // Try XenForo's editor API (Redactor or custom)
+      const textarea = document.getElementById('ctrl_message_html');
+
+      // Approach 1: Find the contenteditable div (XenForo creates it as sibling)
+      const editable = document.querySelector('[contenteditable="true"]');
+      if (editable) {
+        editable.focus();
+        editable.innerHTML = content;
+        // Dispatch input to trigger sync
+        editable.dispatchEvent(new Event('input', { bubbles: true }));
+        return 'contenteditable';
       }
-      // Try contenteditable div directly
-      const ce = document.querySelector('.fr-element') || document.querySelector('[contenteditable="true"]');
-      if (ce) {
-        ce.focus();
-        ce.innerHTML = content;
-        ce.dispatchEvent(new Event('input', { bubbles: true }));
-        ce.dispatchEvent(new Event('change', { bubbles: true }));
-        return true;
+
+      // Approach 2: Direct editor API
+      if (typeof XF !== 'undefined' && XF.Editor) {
+        const editor = XF.Editor.getInstance(textarea);
+        if (editor) { editor.setHtml(content); return 'XF.Editor'; }
       }
-      return false;
+
+      // Approach 3: Iframe-based editor (Redactor)
+      const iframe = document.querySelector('iframe');
+      if (iframe && iframe.contentDocument) {
+        const body = iframe.contentDocument.body;
+        if (body) { body.innerHTML = content; return 'iframe'; }
+      }
+
+      // Approach 4: Set textarea value and try to intercept form submit
+      const nativeSetter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value')?.set;
+      if (nativeSetter) {
+        nativeSetter.call(textarea, content);
+      } else {
+        textarea.value = content;
+      }
+      textarea.dispatchEvent(new Event('input', { bubbles: true }));
+      textarea.dispatchEvent(new Event('change', { bubbles: true }));
+      return 'textarea-direct';
     }, bbcodeBody);
-    log(`Froala editor filled: ${froalaLoaded}`);
+    log(`Editor filled via: ${filled}`);
   }
 
   if (dryRun) { log('DRY RUN'); await screenshot(page, 'spigot-dry-run'); return true; }
