@@ -159,24 +159,26 @@ function fillFieldByJS(page, selector, value) {
   return page.evaluate(({ selector, value }) => {
     const el = document.querySelector(selector);
     if (!el) return false;
-    if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') {
-      const nativeInputValueSetter = Object.getOwnPropertyDescriptor(
-        window.HTMLInputElement.prototype, 'value'
-      )?.set || Object.getOwnPropertyDescriptor(
-        window.HTMLTextAreaElement.prototype, 'value'
-      )?.set;
-      if (nativeInputValueSetter) {
-        nativeInputValueSetter.call(el, value);
-      } else {
-        el.value = value;
-      }
+    if (el.tagName === 'TEXTAREA') {
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value')?.set;
+      if (setter) setter.call(el, value); else el.value = value;
       el.dispatchEvent(new Event('input', { bubbles: true }));
       el.dispatchEvent(new Event('change', { bubbles: true }));
-    } else if (el.isContentEditable) {
+      return true;
+    }
+    if (el.tagName === 'INPUT') {
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
+      if (setter) setter.call(el, value); else el.value = value;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      return true;
+    }
+    if (el.isContentEditable) {
       el.textContent = value;
       el.dispatchEvent(new Event('input', { bubbles: true }));
+      return true;
     }
-    return true;
+    return false;
   }, { selector, value });
 }
 
@@ -196,43 +198,76 @@ async function submitToSpigotmc(page, resourceId, version, title, bbcodeBody, do
   await sleep(2000);
 
   // Dump available form fields for debugging
-  const fieldNames = await page.evaluate(() =>
-    [...document.querySelectorAll('input, textarea, select')].map(e =>
-      `${e.tagName}[name="${e.name}"] type="${e.type || ''}" visible=${e.offsetParent !== null}`
-    )
+  const fieldInfo = await page.evaluate(() =>
+    [...document.querySelectorAll('input, textarea, select')].map(e => ({
+      tag: e.tagName,
+      name: e.name,
+      type: e.type || '',
+      id: e.id,
+      placeholder: e.placeholder || '',
+      visible: e.offsetParent !== null,
+    }))
   );
-  log('Form fields found:', fieldNames.join(' | '));
+  log('Form fields:');
+  for (const f of fieldInfo) {
+    log(`  ${f.tag}[name="${f.name}"] id="${f.id}" type="${f.type}" placeholder="${f.placeholder}" visible=${f.visible}`);
+  }
+  // Also dump any sections/tabs on the page
+  const sections = await page.evaluate(() =>
+    [...document.querySelectorAll('.tabPanes > div, .formTab, .block-container > .block, section')]
+      .map(s => s.id || s.className?.slice(0, 60) || '(unknown)')
+  );
+  log('Sections/tabs:', sections.join(' | '));
+
+  // Try clicking tabs/sections that might reveal more fields
+  for (const tabSel of ['.formTab', '.tabPanes a', '.block-tabHeader a', 'a[data-tab*="download"]', 'a[data-tab*="version"]', 'a:has-text("Download")', 'a:has-text("Version")', 'a:has-text("Description")']) {
+    const tabs = page.locator(tabSel);
+    const count = await tabs.count();
+    for (let i = 0; i < count; i++) {
+      const tab = tabs.nth(i);
+      if (await tab.isVisible().catch(() => false)) {
+        await tab.click();
+        log(`Clicked tab: ${tabSel} [${i}]`);
+        await sleep(500);
+      }
+    }
+  }
 
   // Fill all fields via JS dispatch (works on hidden elements too)
   const cleanTitle = title.replace(/^#\s*/, '');
 
   let filled = 0;
-  if (await fillFieldByJS(page, 'input[name="version_string"]', version)) {
-    log('Filled version via JS');
-    filled++;
+
+  // Version — try multiple possible names
+  for (const sel of ['input[name="version_string"]', 'input[name*="version"]', 'input[name="resource_version"]']) {
+    if (await fillFieldByJS(page, sel, version)) {
+      log(`Filled version via ${sel}`);
+      filled++;
+      break;
+    }
   }
+
   if (title && await fillFieldByJS(page, 'input[name="title"]', cleanTitle)) {
     log('Filled title via JS');
     filled++;
   }
-  if (bbcodeBody && await fillFieldByJS(page, 'textarea[name="message"]', bbcodeBody)) {
-    log('Filled message via JS');
-    filled++;
+
+  // Message — try textarea and Froala
+  if (bbcodeBody) {
+    if (await fillFieldByJS(page, 'textarea[name="message"]', bbcodeBody)) {
+      log('Filled message via textarea');
+      filled++;
+    }
+    const frElem = page.locator('div.fr-element');
+    if (await frElem.isVisible().catch(() => false)) {
+      await frElem.fill(bbcodeBody);
+      log('Filled Froala editor');
+      filled++;
+    }
   }
-  // Also try Froala editor if present
-  const frElem = page.locator('div.fr-element');
-  if (bbcodeBody && await frElem.isVisible().catch(() => false)) {
-    await frElem.fill(bbcodeBody);
-    log('Filled Froala editor');
-    filled++;
-  }
-  const urlFilled = await fillFieldByJS(page, 'input[name="external_url"]', downloadUrl);
-  if (urlFilled) {
-    log('Filled external URL via JS');
-    filled++;
-  }
-  // Fallback: try other common URL field names
-  for (const sel of ['input[name*="download_url"]', 'input[type="url"]']) {
+
+  // External URL — try multiple possible names
+  for (const sel of ['input[name="external_url"]', 'input[name*="download_url"]', 'input[name*="download"]', 'input[type="url"]']) {
     if (await fillFieldByJS(page, sel, downloadUrl)) {
       log(`Filled URL via ${sel}`);
       filled++;
@@ -241,11 +276,14 @@ async function submitToSpigotmc(page, resourceId, version, title, bbcodeBody, do
   }
 
   // Select external download radio if present
-  const externalRadio = page.locator('input[type="radio"][value*="external"]').first();
-  if (await externalRadio.isVisible().catch(() => false) && !await externalRadio.isChecked().catch(() => false)) {
-    await externalRadio.check();
-    log('Selected external download link');
-    await sleep(500);
+  for (const radioSel of ['input[type="radio"][value*="external"]', 'input[type="radio"][name*="download"]', 'label:has-text("External") input[type="radio"]']) {
+    const radio = page.locator(radioSel).first();
+    if (await radio.isVisible().catch(() => false) && !await radio.isChecked().catch(() => false)) {
+      await radio.check();
+      log(`Selected external radio: ${radioSel}`);
+      await sleep(500);
+      break;
+    }
   }
 
   log(`Filled ${filled} fields`);
