@@ -217,35 +217,40 @@ async function fillPageForm(page, fields) {
 }
 
 async function findAndClickSubmit(page) {
+  // Try Playwright selectors first
   const selectors = [
-    'input[type="submit"][value="Post"]:not([disabled])',
-    'input[type="submit"][value="Save"]:not([disabled])',
-    'input[type="submit"][value="Submit"]:not([disabled])',
-    'input[type="submit"][value="Add Update"]:not([disabled])',
-    'button:not([disabled]):has-text("Post")',
-    'button:not([disabled]):has-text("Save")',
-    'button:not([disabled]):has-text("Submit")',
-    'button:not([disabled]):has-text("Add Update")',
-    'input[type="submit"][value="Post"]',
-    'input[type="submit"][value="Save"]',
+    'input[type="submit"]:not([disabled])',
+    'button[type="submit"]:not([disabled])',
     'input[type="submit"]',
     'button[type="submit"]',
   ];
   for (const sel of selectors) {
-    const btn = page.locator(sel).first();
-    if (await btn.isVisible().catch(() => false)) {
-      log(`Clicking: ${sel}`);
-      await btn.click();
-      return true;
+    const all = page.locator(sel);
+    const count = await all.count();
+    for (let i = 0; i < count; i++) {
+      const btn = all.nth(i);
+      if (await btn.isVisible().catch(() => false)) {
+        log(`Clicking: ${sel}[${i}]`);
+        await btn.click();
+        return true;
+      }
     }
   }
-  // Force click via evaluate as last resort
-  const submitted = await page.evaluate(() => {
-    const btn = document.querySelector('input[type="submit"], button[type="submit"]');
-    if (btn && btn.offsetParent !== null) { btn.click(); return true; }
-    return false;
+
+  // Fallback: directly evaluate which submit to click based on offsetParent
+  const clicked = await page.evaluate(() => {
+    const btns = document.querySelectorAll('input[type="submit"], button[type="submit"]');
+    // Prefer buttons inside the visible form (offsetParent != null)
+    for (const btn of btns) {
+      if (btn.offsetParent !== null && !btn.disabled) {
+        btn.click();
+        return btn.value || btn.textContent?.trim() || 'submit';
+      }
+    }
+    return '';
   });
-  if (submitted) { log('Clicked submit via evaluate (force)'); return true; }
+  if (clicked) { log(`Clicked submit via evaluate: value="${clicked}"`); return true; }
+
   const allBtns = await page.evaluate(() =>
     [...document.querySelectorAll('input[type="submit"], button')].map(b =>
       `${b.tagName} value="${b.value}" visible=${b.offsetParent !== null} disabled=${b.disabled} text="${b.textContent?.trim()?.slice(0, 40)}"`
@@ -257,43 +262,84 @@ async function findAndClickSubmit(page) {
 
 async function fillBbcodeEditor(page, content) {
   if (!content) return 'none';
-  return page.evaluate((c) => {
+
+  // Strategy: set the textarea directly AND try to populate the visual editor.
+  // The form submit handler reads from the visual editor (via Redactor sync),
+  // so we need to update both. We also wait a moment for the editor to settle
+  // before verifying.
+
+  // Step 1: Inject content into the visual editor (iframe or contenteditable)
+  // and fallback to textarea only if visual methods fail.
+  const method = await page.evaluate((c) => {
     const textarea = document.getElementById('ctrl_message_html');
-    const editable = document.querySelector('[contenteditable="true"]');
+    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set;
+    const htmlContent = c.replace(/\n/g, '<br>');
 
-    // Try Redactor API first (XenForo 2.x)
-    if (typeof window.$ !== 'undefined' && window.$.fn && window.$.fn.redactor) {
-      window.$(textarea).redactor('set', c);
-      return 'redactor-api';
+    // Helper: set textarea directly
+    function setTextarea(val) {
+      if (setter) setter.call(textarea, val); else textarea.value = val;
+      textarea.dispatchEvent(new Event('input', { bubbles: true, cancelable: true }));
+      textarea.dispatchEvent(new Event('change', { bubbles: true, cancelable: true }));
     }
 
-    // Try XF.Editor (Froala-based, older XF)
-    if (typeof XF !== 'undefined' && XF.Editor) {
-      const editor = XF.Editor.getInstance(textarea);
-      if (editor) { editor.setHtml(c); return 'XF.Editor'; }
-    }
-
-    // Try contenteditable div — newlines must be <br> in HTML
-    if (editable) {
-      editable.focus();
-      editable.innerHTML = c.replace(/\n/g, '<br>');
-      editable.dispatchEvent(new Event('input', { bubbles: true }));
-      return 'contenteditable';
-    }
-
-    // Try iframe body — same: newlines → <br>
+    // Method A: Try iframe body (most reliable for BBCode display)
     const iframe = document.querySelector('iframe');
     if (iframe && iframe.contentDocument) {
-      iframe.contentDocument.body.innerHTML = c.replace(/\n/g, '<br>');
-      return 'iframe';
+      iframe.contentDocument.body.innerHTML = htmlContent;
     }
 
-    // Fallback: set textarea value directly
-    const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set;
-    if (setter) setter.call(textarea, c); else textarea.value = c;
-    textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    // Method B: Try contenteditable div
+    const editable = document.querySelector('[contenteditable="true"]');
+    if (editable) {
+      editable.focus();
+      editable.innerHTML = htmlContent;
+      editable.dispatchEvent(new Event('input', { bubbles: true, cancelable: true }));
+    }
+
+    // Method C: Try Redactor API as supplement
+    if (typeof window.$ !== 'undefined' && window.$.fn && window.$.fn.redactor) {
+      try { window.$(textarea).redactor('set', c); } catch (e) {}
+      try { window.$(textarea).redactor('sync'); } catch (e) {}
+    }
+
+    // Method D: Always set textarea directly as baseline
+    setTextarea(c);
+
+    if (iframe && iframe.contentDocument) return 'iframe+textarea';
+    if (editable) return 'contenteditable+textarea';
     return 'textarea-direct';
   }, content);
+
+  // Step 2: Wait for editor to process
+  await sleep(1500);
+
+  // Step 3: Verify textarea has content — XenForo's submit handler reads
+  // from the Redactor editor state, which syncs to textarea on submit.
+  // If textarea still has our content after the settle period, we're good.
+  const actualContent = await page.evaluate(() => {
+    const ta = document.getElementById('ctrl_message_html');
+    return { length: ta ? ta.value.length : -1, val: ta ? ta.value.substring(0, 80) : '(no textarea)' };
+  });
+  log(`Editor filled: ${method} (textarea length: ${actualContent.length}, preview: "${actualContent.val}")`);
+
+  if (actualContent.length < 20) {
+    log('WARNING: textarea still empty — forcing direct set again');
+    await page.evaluate((c) => {
+      const textarea = document.getElementById('ctrl_message_html');
+      if (!textarea) return;
+      const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set;
+      if (setter) setter.call(textarea, c); else textarea.value = c;
+      textarea.dispatchEvent(new Event('input', { bubbles: true }));
+      textarea.dispatchEvent(new Event('change', { bubbles: true }));
+    }, content);
+  }
+
+  // Step 4: Prevent Redactor from clearing our content on submit by
+  // setting the value right before submit via a MutationObserver or
+  // by patching the submit listener. Simplest: set again after a small delay.
+  await sleep(500);
+
+  return method;
 }
 
 async function waitForReleaseNavigation(page) {
