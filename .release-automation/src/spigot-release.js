@@ -250,107 +250,173 @@ async function submitToSpigotmc(page, resourceId, version, title, bbcodeBody, do
 
   const cleanTitle = title.replace(/^#\s*/, '');
 
-  // --- Step 1: Load add-update and fill title + message ---
+  // --- Step 1: Add version (version string + download URL) ---
+  // Dump the resource page to find all management links
+  await page.goto(`${BASE_URL}/resources/${resourceId}/`, {
+    waitUntil: 'networkidle', timeout: 30000,
+  });
+  if (page.url().includes('/login')) { log('Session expired'); return false; }
+
+  const allLinks = await page.evaluate(() =>
+    [...document.querySelectorAll('a[href*="/resources/"]')]
+      .filter(a => a.href && a.textContent.trim())
+      .map(a => ({
+        href: a.href.replace(location.origin, '').split('?')[0],
+        text: a.textContent.trim().slice(0, 60),
+      }))
+  );
+  const seen = new Set();
+  const uniqueLinks = allLinks.filter(l => { const k = l.href; return seen.has(k) ? false : seen.add(k); });
+  log('Resource links:', JSON.stringify(uniqueLinks, null, 2));
+
+  // Try version management URLs
+  const versionUrls = [
+    `${BASE_URL}/resources/${resourceId}/add-version`,
+    `${BASE_URL}/resources/${resourceId}/versions/add`,
+    `${BASE_URL}/resources/${resourceId}/version/create`,
+    `${BASE_URL}/resources/${resourceId}/edit`,
+    `${BASE_URL}/resources/${resourceId}/manage`,
+    `${BASE_URL}/resources/${resourceId}/versions`,
+    `${BASE_URL}/resources/${resourceId}/changelog`,
+  ];
+  let versionPageFound = false;
+  for (const vu of versionUrls) {
+    const resp = await page.goto(vu, { waitUntil: 'networkidle', timeout: 15000 }).catch(() => null);
+    if (!resp) { log(`  ${vu} — failed`); continue; }
+    if (resp.status() === 404) { log(`  ${vu} — 404`); continue; }
+    if (page.url().includes('/login')) { log(`  ${vu} → login (session expired)`); return false; }
+    if (page.url().includes('/add-update')) { log(`  ${vu} → redirected to add-update`); continue; }
+
+    // Check if this page has version string fields
+    const hasVersionFields = await page.locator(
+      '#ctrl_version_string, input[name="version_string"], input[name="version"]'
+    ).count();
+    if (hasVersionFields > 0) {
+      log(`  ✅ Found version page: ${vu}`);
+      versionPageFound = true;
+      await sleep(1500);
+      await dumpForm(page, 'add-version');
+
+      await fillPageForm(page, {
+        '#ctrl_version_string': version,
+        'input[name="version_string"]': version,
+        'input[name="version"]': version,
+        '#ctrl_external_url': downloadUrl,
+        'input[name="external_url"]': downloadUrl,
+      });
+
+      for (const radioSel of ['input[type="radio"][value*="external"]', '#ctrl_download_url_type-external']) {
+        const radio = page.locator(radioSel).first();
+        if (await radio.isVisible().catch(() => false) && !await radio.isChecked().catch(() => false)) {
+          await radio.check();
+          log(`Selected external: ${radioSel}`);
+          await sleep(500);
+          break;
+        }
+      }
+
+      if (!dryRun && await findAndClickSubmit(page)) {
+        log('Version submitted');
+        await sleep(5000);
+        log('After version submit URL:', page.url());
+      }
+      break;
+    } else {
+      log(`  ${vu} — page loaded, no version fields found`);
+    }
+  }
+  if (!versionPageFound) {
+    log('No version management page found — version may need to be set via SpigotMC web UI');
+  }
+
+  // --- Step 2: Add update description (title + message) ---
   await page.goto(`${BASE_URL}/resources/${resourceId}/add-update`, {
     waitUntil: 'networkidle', timeout: 30000,
   });
-  if (page.url().includes('/login')) { log('Session expired, logging in...'); return false; }
-  log(`Page loaded: ${await page.title()}`);
+  if (page.url().includes('/login')) { log('Session expired'); return false; }
+  log(`Update page loaded: ${await page.title()}`);
   await sleep(2000);
 
-  await dumpForm(page, 'step1-initial');
+  await dumpForm(page, 'add-update');
 
   await fillPageForm(page, {
     '#ctrl_title': cleanTitle,
     'textarea[name="message_html"]': bbcodeBody,
   });
 
-  // Wait for editor to initialize
+  // Fill WYSIWYG editor
   await sleep(1000);
-
-  // Fill WYSIWYG editor content — dump editor structure for debugging
-  const editorInfo = await page.evaluate(() => {
-    const textarea = document.getElementById('ctrl_message_html');
-    if (!textarea) return { error: 'textarea not found' };
-    // Find the editor container (sibling or parent)
-    const parent = textarea.parentElement;
-    const children = parent ? [...parent.children].map(c => ({
-      tag: c.tagName, id: c.id, className: c.className?.slice(0, 80),
-      contentEditable: c.contentEditable, role: c.getAttribute('role') || '',
-      innerHTML: c.innerHTML?.slice(0, 100),
-    })) : [];
-    // Also look for any contenteditable on the page
-    const allEditable = [...document.querySelectorAll('[contenteditable="true"]')].map(e => ({
-      tag: e.tagName, id: e.id, className: e.className?.slice(0, 80),
-      innerHTML: e.innerHTML?.slice(0, 100),
-    }));
-    return { textareaParentId: parent?.id, textareaSiblings: children, allEditable };
-  });
-  log('Editor structure:', JSON.stringify(editorInfo, null, 2));
-
   if (bbcodeBody) {
-    const filled = await page.evaluate((content) => {
-      // Try XenForo's editor API (Redactor or custom)
+    const method = await page.evaluate((content) => {
       const textarea = document.getElementById('ctrl_message_html');
-
-      // Approach 1: Find the contenteditable div (XenForo creates it as sibling)
       const editable = document.querySelector('[contenteditable="true"]');
-      if (editable) {
-        editable.focus();
-        editable.innerHTML = content;
-        // Dispatch input to trigger sync
-        editable.dispatchEvent(new Event('input', { bubbles: true }));
-        return 'contenteditable';
+
+      // Try Redactor API first (XenForo 2.x)
+      if (typeof window.$ !== 'undefined' && window.$.fn && window.$.fn.redactor) {
+        window.$(textarea).redactor('set', content);
+        return 'redactor-api';
       }
 
-      // Approach 2: Direct editor API
+      // Try XF.Editor (Froala-based, older XF)
       if (typeof XF !== 'undefined' && XF.Editor) {
         const editor = XF.Editor.getInstance(textarea);
         if (editor) { editor.setHtml(content); return 'XF.Editor'; }
       }
 
-      // Approach 3: Iframe-based editor (Redactor)
-      const iframe = document.querySelector('iframe');
-      if (iframe && iframe.contentDocument) {
-        const body = iframe.contentDocument.body;
-        if (body) { body.innerHTML = content; return 'iframe'; }
+      // Try contenteditable div — newlines must be <br> in HTML
+      if (editable) {
+        editable.focus();
+        editable.innerHTML = content.replace(/\n/g, '<br>');
+        editable.dispatchEvent(new Event('input', { bubbles: true }));
+        return 'contenteditable';
       }
 
-      // Approach 4: Set textarea value and try to intercept form submit
-      const nativeSetter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value')?.set;
-      if (nativeSetter) {
-        nativeSetter.call(textarea, content);
-      } else {
-        textarea.value = content;
+      // Try iframe body — same: newlines → <br>
+      const iframe = document.querySelector('iframe');
+      if (iframe && iframe.contentDocument) {
+        iframe.contentDocument.body.innerHTML = content.replace(/\n/g, '<br>');
+        return 'iframe';
       }
+
+      // Fallback: set textarea value directly
+      const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set;
+      if (setter) setter.call(textarea, content); else textarea.value = content;
       textarea.dispatchEvent(new Event('input', { bubbles: true }));
-      textarea.dispatchEvent(new Event('change', { bubbles: true }));
       return 'textarea-direct';
     }, bbcodeBody);
-    log(`Editor filled via: ${filled}`);
+    log(`Editor filled: ${method}`);
   }
 
   if (dryRun) { log('DRY RUN'); await screenshot(page, 'spigot-dry-run'); return true; }
 
-  // Submit step 1 — the only step since version/URL fields will appear after successful save
-  if (!await findAndClickSubmit(page)) throw new Error('No submit button on step 1');
+  if (!await findAndClickSubmit(page)) throw new Error('No submit on add-update');
 
-  // Wait for navigation — either to a new page or back to same page with validation errors
+  // Wait for navigation after submission — use waitForNavigation for robustness
+  let submittedUrl = null;
   try {
-    await page.waitForURL(url => !url.includes('/add-update'), { timeout: 15000 });
-    log(`Navigated to: ${page.url()}`);
+    await Promise.race([
+      page.waitForNavigation({ waitUntil: 'networkidle', timeout: 30000 }),
+      sleep(30000),
+    ]);
+    submittedUrl = page.url();
+    log(`Navigated to: ${submittedUrl}`);
   } catch {
-    // Still on add-update — check for validation errors
-    const errText = await page.locator('.errorOverlay, .errorMessage, .blockMessage--error, .notice--error, .formError')
-      .first().textContent().catch(() => '(none)');
-    log(`Still on add-update. Errors: "${errText}"`);
-    await dumpForm(page, 'after-failed-submit');
-    if (errText && errText !== '(none)') {
-      throw new Error(`SpigotMC validation: ${errText}`);
-    }
+    submittedUrl = page.url();
+    log(`URL after submit: ${submittedUrl}`);
   }
 
-  log(`Submission successful: ${page.url()}`);
+  if (submittedUrl && submittedUrl.includes('/update?update=')) {
+    log(`Submission successful: ${submittedUrl}`);
+    return true;
+  }
+
+  // Still on add-update — look for validation errors
+  const errText = await page.locator('.errorOverlay, .errorMessage, .blockMessage--error, .notice--error, .formError')
+    .first().textContent().catch(() => '(none)');
+  log(`Still on add-update. Error: "${errText}"`);
+  if (errText && errText !== '(none)') throw new Error(`SpigotMC validation: ${errText}`);
+
+  log('Submission complete (no navigation detected)');
   return true;
 }
 
