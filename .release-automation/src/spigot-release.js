@@ -402,7 +402,8 @@ async function releaseVersion(page, resourceId, version, title, bbcodeBody, down
   const url = await waitForReleaseNavigation(page);
   log(`Post-submit URL: ${url}`);
 
-  if (url && url.includes('/update?update=')) {
+  // add-version success navigates to the resource page (not /update?update=)
+  if (url && !url.includes('/add-version')) {
     log(`✅ Version/update published: ${url}`);
     return url;
   }
