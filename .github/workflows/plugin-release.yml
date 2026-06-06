@@ -45,6 +45,11 @@ on:
         required: false
         default: true
         type: boolean
+      publish_hangar:
+        description: Publish to Hangar.
+        required: false
+        default: true
+        type: boolean
       notify_discord:
         description: Send the release Discord notification.
         required: false
@@ -330,6 +335,21 @@ jobs:
           mkdir -p /tmp/release-notes
           cp "${{ steps.notes.outputs.path }}" "/tmp/release-notes/v${VERSION}.md"
           node .release-automation/src/curseforge-release.js
+
+      - name: Publish to Hangar
+        if: ${{ inputs.publish_hangar }}
+        env:
+          HANGAR_API_KEY: ${{ secrets.HANGAR_API_KEY }}
+          JAR_PATH: ${{ steps.build.outputs.primary_jar }}
+          DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+        run: |
+          if [ -z "${HANGAR_API_KEY:-}" ]; then
+            echo "::error::HANGAR_API_KEY is required"
+            exit 1
+          fi
+          mkdir -p /tmp/release-notes
+          cp "${{ steps.notes.outputs.path }}" "/tmp/release-notes/v${VERSION}.md"
+          node .release-automation/src/hangar-release.js
 
       - name: Send Discord notification
         if: ${{ inputs.notify_discord && !inputs.dry_run }}
