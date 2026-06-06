@@ -50,22 +50,49 @@ function sleep(ms) {
   return new Promise(r => setTimeout(r, ms));
 }
 
+function normalizeCookie(cookie) {
+  const normalized = { ...cookie };
+  const validSameSites = ['Strict', 'Lax', 'None'];
+  if (
+    !normalized.sameSite ||
+    typeof normalized.sameSite !== 'string' ||
+    !validSameSites.includes(normalized.sameSite)
+  ) {
+    delete normalized.sameSite;
+  }
+  if (normalized.expires === null) {
+    delete normalized.expires;
+  }
+  return normalized;
+}
+
 async function loadCookies(page, cookiesB64) {
   try {
-    const cookies = JSON.parse(Buffer.from(cookiesB64, 'base64').toString());
-    const validSameSites = new Set(['Strict', 'Lax', 'None']);
-    for (const c of cookies) {
-      if (c.sameSite && !validSameSites.has(c.sameSite)) {
-        c.sameSite = 'Lax';
+    const raw = JSON.parse(Buffer.from(cookiesB64, 'base64').toString());
+    const cookies = raw.map(normalizeCookie);
+    for (const cookie of cookies) {
+      try {
+        await page.context().addCookies([cookie]);
+      } catch (err) {
+        log('Bad cookie:', JSON.stringify(cookie, null, 2));
+        throw err;
       }
     }
-    await page.context().addCookies(cookies);
     log(`Loaded ${cookies.length} cookies`);
     return true;
   } catch (e) {
     log('Failed to load cookies:', e.message);
     return false;
   }
+}
+
+async function verifyAuth(page) {
+  await page.goto(`${BASE_URL}/`, { waitUntil: 'domcontentloaded' });
+  log('Page title after cookie load:', await page.title());
+  log('Page URL:', page.url());
+  const logoutCount = await page.locator('a[href*="logout"]').count();
+  log('Logout links found:', logoutCount);
+  return logoutCount > 0;
 }
 
 async function login(page, username, password) {
@@ -84,22 +111,34 @@ async function login(page, username, password) {
     await sleep(500);
   }
 
-  await page.locator('#LoginControl').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
-  await page.locator('input[name="login"]:visible').first().fill(username);
-  await page.locator('input[name="password"]:visible').first().fill(password);
-  await page.locator('input[type="submit"]:visible').first().click();
+  const loginForm = page.locator('form[action*="login"]').first();
+  await loginForm.locator('input[name="login"]').fill(username);
+  await loginForm.locator('input[name="password"]').fill(password);
 
-  try {
-    await page.waitForURL(url => !url.toString().includes('/login'), { timeout: 15000 });
-    log('Login successful');
-    return true;
-  } catch {
-    const errText = await page.locator('.errorOverlay, .errorMessage, .blockMessage--error, .notice--error, .formError')
-      .first().textContent().catch(() => '(no error element found)');
-    log('Page URL after submit:', page.url());
-    log('Error on page:', errText);
-    await screenshot(page, 'login-failed');
-    die(`Login failed after submit: ${errText}`);
+  await Promise.all([
+    page.waitForNavigation({ waitUntil: 'networkidle', timeout: 20000 }),
+    loginForm.locator('input[type="submit"]').click(),
+  ]);
+
+  log('Login successful, redirected to:', page.url());
+  return true;
+}
+
+async function dumpLoginDebug(page) {
+  const html = await page.content();
+  require('fs').writeFileSync('/tmp/spigot-screenshots/login-failed.html', html);
+
+  const bodyText = await page.locator('body').innerText().catch(() => '(no body)');
+  log('Page title:', await page.title());
+  log('Page URL:', page.url());
+  log('Body preview (first 3000 chars):', bodyText.slice(0, 3000));
+
+  const botKeywords = ['captcha', 'robot', 'cloudflare', 'verification', 'security check', 'challenge'];
+  const lower = bodyText.toLowerCase();
+  for (const kw of botKeywords) {
+    if (lower.includes(kw)) {
+      log(`WARN: Bot protection keyword "${kw}" found on page`);
+    }
   }
 }
 
@@ -261,11 +300,15 @@ async function release() {
 
     try {
       let loggedIn = false;
-      if (cookiesB64) loggedIn = await loadCookies(page, cookiesB64);
+      if (cookiesB64) {
+        loggedIn = await loadCookies(page, cookiesB64);
+        if (loggedIn) loggedIn = await verifyAuth(page);
+      }
       if (!loggedIn) await login(page, username, password);
       await submitToSpigotmc(page, finalResourceId, version, title, bbcodeBody, downloadUrl, dryRun);
     } catch (err) {
       await screenshot(page, 'error-spigot');
+      await dumpLoginDebug(page).catch(() => {});
       log('SpigotMC error:', err.message);
       if (!dryRun) throw err;
     } finally {

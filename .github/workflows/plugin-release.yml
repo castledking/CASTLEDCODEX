@@ -294,8 +294,10 @@ jobs:
           SPIGOT_RESOURCE_IDS: ${{ secrets.SPIGOT_RESOURCE_IDS }}
           DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
         run: |
+          mkdir -p /tmp/spigot-debug
           docker run --rm --shm-size=2g \
             -v "${{ steps.notes.outputs.dir }}:/tmp/release-notes:ro" \
+            -v "/tmp/spigot-debug:/tmp/spigot-screenshots" \
             -e SPIGOT_USERNAME \
             -e SPIGOT_PASSWORD \
             -e SPIGOT_COOKIES \
@@ -306,6 +308,13 @@ jobs:
             -e RELEASE_TAG \
             -e DRY_RUN \
             castled-release-automation
+
+      - name: Upload SpigotMC debug artifacts
+        if: ${{ failure() && inputs.publish_spigot && inputs.repository != 'CrowBar' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: spigot-debug
+          path: /tmp/spigot-debug/
 
       - name: Publish to CurseForge
         if: ${{ inputs.publish_curseforge && inputs.repository == 'GriefPrevention3D' }}
