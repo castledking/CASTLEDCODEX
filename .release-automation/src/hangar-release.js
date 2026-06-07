@@ -155,7 +155,7 @@ async function createVersion(
       ],
     },
     pluginDependencies: {},
-    files: [],
+    files: [{ platforms: ["PAPER"], externalUrl: null }],
   };
 
   chunks.push(encoder.encode(`--${boundary}\r\n`));
@@ -205,6 +205,64 @@ async function createVersion(
   return await response.json();
 }
 
+async function ensureFoliaTag(session, projectId) {
+  try {
+    const resp = await fetch(
+      `${API_BASE}/internal/projects/project/${projectId}`,
+      {
+        headers: {
+          Authorization: `Bearer ${session}`,
+          "User-Agent": "CASTLEDCODEX-ReleaseBot/1.0",
+        },
+      },
+    );
+    if (!resp.ok) {
+      log(`Could not fetch project ${projectId} (${resp.status}), skipping Folia tag check`);
+      return;
+    }
+    const project = await resp.json();
+    const tags = project.settings?.tags || [];
+    if (tags.includes("SUPPORTS_FOLIA")) {
+      log("Project already has SUPPORTS_FOLIA tag");
+      return;
+    }
+
+    log("Adding SUPPORTS_FOLIA tag to project...");
+    const settingsForm = {
+      settings: {
+        links: project.settings.links || [],
+        tags: [...tags, "SUPPORTS_FOLIA"],
+        license: project.settings.license || { name: "", url: "" },
+        keywords: project.settings.keywords || [],
+        sponsors: project.settings.sponsors || "",
+      },
+      category: project.category,
+      description: project.description,
+    };
+
+    const saveResp = await fetch(
+      `${API_BASE}/internal/projects/project/${projectId}/settings`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${session}`,
+          "User-Agent": "CASTLEDCODEX-ReleaseBot/1.0",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(settingsForm),
+      },
+    );
+    if (!saveResp.ok) {
+      const text = await saveResp.text();
+      log(`Failed to save SUPPORTS_FOLIA tag: ${saveResp.status} ${text}`);
+      return;
+    }
+    log("SUPPORTS_FOLIA tag added successfully");
+  } catch (err) {
+    log(`Error ensuring Folia tag: ${err.message}`);
+  }
+}
+
 async function main() {
   log("=== Hangar Release ===");
 
@@ -252,6 +310,8 @@ async function main() {
       channel,
     );
     log(`Hangar upload complete: version ${result.version || version}`);
+
+    await ensureFoliaTag(session, projectId);
   } catch (err) {
     die(err.message);
   }
