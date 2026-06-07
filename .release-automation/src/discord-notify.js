@@ -59,10 +59,11 @@ async function sendDiscordNotification() {
   }
 
   // Try reading discord-updater-webhook.yml for custom config
+  let config = {};
   if (existsSync(configPath)) {
     try {
       const yaml = readFileSync(configPath, "utf-8");
-      const config = parseSimpleYaml(yaml);
+      config = parseSimpleYaml(yaml);
 
       if (config.message?.username) payload.username = config.message.username;
       if (config.message?.avatar_url)

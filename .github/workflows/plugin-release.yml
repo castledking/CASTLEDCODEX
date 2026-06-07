@@ -120,8 +120,19 @@ jobs:
           path: ${{ env.TARGET_DIR }}
           token: ${{ secrets.RELEASE_GITHUB_TOKEN || github.token }}
 
+      - name: Install release automation dependencies
+        run: npm ci --prefix .release-automation
+
+      - name: Set up JDK
+        if: ${{ inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ steps.config.outputs.java }}
+          cache: ${{ steps.config.outputs.cache }}
+
       - name: Checkout GriefPrevention3D dependency
-        if: ${{ inputs.repository == 'GPExpansion' }}
+        if: ${{ inputs.repository == 'GPExpansion' && (inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar) }}
         uses: actions/checkout@v4
         with:
           repository: ${{ env.REPO_OWNER }}/GriefPrevention3D
@@ -129,18 +140,8 @@ jobs:
           path: dependency/GriefPrevention3D
           token: ${{ secrets.RELEASE_GITHUB_TOKEN || github.token }}
 
-      - name: Set up JDK
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: ${{ steps.config.outputs.java }}
-          cache: ${{ steps.config.outputs.cache }}
-
-      - name: Install release automation dependencies
-        run: npm ci --prefix .release-automation
-
       - name: Build GPExpansion dependency
-        if: ${{ inputs.repository == 'GPExpansion' }}
+        if: ${{ inputs.repository == 'GPExpansion' && (inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar) }}
         working-directory: dependency/GriefPrevention3D
         shell: bash
         run: |
@@ -156,6 +157,7 @@ jobs:
 
       - name: Build release artifacts
         id: build
+        if: ${{ inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar }}
         shell: bash
         working-directory: ${{ env.TARGET_DIR }}
         run: |

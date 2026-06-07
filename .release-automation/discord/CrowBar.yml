@@ -9,7 +9,7 @@ embed:
     icon_url: "https://castled.codes/assets/modrinth.png"
   color: 5793266
   thumbnail:
-    url: "https://castled.codes/assets/crowbar.png"
+    url: "https://i.imgur.com/qKjksHM.png"
   footer:
     text: "Released via GitHub Actions"
   timestamp: true
