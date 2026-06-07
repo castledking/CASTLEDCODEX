@@ -1,6 +1,6 @@
-import { existsSync, readFileSync } from 'fs';
+import { existsSync, readFileSync } from "fs";
 
-const API_BASE = 'https://hangar.papermc.io/api';
+const API_BASE = "https://hangar.papermc.io/api";
 
 function log(...args) {
   console.log(`[${new Date().toISOString()}] [Hangar]`, ...args);
@@ -13,7 +13,7 @@ function die(...args) {
 
 function env(key, fallback) {
   const val = process.env[key];
-  if (val === undefined || val === '') {
+  if (val === undefined || val === "") {
     if (fallback !== undefined) return fallback;
     die(`Missing env var: ${key}`);
   }
@@ -21,8 +21,8 @@ function env(key, fallback) {
 }
 
 function loadRepoConfig(repoName) {
-  const configPath = new URL('spigot-resource-ids.json', import.meta.url);
-  const config = JSON.parse(readFileSync(configPath, 'utf-8'));
+  const configPath = new URL("spigot-resource-ids.json", import.meta.url);
+  const config = JSON.parse(readFileSync(configPath, "utf-8"));
   return config[repoName] || null;
 }
 
@@ -32,22 +32,23 @@ function releaseNotesFor(version) {
     return `Version ${version}`;
   }
 
-  const content = readFileSync(notesPath, 'utf-8').replace(/\r\n/g, '\n');
-  const lines = content.split('\n');
-  return lines.slice(1).join('\n').trim() || `Version ${version}`;
+  const content = readFileSync(notesPath, "utf-8").replace(/\r\n/g, "\n");
+  const lines = content.split("\n");
+  return lines.slice(1).join("\n").trim() || `Version ${version}`;
 }
 
 async function authenticateWithApiKey(apiKey) {
-  log('Authenticating with Hangar API key...');
-  
-  const response = await fetch(`${API_BASE}/authenticate`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `HangarApi apikey="${apiKey}"`,
-      'User-Agent': 'CASTLEDCODEX-ReleaseBot/1.0',
+  log("Authenticating with Hangar API key...");
+
+  const response = await fetch(
+    `${API_BASE}/v1/authenticate?apiKey=${encodeURIComponent(apiKey)}`,
+    {
+      method: "POST",
+      headers: {
+        "User-Agent": "CASTLEDCODEX-ReleaseBot/1.0",
+      },
     },
-  });
+  );
 
   if (!response.ok) {
     const text = await response.text();
@@ -55,15 +56,24 @@ async function authenticateWithApiKey(apiKey) {
   }
 
   const data = await response.json();
-  return data.session;
+  return data.token;
 }
 
-async function createVersion(session, projectId, version, jarPath, changelog, channel) {
-  log(`Creating version ${version} for project ${projectId} on channel ${channel}...`);
-  
+async function createVersion(
+  session,
+  projectId,
+  version,
+  jarPath,
+  changelog,
+  channel,
+) {
+  log(
+    `Creating version ${version} for project ${projectId} on channel ${channel}...`,
+  );
+
   const jarBytes = readFileSync(jarPath);
-  const jarName = jarPath.split('/').pop() || 'plugin.jar';
-  
+  const jarName = jarPath.split("/").pop() || "plugin.jar";
+
   const boundary = `----Hangar${Math.random().toString(36).slice(2, 10)}`;
   const encoder = new TextEncoder();
   const chunks = [];
@@ -76,16 +86,22 @@ async function createVersion(session, projectId, version, jarPath, changelog, ch
   };
 
   chunks.push(encoder.encode(`--${boundary}\r\n`));
-  chunks.push(encoder.encode('Content-Disposition: form-data; name="versionData"\r\n'));
-  chunks.push(encoder.encode('Content-Type: application/json\r\n\r\n'));
+  chunks.push(
+    encoder.encode('Content-Disposition: form-data; name="versionData"\r\n'),
+  );
+  chunks.push(encoder.encode("Content-Type: application/json\r\n\r\n"));
   chunks.push(encoder.encode(JSON.stringify(versionData)));
-  chunks.push(encoder.encode('\r\n'));
+  chunks.push(encoder.encode("\r\n"));
 
   chunks.push(encoder.encode(`--${boundary}\r\n`));
-  chunks.push(encoder.encode(`Content-Disposition: form-data; name="file"; filename="${jarName}"\r\n`));
-  chunks.push(encoder.encode('Content-Type: application/java-archive\r\n\r\n'));
+  chunks.push(
+    encoder.encode(
+      `Content-Disposition: form-data; name="file"; filename="${jarName}"\r\n`,
+    ),
+  );
+  chunks.push(encoder.encode("Content-Type: application/java-archive\r\n\r\n"));
   chunks.push(jarBytes);
-  chunks.push(encoder.encode('\r\n'));
+  chunks.push(encoder.encode("\r\n"));
 
   chunks.push(encoder.encode(`--${boundary}--\r\n`));
 
@@ -98,12 +114,12 @@ async function createVersion(session, projectId, version, jarPath, changelog, ch
   }
 
   const response = await fetch(`${API_BASE}/projects/${projectId}/versions`, {
-    method: 'POST',
+    method: "POST",
     headers: {
-      'Authorization': `HangarApi session="${session}"`,
-      'User-Agent': 'CASTLEDCODEX-ReleaseBot/1.0',
-      'Content-Type': `multipart/form-data; boundary=${boundary}`,
-      'Content-Length': String(bodyLength),
+      Authorization: `Bearer ${session}`,
+      "User-Agent": "CASTLEDCODEX-ReleaseBot/1.0",
+      "Content-Type": `multipart/form-data; boundary=${boundary}`,
+      "Content-Length": String(bodyLength),
     },
     body,
   });
@@ -117,13 +133,13 @@ async function createVersion(session, projectId, version, jarPath, changelog, ch
 }
 
 async function main() {
-  log('=== Hangar Release ===');
+  log("=== Hangar Release ===");
 
-  const apiKey = env('HANGAR_API_KEY');
-  const repoName = env('REPO_NAME');
-  const version = env('VERSION');
-  const jarPath = env('JAR_PATH');
-  const dryRun = env('DRY_RUN', 'false') === 'true';
+  const apiKey = env("HANGAR_API_KEY");
+  const repoName = env("REPO_NAME");
+  const version = env("VERSION");
+  const jarPath = env("JAR_PATH");
+  const dryRun = env("DRY_RUN", "false") === "true";
 
   if (!existsSync(jarPath)) {
     log(`JAR not found at ${jarPath}, skipping Hangar release`);
@@ -138,11 +154,11 @@ async function main() {
   }
 
   const projectId = hangar.project_id;
-  const channel = hangar.channel || 'Release';
+  const channel = hangar.channel || "Release";
   const changelog = releaseNotesFor(version);
 
   if (dryRun) {
-    log('DRY RUN - skipping Hangar submission');
+    log("DRY RUN - skipping Hangar submission");
     log(`Would upload ${jarPath} to project ${projectId}`);
     log(`Version: ${version}`);
     log(`Channel: ${channel}`);
@@ -152,13 +168,20 @@ async function main() {
 
   try {
     const session = await authenticateWithApiKey(apiKey);
-    log('Authentication successful');
-    
-    const result = await createVersion(session, projectId, version, jarPath, changelog, channel);
+    log("Authentication successful");
+
+    const result = await createVersion(
+      session,
+      projectId,
+      version,
+      jarPath,
+      changelog,
+      channel,
+    );
     log(`Hangar upload complete: version ${result.version || version}`);
   } catch (err) {
     die(err.message);
   }
 }
 
-main().catch(err => die(err.message));
+main().catch((err) => die(err.message));
