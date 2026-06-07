@@ -78,25 +78,31 @@ async function createVersion(
   const encoder = new TextEncoder();
   const chunks = [];
 
-  // Build multipart form data with version info
-  const versionData = {
+  // Build multipart form data with version upload info
+  // See: https://hangar.papermc.io/api-docs
+  const versionUpload = {
     version,
     description: changelog,
     channel,
+    platformDependencies: {
+      PAPER: [],
+    },
+    pluginDependencies: {},
+    files: [],
   };
 
   chunks.push(encoder.encode(`--${boundary}\r\n`));
   chunks.push(
-    encoder.encode('Content-Disposition: form-data; name="versionData"\r\n'),
+    encoder.encode('Content-Disposition: form-data; name="versionUpload"\r\n'),
   );
   chunks.push(encoder.encode("Content-Type: application/json\r\n\r\n"));
-  chunks.push(encoder.encode(JSON.stringify(versionData)));
+  chunks.push(encoder.encode(JSON.stringify(versionUpload)));
   chunks.push(encoder.encode("\r\n"));
 
   chunks.push(encoder.encode(`--${boundary}\r\n`));
   chunks.push(
     encoder.encode(
-      `Content-Disposition: form-data; name="file"; filename="${jarName}"\r\n`,
+      `Content-Disposition: form-data; name="files"; filename="${jarName}"\r\n`,
     ),
   );
   chunks.push(encoder.encode("Content-Type: application/java-archive\r\n\r\n"));
@@ -113,7 +119,7 @@ async function createVersion(
     offset += chunk.byteLength;
   }
 
-  const response = await fetch(`${API_BASE}/projects/${projectId}/versions`, {
+  const response = await fetch(`${API_BASE}/v1/projects/${projectId}/upload`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${session}`,
