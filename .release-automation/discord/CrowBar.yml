@@ -5,7 +5,7 @@ message:
 embed:
   author:
     name: "Download on Modrinth"
-    url: "https://modrinth.com/plugin/crowbar#download"
+    url: "https://modrinth.com/mod/crowbar#download"
     icon_url: "https://castled.codes/assets/modrinth.png"
   color: 5793266
   thumbnail:
