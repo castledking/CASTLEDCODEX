@@ -140,27 +140,12 @@ jobs:
           path: dependency/GriefPrevention3D
           token: ${{ secrets.RELEASE_GITHUB_TOKEN || github.token }}
 
-      - name: Cache Gradle wrapper distribution
-        if: ${{ inputs.repository == 'GPExpansion' }}
-        uses: actions/cache@v4
-        with:
-          path: ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-wrapper-${{ hashFiles('dependency/GriefPrevention3D/gradle/wrapper/gradle-wrapper.properties') }}
-
       - name: Build GPExpansion dependency
         if: ${{ inputs.repository == 'GPExpansion' && (inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar) }}
         working-directory: dependency/GriefPrevention3D
         shell: bash
         run: |
-          chmod +x gradlew
-          ./gradlew jar
-          GP3D_VER=$(grep '^version=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')
-          mvn install:install-file \
-            -Dfile=build/libs/GriefPrevention3D.jar \
-            -DgroupId=com.griefprevention \
-            -DartifactId=GriefPrevention3D \
-            -Dversion=${GP3D_VER} \
-            -Dpackaging=jar
+          mvn install -DskipTests -B
 
       - name: Build release artifacts
         id: build
