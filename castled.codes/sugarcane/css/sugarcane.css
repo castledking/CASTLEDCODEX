@@ -455,26 +455,9 @@ img { max-width: 100%; display: block; }
    BANNER IMAGE (hero visual)
    ============================================================ */
 .sc-banner {
-  position: relative;
   max-width: 1140px;
   margin: 0 auto;
   padding: 0 24px 60px;
-}
-
-.sc-banner__img-wrap {
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  border: 1px solid var(--border);
-  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
-  position: relative;
-}
-
-.sc-banner__img-wrap::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to bottom, transparent 60%, rgba(13,17,23,0.6));
-  pointer-events: none;
 }
 
 .sc-banner img {
@@ -871,6 +854,30 @@ img { max-width: 100%; display: block; }
 }
 
 /* ============================================================
+   VIDEO EMBED (Sugarcane Bible)
+   ============================================================ */
+.sc-video {
+  max-width: 960px;
+  margin: 0 auto;
+}
+.sc-video__embed {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  overflow: hidden;
+  background: #000;
+}
+.sc-video__embed iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* ============================================================
    CALLOUT / INFO BOX
    ============================================================ */
 .sc-callout {
@@ -887,6 +894,14 @@ img { max-width: 100%; display: block; }
 }
 
 .sc-callout__icon { color: var(--accent); flex-shrink: 0; margin-top: 1px; }
+
+.sc-callout--warn {
+  background: rgba(210, 153, 34, 0.1);
+  border-color: rgba(210, 153, 34, 0.3);
+}
+.sc-callout--warn .sc-callout__icon {
+  color: #d29922;
+}
 
 /* ============================================================
    RESPONSIVE

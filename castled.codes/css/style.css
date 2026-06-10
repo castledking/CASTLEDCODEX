@@ -1237,7 +1237,7 @@ img.logo-icon {
   box-sizing: border-box;
 }
 
-.axion-banner {
+.sc-banner {
   position: relative;
   width: min(1100px, 100%);
   margin: 0 auto 2rem;
@@ -1247,7 +1247,7 @@ img.logo-icon {
   background: linear-gradient(135deg, rgba(8, 10, 20, 0.98), rgba(17, 22, 42, 0.94));
   box-shadow: 0 22px 60px rgba(0, 0, 0, 0.42);
 }
-.axion-banner-art {
+.sc-banner__art {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -1256,7 +1256,7 @@ img.logo-icon {
   object-position: center;
   opacity: 0.34;
 }
-.axion-banner-overlay {
+.sc-banner__overlay {
   position: absolute;
   inset: 0;
   background:
@@ -1264,7 +1264,7 @@ img.logo-icon {
     radial-gradient(circle at top right, rgba(77, 99, 255, 0.28), transparent 34%),
     radial-gradient(circle at bottom left, rgba(32, 242, 255, 0.16), transparent 30%);
 }
-.axion-banner-content {
+.sc-banner__content {
   position: relative;
   z-index: 1;
   display: flex;
@@ -1272,24 +1272,24 @@ img.logo-icon {
   gap: 1.35rem;
   padding: 2rem;
 }
-.axion-banner-head {
+.sc-banner__head {
   display: flex;
   align-items: center;
   gap: 1.25rem;
 }
-.axion-banner-logo {
+.sc-banner__logo {
   width: 88px;
   height: 88px;
   object-fit: contain;
   flex-shrink: 0;
   filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.34));
 }
-.axion-banner-copy {
+.sc-banner__copy {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
 }
-.axion-banner-kicker {
+.sc-banner__kicker {
   display: inline-flex;
   align-items: center;
   width: fit-content;
@@ -1303,81 +1303,42 @@ img.logo-icon {
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.axion-banner-copy h1 {
+.sc-banner__copy h1 {
   margin: 0;
   font-size: clamp(2.2rem, 5vw, 4rem);
   line-height: 0.95;
   letter-spacing: -0.04em;
 }
-.axion-banner-desc {
+.sc-banner__desc {
   margin: 0;
   max-width: 700px;
   color: #dbe6ff;
   font-size: 1.05rem;
 }
-.axion-banner-actions {
+.sc-banner__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.8rem;
 }
-.axion-download-btn {
+.sc-banner__download-btn {
   background: rgba(14, 18, 34, 0.92);
   border-color: rgba(133, 145, 255, 0.28);
   color: var(--text);
 }
-.axion-download-btn:hover {
+.sc-banner__download-btn:hover {
   border-color: #61f1ff;
   color: #61f1ff;
   background: rgba(20, 26, 48, 0.96);
 }
-.axion-download-btn--plugin:hover {
+.sc-banner__download-btn--plugin:hover {
   border-color: #ffd966;
   color: #ffd966;
 }
-.axion-download-icon {
+.sc-banner__download-icon {
   width: 22px;
   height: 22px;
   object-fit: contain;
   flex-shrink: 0;
-}
-.axion-showcase {
-  width: 100%;
-  background: rgba(9, 12, 24, 0.78);
-  border: 1px solid rgba(116, 132, 192, 0.26);
-  border-radius: 18px;
-  overflow: hidden;
-}
-.axion-showcase summary {
-  cursor: pointer;
-  list-style: none;
-  padding: 0.9rem 1rem;
-  font-weight: 600;
-  color: var(--text);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.axion-showcase summary::-webkit-details-marker {
-  display: none;
-}
-.axion-showcase summary::after {
-  content: "+";
-  color: #61f1ff;
-  font-size: 1.25rem;
-  line-height: 1;
-}
-.axion-showcase[open] summary::after {
-  content: "−";
-}
-.axion-showcase-video {
-  padding: 0 1rem 1rem;
-}
-.axion-showcase-video iframe {
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  border: 0;
-  border-radius: 14px;
-  background: #000;
 }
 
 .profile-avatar {
@@ -2715,33 +2676,33 @@ body.auth-open {
     padding-top: 1.25rem;
   }
 
-  .axion-banner {
+  .sc-banner {
     border-radius: 22px;
   }
 
-  .axion-banner-content {
+  .sc-banner__content {
     padding: 1.25rem;
   }
 
-  .axion-banner-head {
+  .sc-banner__head {
     flex-direction: column;
     align-items: flex-start;
   }
 
-  .axion-banner-logo {
+  .sc-banner__logo {
     width: 72px;
     height: 72px;
   }
 
-  .axion-banner-desc {
+  .sc-banner__desc {
     font-size: 0.98rem;
   }
 
-  .axion-banner-actions {
+  .sc-banner__actions {
     flex-direction: column;
   }
 
-  .axion-download-btn {
+  .sc-banner__download-btn {
     justify-content: center;
     width: 100%;
   }

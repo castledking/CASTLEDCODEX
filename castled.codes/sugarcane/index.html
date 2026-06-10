@@ -3,16 +3,16 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>Sugarcane — High-Performance Minecraft Server Software</title>
+        <title>Sugarcane — Vanilla-Faithful Technical Minecraft Server Fork</title>
         <meta
             name="description"
-            content="Sugarcane is a free, open-source PaperMC fork engineered for maximum server performance. Drop-in replacement. Zero compromises."
+            content="Sugarcane is a free, open-source PaperMC fork that restores vanilla technical mechanics. Built for redstone, TNT cannons, automation, and vanilla-accurate behavior."
         />
 
         <!-- Shared castled.codes styles -->
-        <link rel="stylesheet" href="/css/style.css" />
+        <link rel="stylesheet" href="/css/style.css?v=22" />
         <!-- Sugarcane-specific styles -->
-        <link rel="stylesheet" href="/sugarcane/css/sugarcane.css" />
+        <link rel="stylesheet" href="/sugarcane/css/sugarcane.css?v=4" />
     </head>
     <body>
         <!-- ============================================================
@@ -150,15 +150,16 @@
                 </div>
 
                 <h1 class="sc-hero__title sc-anim-2">
-                    Performance.<br />
-                    <span>No Compromises.</span>
+                    Vanilla Faithful.<br />
+                    <span>Technical First.</span>
                 </h1>
 
                 <p class="sc-hero__tagline sc-anim-3">
                     Sugarcane is a free, open-source
-                    <strong>PaperMC fork</strong> built for maximum server
-                    performance. A transparent alternative to closed-source
-                    forks — faster, leaner, and community-driven.
+                    <strong>PaperMC fork</strong> that restores vanilla
+                    technical mechanics. Built for redstone engineering, TNT
+                    cannons, and large-scale automation — without sacrificing
+                    Paper's plugin ecosystem.
                 </p>
 
                 <div class="sc-hero__ctas sc-anim-4">
@@ -210,13 +211,11 @@
 
         <!-- Banner art -->
         <div class="sc-banner">
-            <div class="sc-banner__img-wrap">
-                <img
-                    src="/sugarcane/assets/sugarcane-banner.png"
-                    alt="Sugarcane server software banner"
-                    onerror="this.parentElement.style.display = 'none'"
-                />
-            </div>
+            <img
+                src="/sugarcane/assets/sugarcane-banner.png"
+                alt="Sugarcane server software banner"
+                onerror="this.style.display = 'none'"
+            />
         </div>
 
         <!-- ============================================================
@@ -240,15 +239,23 @@
                             About the project
                         </div>
                         <h2 class="sc-section__title">
-                            Built on Paper.<br />Optimised further.
+                            Built on Paper.<br />Restored for technical play.
                         </h2>
                         <p>
                             Sugarcane is a direct fork of
-                            <strong>PaperMC</strong> — the trusted Minecraft
-                            server platform used by thousands of servers
-                            worldwide. Where Paper stops, Sugarcane continues:
-                            aggressive performance tuning, smarter chunk
-                            loading, and low-overhead internals.
+                            <strong>PaperMC</strong> that rolls back
+                            performance-driven limitations that break vanilla
+                            mechanics. TNT per-tick limits removed. Cross-chunk
+                            interactions restored. Redstone, pistons, and
+                            mob switches behave as Mojang intended — not
+                            throttled for throughput.
+                        </p>
+                        <p>
+                            <strong>Tradeoff:</strong> Sugarcane prioritises
+                            correctness over raw performance. Chunk loading is
+                            less restricted and machines can run harder. World
+                            pregeneration is strongly recommended to avoid lag
+                            during exploration.
                         </p>
                         <p>
                             Unlike closed-source alternatives that lock you into
@@ -309,8 +316,35 @@
         </section>
 
         <!-- ============================================================
+       PREGENERATION WARNING
+        ============================================================ -->
+        <section class="sc-section" style="padding: 48px 0;">
+            <div class="sc-container">
+                <div class="sc-callout sc-callout--warn" style="padding: 24px 28px; font-size: 15px; max-width: 720px; margin: 0 auto;">
+                    <span class="sc-callout__icon" style="margin-top: 2px;">
+                        <svg width="22" height="22" viewBox="0 0 16 16" fill="currentColor">
+                            <path d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0114.082 15H1.918a1.75 1.75 0 01-1.543-2.575L6.457 1.047zM9 5.75a.75.75 0 00-1.5 0v3a.75.75 0 001.5 0v-3zM8 11a1 1 0 100-2 1 1 0 000 2z"/>
+                        </svg>
+                    </span>
+                    <div>
+                        <strong style="color: #d29922; font-size: 17px;">World pregeneration strongly recommended</strong>
+                        <p style="margin: 6px 0 0; color: var(--text-muted); line-height: 1.7;">
+                            Sugarcane removes chunk load rate limits to restore vanilla technical mechanics.
+                            This means machines can load chunks aggressively during operation.
+                            <strong>Pregenerate your world</strong> with
+                            <a href="https://modrinth.com/plugin/chunky" target="_blank" rel="noopener" style="color: var(--accent);">Chunky</a>
+                            or
+                            <a href="https://www.spigotmc.org/resources/worldborder.60905/" target="_blank" rel="noopener" style="color: var(--accent);">WorldBorder</a>
+                            before going live to avoid lag spikes during exploration.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================
        FEATURE HIGHLIGHTS
-       ============================================================ -->
+        ============================================================ -->
         <section class="sc-section sc-section--alt">
             <div class="sc-container">
                 <div class="sc-section--centered" style="margin-bottom: 48px">
@@ -329,33 +363,35 @@
                     </div>
                     <h2 class="sc-section__title">Why choose Sugarcane?</h2>
                     <p class="sc-section__subtitle">
-                        Performance improvements and developer-friendly features
+                        Vanilla-accurate mechanics and developer-friendly features
                         — all without the closed-source tradeoffs.
                     </p>
                 </div>
 
                 <div class="sc-features">
                     <div class="sc-feature-card">
-                        <div class="sc-feature-card__icon">🌙</div>
+                        <div class="sc-feature-card__icon">💣</div>
                         <h3 class="sc-feature-card__title">
-                            Moonrise Chunk System
+                            Technical Mechanics Restored
                         </h3>
                         <p class="sc-feature-card__desc">
-                            Enhanced chunk loading pipeline with reduced I/O
-                            stalls. Players experience smoother movement in
-                            unloaded terrain with lower per-chunk overhead.
+                            TNT per-tick limits removed. Piston duplication,
+                            headless pistons, and bedrock breaking restored.
+                            High-rate cannons and large contraptions work
+                            flawlessly.
                         </p>
                     </div>
 
                     <div class="sc-feature-card">
-                        <div class="sc-feature-card__icon">⚡</div>
+                        <div class="sc-feature-card__icon">🧩</div>
                         <h3 class="sc-feature-card__title">
-                            Optimised Tick Loop
+                            Cross-Chunk Reliability
                         </h3>
                         <p class="sc-feature-card__desc">
-                            Targeted micro-optimisations to entity processing,
-                            redstone evaluation, and pathfinding keep your TPS
-                            stable even under heavy load.
+                            Chunk load rate limits removed. Hoppers, fluids, and
+                            double containers work across chunk boundaries.
+                            Piston bolts no longer skip ticks. Machines stay
+                            synchronised.
                         </p>
                     </div>
 
@@ -411,8 +447,45 @@
         </section>
 
         <!-- ============================================================
-       DOWNLOAD PREVIEW
+       SUGARCANE BIBLE
        ============================================================ -->
+        <section class="sc-section sc-section--alt">
+            <div class="sc-container">
+                <div class="sc-section--centered" style="margin-bottom: 48px">
+                    <div class="sc-section__label">
+                        <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor">
+                            <path d="M8 1.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM0 8a8 8 0 1116 0A8 8 0 010 8zm6.5-.25A.75.75 0 017.25 7h1a.75.75 0 01.75.75v2.75h.25a.75.75 0 010 1.5h-2a.75.75 0 010-1.5h.25v-2h-.25a.75.75 0 01-.75-.75zM8 6a1 1 0 110-2 1 1 0 010 2z"/>
+                        </svg>
+                        The Sugarcane Bible
+                    </div>
+                    <h2 class="sc-section__title">
+                        Everything Sugarcane fixes<br />
+                        <span style="color: var(--accent)">in one video</span>
+                    </h2>
+                    <p class="sc-section__subtitle" style="max-width: 640px">
+                        A deep dive into every vanilla technical mechanic that
+                        Paper breaks and Sugarcane restores — from TNT cannons
+                        and redstone to chunk loading and piston bolts.
+                    </p>
+                </div>
+
+                <div class="sc-video">
+                    <div class="sc-video__embed">
+                        <iframe
+                            src="https://www.youtube-nocookie.com/embed/XjjXYrMK4qw"
+                            title="The Sugarcane Bible"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                            allowfullscreen
+                            loading="lazy">
+                        </iframe>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================
+       DOWNLOAD PREVIEW
+        ============================================================ -->
         <section class="sc-section">
             <div class="sc-container">
                 <div class="sc-section__label">

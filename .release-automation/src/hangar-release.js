@@ -59,51 +59,7 @@ async function authenticateWithApiKey(apiKey) {
   return data.token;
 }
 
-const DESIRED_PAPER_VERSIONS = [
-  "1.8",
-  "1.8.8",
-  "1.8.9",
-  "1.9",
-  "1.9.1",
-  "1.9.2",
-  "1.9.3",
-  "1.9.4",
-  "1.10",
-  "1.10.1",
-  "1.10.2",
-  "1.11",
-  "1.11.1",
-  "1.11.2",
-  "1.12",
-  "1.12.1",
-  "1.12.2",
-  "1.13",
-  "1.13.1",
-  "1.13.2",
-  "1.14",
-  "1.14.1",
-  "1.14.2",
-  "1.14.3",
-  "1.14.4",
-  "1.15",
-  "1.15.1",
-  "1.15.2",
-  "1.16",
-  "1.16.1",
-  "1.16.2",
-  "1.16.3",
-  "1.16.4",
-  "1.16.5",
-  "1.17",
-  "1.17.1",
-  "1.18",
-  "1.18.1",
-  "1.18.2",
-  "1.19",
-  "1.19.1",
-  "1.19.2",
-  "1.19.3",
-  "1.19.4",
+const FALLBACK_PAPER_VERSIONS = [
   "1.20",
   "1.20.1",
   "1.20.2",
@@ -167,6 +123,7 @@ async function createVersion(
   jarPath,
   changelog,
   channel,
+  desiredPaperVersions = FALLBACK_PAPER_VERSIONS,
 ) {
   log(
     `Creating version ${version} for project ${projectId} on channel ${channel}...`,
@@ -180,7 +137,7 @@ async function createVersion(
   const chunks = [];
 
   const validVersions = await fetchPaperVersions(session);
-  const paperVersions = intersectVersions(DESIRED_PAPER_VERSIONS, validVersions);
+  const paperVersions = intersectVersions(desiredPaperVersions, validVersions);
 
   // Build multipart form data with version upload info
   // See: https://hangar.papermc.io/api-docs
@@ -338,6 +295,7 @@ async function main() {
     const session = await authenticateWithApiKey(apiKey);
     log("Authentication successful");
 
+    const paperVersions = repoConfig.game_versions || FALLBACK_PAPER_VERSIONS;
     const result = await createVersion(
       session,
       projectId,
@@ -345,6 +303,7 @@ async function main() {
       jarPath,
       changelog,
       channel,
+      paperVersions,
     );
     log(`Hangar upload complete: version ${result.version || version}`);
 
