@@ -75,6 +75,14 @@ jobs:
       - name: Checkout controller repo
         uses: actions/checkout@v4
 
+      - name: Validate version format
+        shell: bash
+        run: |
+          if ! echo "$VERSION" | grep -qP '^\d+(\.\d+)+$'; then
+            echo "::error::Invalid version format: '$VERSION'. Must be a numeric semver like 18.0.7 (no leading 'v' or non-numeric characters)."
+            exit 1
+          fi
+
       - name: Resolve release config
         id: config
         shell: bash
