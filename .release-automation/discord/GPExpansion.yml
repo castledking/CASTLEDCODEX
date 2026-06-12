@@ -1,7 +1,7 @@
 message:
   username: "GPExpansion"
   avatar_url: "https://www.spigotmc.org/data/resource_icons/131/131358.jpg"
-  content: "<@&1400394882727673906>"
+  content: ""
 embed:
   author:
     name: "Download on Modrinth"
@@ -14,4 +14,4 @@ embed:
     text: "Released via GitHub Actions"
   timestamp: true
 edit:
-  message_id: "1515053807396982965"
+  message_id: ""
