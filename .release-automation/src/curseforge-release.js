@@ -40,8 +40,7 @@ function releaseNotesFor(version) {
   }
 
   const content = readFileSync(notesPath, 'utf-8').replace(/\r\n/g, '\n');
-  const lines = content.split('\n');
-  return lines.slice(1).join('\n').trim() || `Version ${version}`;
+  return content.trim() || `Version ${version}`;
 }
 
 function normalizeVersionKey(value) {
@@ -287,6 +286,9 @@ async function main() {
     gameVersionSelections: resolvedGameVersions.selections,
     releaseType: releaseTypeFor(version),
   };
+
+  log(`Changelog length: ${metadata.changelog.length} characters`);
+  log(`Changelog preview: ${metadata.changelog.substring(0, 200)}...`);
 
   if (curseforge.relations) {
     metadata.relations = curseforge.relations;
