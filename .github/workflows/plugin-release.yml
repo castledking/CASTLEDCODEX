@@ -234,7 +234,11 @@ jobs:
             title="${REPO_NAME} v${VERSION}"
           fi
 
+          body_path="$notes_dir/v${VERSION}-body.md"
+          tail -n +2 "$notes_path" > "$body_path"
+
           echo "path=$notes_path" >> "$GITHUB_OUTPUT"
+          echo "body_path=$body_path" >> "$GITHUB_OUTPUT"
           echo "dir=$notes_dir" >> "$GITHUB_OUTPUT"
           echo "title=$title" >> "$GITHUB_OUTPUT"
 
@@ -259,7 +263,7 @@ jobs:
             gh release edit "$RELEASE_TAG" \
               --repo "$repo" \
               --title "${{ steps.notes.outputs.title }}" \
-              --notes-file "${{ steps.notes.outputs.path }}"
+              --notes-file "${{ steps.notes.outputs.body_path }}"
             gh release upload "$RELEASE_TAG" \
               --repo "$repo" \
               --clobber \
@@ -269,7 +273,7 @@ jobs:
               --repo "$repo" \
               --target "$target_sha" \
               --title "${{ steps.notes.outputs.title }}" \
-              --notes-file "${{ steps.notes.outputs.path }}" \
+              --notes-file "${{ steps.notes.outputs.body_path }}" \
               "${assets[@]}"
           fi
 
