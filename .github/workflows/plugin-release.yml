@@ -177,9 +177,10 @@ jobs:
               ;;
             CrowBar)
               sed -i "s/^mod_version=.*/mod_version=${VERSION}/" gradle.properties
-              ./gradlew :version21:build :version26:build --no-daemon
+              ./gradlew :version21:build :version26_1:build :version26:build --no-daemon
               cp "version21/build/libs/CrowBar-1.21.x-${VERSION}.jar" "$assets_dir/CrowBar-1.21.x-${VERSION}.jar"
-              cp "version26/build/libs/CrowBar-26.1.x-${VERSION}.jar" "$assets_dir/CrowBar-26.1.x-${VERSION}.jar"
+              cp "version26_1/build/libs/CrowBar-26.1.x-${VERSION}.jar" "$assets_dir/CrowBar-26.1.x-${VERSION}.jar"
+              cp "version26/build/libs/CrowBar-26.x-${VERSION}.jar" "$assets_dir/CrowBar-26.x-${VERSION}.jar"
               ;;
             GPExpansion)
               mvn --batch-mode package -DskipTests
