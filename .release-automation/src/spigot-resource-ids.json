@@ -116,7 +116,21 @@
         "version_number": "{version}+mc26.1.x",
         "name": "CrowBar v{version} (Minecraft 26.1.x)",
         "asset_pattern": "CrowBar-26.1.x-{version}.jar",
-        "jar_pattern": "*/version26/build/libs/CrowBar-26.1.x-{version}.jar",
+        "jar_pattern": "*/version26_1/build/libs/CrowBar-26.1.x-{version}.jar",
+        "dependencies": []
+      },
+      {
+        "slug": "crowbar-26.2",
+        "project_id": "yP7IdsBH",
+        "game_versions": [
+          "26.2"
+        ],
+        "loaders": ["fabric"],
+        "environment": "client_only",
+        "version_number": "{version}+mc26.2",
+        "name": "CrowBar v{version} (Minecraft 26.2)",
+        "asset_pattern": "CrowBar-26.x-{version}.jar",
+        "jar_pattern": "*/version26/build/libs/CrowBar-26.x-{version}.jar",
         "dependencies": []
       }
     ]
