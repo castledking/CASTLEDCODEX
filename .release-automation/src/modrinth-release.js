@@ -26,6 +26,24 @@ function loadRepoConfig(repoName) {
   return config[repoName] || null;
 }
 
+const DOCS_NAME_MAP = {
+  Allium: 'Allium',
+  CrowBar: 'CrowBar',
+  GPExpansion: 'GPX',
+  GriefPrevention3D: 'GP3D',
+};
+
+function loadDocsDependencies(repoName) {
+  try {
+    const docsPath = '../../../docs/dependencies.json';
+    const data = JSON.parse(readFileSync(new URL(docsPath, import.meta.url), 'utf-8'));
+    const key = DOCS_NAME_MAP[repoName] || repoName;
+    return data[key] || null;
+  } catch {
+    return null;
+  }
+}
+
 function findJar(jarDir, pattern) {
   if (!pattern) return '';
   const glob = pattern.replace(/\{version\}/g, env('VERSION'));
@@ -122,7 +140,7 @@ async function main() {
           gameVersions: project.game_versions || [],
           loaders: project.loaders || ['paper'],
           jarPaths: resolvedJars,
-          dependencies: project.dependencies || [],
+          dependencies: loadDocsDependencies(repoName) || project.dependencies || [],
           environment: project.environment,
           versionType: 'release', featured: false, status: 'listed',
         });
@@ -145,7 +163,7 @@ async function main() {
         changelogMd,
         gameVersions: repoConfig.game_versions || [],
         loaders: repoConfig.loaders || ['paper'],
-        jarPath, dependencies: repoConfig.dependencies || [],
+        jarPath, dependencies: loadDocsDependencies(repoName) || repoConfig.dependencies || [],
         environment: repoConfig.environment,
         versionType: 'release', featured: false, status: 'listed',
       });

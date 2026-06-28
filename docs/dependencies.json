@@ -1,0 +1,49 @@
+{
+  "GriefPrevention3D": [
+    {
+      "project_id": "ayRaM8J7",
+      "dependency_type": "optional"
+    },
+    {
+      "project_id": "lKEzGugV",
+      "dependency_type": "optional"
+    },
+    {
+      "project_id": "ijC5dDkD",
+      "dependency_type": "optional"
+    }
+  ],
+  "GPExpansion": [
+    {
+      "project_id": "O4o4mKaq",
+      "dependency_type": "required"
+    },
+    {
+      "project_id": "pqVXF7b5",
+      "dependency_type": "optional"
+    }
+  ],
+  "Allium": [
+    {
+      "project_id": "ayRaM8J7",
+      "dependency_type": "optional"
+    },
+    {
+      "project_id": "UmLGoGij",
+      "dependency_type": "optional"
+    },
+    {
+      "project_id": "lKEzGugV",
+      "dependency_type": "optional"
+    },
+    {
+      "project_id": "HYKaKraK",
+      "dependency_type": "optional"
+    },
+    {
+      "project_id": "Vebnzrzj",
+      "dependency_type": "optional"
+    }
+  ],
+  "CrowBar": []
+}
