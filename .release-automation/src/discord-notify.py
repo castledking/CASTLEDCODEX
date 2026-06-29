@@ -109,7 +109,10 @@ def main():
         req = urllib.request.Request(
             f"{webhook_url}/messages/{msg_id}",
             data=payload_json.encode("utf-8"),
-            headers={"Content-Type": "application/json"},
+            headers={
+                "Content-Type": "application/json",
+                "User-Agent": "CastledReleaseAutomation/1.0",
+            },
             method="PATCH",
         )
     else:
