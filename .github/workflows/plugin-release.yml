@@ -90,7 +90,7 @@ jobs:
           case "$REPO_NAME" in
             Allium)
               echo "default_ref=master" >> "$GITHUB_OUTPUT"
-              echo "java=21" >> "$GITHUB_OUTPUT"
+              echo "java=25" >> "$GITHUB_OUTPUT"
               echo "cache=maven" >> "$GITHUB_OUTPUT"
               echo "docs_name=Allium" >> "$GITHUB_OUTPUT"
               ;;
