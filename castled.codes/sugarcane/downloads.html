@@ -294,10 +294,10 @@
                     <!-- SIDEBAR -->
                     <aside class="sc-dl-sidebar">
                         <div class="sc-dl-sidebar__title">
-                            Paper API
+                            Minecraft Version
                         </div>
 
-                        <a href="#" class="sc-dl-sidebar__link active">
+                        <a href="#" class="sc-dl-sidebar__link active" data-version="26.1.2">
                             <svg
                                 width="14"
                                 height="14"
@@ -323,13 +323,7 @@
                             >
                         </a>
 
-                        <div class="sc-dl-sidebar__sep"></div>
-
-                        <div class="sc-dl-sidebar__title">
-                            Minecraft Version
-                        </div>
-
-                        <a href="#" class="sc-dl-sidebar__link">
+                        <a href="#" class="sc-dl-sidebar__link" data-version="1.21.11">
                             <svg
                                 width="14"
                                 height="14"
@@ -514,7 +508,7 @@
                             <div class="sc-requirements__grid">
                                 <div class="sc-req-item">
                                     <span class="sc-req-item__key">Java</span>
-                                    <span class="sc-req-item__val">21+</span>
+                                    <span class="sc-req-item__val">25+</span>
                                 </div>
                                 <div class="sc-req-item">
                                     <span class="sc-req-item__key"
@@ -541,8 +535,9 @@
                     <!-- MAIN CONTENT -->
                     <main class="sc-dl-main">
                         <!-- Version tabs -->
-                        <div class="sc-tabs">
-                            <button class="sc-tab active">26.1.2</button>
+                        <div class="sc-tabs" id="version-tabs">
+                            <button class="sc-tab active" data-version="26.1.2">26.1.2</button>
+                            <button class="sc-tab" data-version="1.21.11">1.21.11</button>
                         </div>
 
                         <!-- ---- CURRENT RELEASE ---- -->
@@ -697,6 +692,7 @@
 
                         <!-- ---- ALL BUILDS ---- -->
                         <h3
+                            id="all-builds-title"
                             style="
                                 font-size: 15px;
                                 font-weight: 700;
@@ -717,10 +713,10 @@
                                     d="M1.5 1.75C1.5.784 2.284 0 3.25 0h7.5C11.716 0 12.5.784 12.5 1.75v11.5c0 .967-.784 1.75-1.75 1.75h-7.5A1.75 1.75 0 011.5 13.25V1.75zm1.75-.25a.25.25 0 00-.25.25v11.5c0 .138.112.25.25.25h7.5a.25.25 0 00.25-.25V1.75a.25.25 0 00-.25-.25h-7.5zM3 3.75A.75.75 0 013.75 3h5.5a.75.75 0 010 1.5h-5.5A.75.75 0 013 3.75zm0 3A.75.75 0 013.75 6h5.5a.75.75 0 010 1.5h-5.5A.75.75 0 013 6.75zm0 3a.75.75 0 01.75-.75H7a.75.75 0 010 1.5H3.75A.75.75 0 013 9.75z"
                                 />
                             </svg>
-                            All Builds — 26.1.2
+                            All Builds — <span id="current-version">26.1.2</span>
                         </h3>
 
-                        <div class="sc-builds-table">
+                        <div class="sc-builds-table" id="builds-table">
                             <div class="sc-builds-table__header">
                                 <span class="col-build">Build</span>
                                 <span class="col-file">File</span>
@@ -729,61 +725,7 @@
                                 <span class="col-size">Size</span>
                                 <span class="col-dl">Download</span>
                             </div>
-
-                            <!-- Build 4 — latest -->
-                            <div class="sc-builds-table__row">
-                                <span class="build-num">#4</span>
-                                <span
-                                    class="build-name"
-                                    style="color: var(--text); font-size: 13px"
-                                >
-                                    sugarcane-26.1.2-4.jar
-                                    <span
-                                        class="build-status build-status--stable"
-                                        style="margin-left: 6px"
-                                        >● stable</span
-                                    >
-                                </span>
-                                <span
-                                    class="build-version"
-                                    style="
-                                        color: var(--text-muted);
-                                        font-size: 13px;
-                                        font-family: var(--font-mono);
-                                    "
-                                    >26.1.2</span
-                                >
-                                <span class="build-date">Jun 2025</span>
-                                <span
-                                    class="build-size"
-                                    style="
-                                        color: var(--text-muted);
-                                        font-size: 13px;
-                                    "
-                                    >~50 MB</span
-                                >
-                                <span class="build-dl">
-                                    <a
-                                        href="/sugarcane/dl/sugarcane-26.1.2-4.jar"
-                                    >
-                                        <svg
-                                            width="13"
-                                            height="13"
-                                            viewBox="0 0 16 16"
-                                            fill="currentColor"
-                                        >
-                                            <path
-                                                d="M2.75 14A1.75 1.75 0 011 12.25v-2.5a.75.75 0 011.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 00.25-.25v-2.5a.75.75 0 011.5 0v2.5A1.75 1.75 0 0113.25 14H2.75z"
-                                            />
-                                            <path
-                                                d="M7.25 7.689V2a.75.75 0 011.5 0v5.689l1.97-1.97a.75.75 0 111.06 1.06l-3.25 3.25a.75.75 0 01-1.06 0L4.22 6.78a.75.75 0 011.06-1.06l1.97 1.97z"
-                                            />
-                                        </svg>
-                                        .jar
-                                    </a>
-                                </span>
-                            </div>
-
+                            <!-- Builds will be loaded dynamically here -->
                         </div>
                         <!-- /.sc-builds-table -->
 
@@ -841,5 +783,172 @@
                 </nav>
             </div>
         </footer>
+
+        <script>
+            let currentVersion = '26.1.2';
+            let buildsData = null;
+
+            async function loadBuildsData() {
+                try {
+                    const response = await fetch('/sugarcane/dl/builds.json');
+                    buildsData = await response.json();
+                    renderBuilds(currentVersion);
+                } catch (error) {
+                    console.error('Failed to load builds data:', error);
+                }
+            }
+
+            function renderBuilds(version) {
+                if (!buildsData || !buildsData.versions[version]) return;
+
+                const builds = buildsData.versions[version].builds;
+                const latestBuild = builds[0];
+                
+                // Update current version display
+                document.getElementById('current-version').textContent = version;
+                
+                // Update latest release card
+                const latestCard = document.getElementById('latest');
+                if (latestCard) {
+                    const metaGrid = latestCard.querySelector('.sc-dl-card__meta-grid');
+                    const actions = latestCard.querySelector('.sc-dl-card__actions');
+                    const checksum = latestCard.querySelector('.sc-checksum code');
+                    
+                    if (metaGrid) {
+                        metaGrid.innerHTML = `
+                            <div class="sc-dl-meta">
+                                <span class="sc-dl-meta__label">Minecraft</span>
+                                <span class="sc-dl-meta__value">${version}</span>
+                            </div>
+                            <div class="sc-dl-meta">
+                                <span class="sc-dl-meta__label">Build</span>
+                                <span class="sc-dl-meta__value">#${latestBuild.number}</span>
+                            </div>
+                            <div class="sc-dl-meta">
+                                <span class="sc-dl-meta__label">Java</span>
+                                <span class="sc-dl-meta__value">25+</span>
+                            </div>
+                            <div class="sc-dl-meta">
+                                <span class="sc-dl-meta__label">File size</span>
+                                <span class="sc-dl-meta__value">${latestBuild.size}</span>
+                            </div>
+                        `;
+                    }
+                    
+                    if (actions) {
+                        actions.innerHTML = `
+                            <a href="/sugarcane/dl/${version}/${latestBuild.number}/${latestBuild.file}" class="sc-btn sc-btn--primary sc-btn--lg">
+                                <svg viewBox="0 0 16 16" fill="currentColor">
+                                    <path d="M2.75 14A1.75 1.75 0 011 12.25v-2.5a.75.75 0 011.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 00.25-.25v-2.5a.75.75 0 011.5 0v2.5A1.75 1.75 0 0113.25 14H2.75z"/>
+                                    <path d="M7.25 7.689V2a.75.75 0 011.5 0v5.689l1.97-1.97a.75.75 0 111.06 1.06l-3.25 3.25a.75.75 0 01-1.06 0L4.22 6.78a.75.75 0 011.06-1.06l1.97 1.97z"/>
+                                </svg>
+                                ${latestBuild.file}
+                            </a>
+                            <a href="https://github.com/castledking/sugarcane/releases" target="_blank" rel="noopener" class="sc-btn sc-btn--ghost">
+                                <svg viewBox="0 0 16 16" fill="currentColor">
+                                    <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
+                                </svg>
+                                Release notes
+                            </a>
+                        `;
+                    }
+                    
+                    if (checksum && latestBuild.sha256 && latestBuild.sha256 !== 'pending') {
+                        checksum.textContent = latestBuild.sha256;
+                    }
+                }
+                
+                // Render builds table
+                const buildsTable = document.getElementById('builds-table');
+                if (buildsTable) {
+                    const rows = builds.map(build => `
+                        <div class="sc-builds-table__row" data-build-number="${build.number}" style="cursor: pointer; ${build.number === latestBuild.number ? 'background: var(--accent-dark);' : ''}">
+                            <span class="build-num">#${build.number}</span>
+                            <span class="build-name" style="color: var(--text); font-size: 13px">
+                                ${build.file}
+                                ${build.number === latestBuild.number ? '<span class="build-status build-status--stable" style="margin-left: 6px">● stable</span>' : ''}
+                            </span>
+                            <span class="build-version" style="color: var(--text-muted); font-size: 13px; font-family: var(--font-mono)">${version}</span>
+                            <span class="build-date">${build.date}</span>
+                            <span class="build-size" style="color: var(--text-muted); font-size: 13px">${build.size}</span>
+                            <span class="build-dl">
+                                <a href="/sugarcane/dl/${version}/${build.number}/${build.file}" onclick="event.stopPropagation()">
+                                    <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor">
+                                        <path d="M2.75 14A1.75 1.75 0 011 12.25v-2.5a.75.75 0 011.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 00.25-.25v-2.5a.75.75 0 011.5 0v2.5A1.75 1.75 0 0113.25 14H2.75z"/>
+                                        <path d="M7.25 7.689V2a.75.75 0 011.5 0v5.689l1.97-1.97a.75.75 0 111.06 1.06l-3.25 3.25a.75.75 0 01-1.06 0L4.22 6.78a.75.75 0 011.06-1.06l1.97 1.97z"/>
+                                    </svg>
+                                    .jar
+                                </a>
+                            </span>
+                        </div>
+                    `).join('');
+                    
+                    buildsTable.innerHTML = `
+                        <div class="sc-builds-table__header">
+                            <span class="col-build">Build</span>
+                            <span class="col-file">File</span>
+                            <span class="col-version">MC Version</span>
+                            <span class="col-date">Date</span>
+                            <span class="col-size">Size</span>
+                            <span class="col-dl">Download</span>
+                        </div>
+                        ${rows}
+                    `;
+                    
+                    // Add click handlers to build rows
+                    buildsTable.querySelectorAll('.sc-builds-table__row[data-build-number]').forEach(row => {
+                        row.addEventListener('click', () => {
+                            const buildNumber = parseInt(row.dataset.buildNumber);
+                            const selectedBuild = builds.find(b => b.number === buildNumber);
+                            if (selectedBuild) {
+                                // Update row highlighting
+                                buildsTable.querySelectorAll('.sc-builds-table__row').forEach(r => {
+                                    r.style.background = '';
+                                });
+                                row.style.background = 'var(--accent-dark)';
+                                
+                                // Update build card with selected build
+                                updateBuildCard(selectedBuild, version);
+                            }
+                        });
+                    });
+                }
+            }
+
+            // Tab switching
+            document.getElementById('version-tabs').addEventListener('click', (e) => {
+                if (e.target.classList.contains('sc-tab')) {
+                    switchVersion(e.target.dataset.version);
+                }
+            });
+
+            // Sidebar link switching
+            document.querySelectorAll('.sc-dl-sidebar__link[data-version]').forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    switchVersion(e.currentTarget.dataset.version);
+                });
+            });
+
+            function switchVersion(version) {
+                currentVersion = version;
+                
+                // Update tabs
+                document.querySelectorAll('.sc-tab').forEach(tab => {
+                    tab.classList.toggle('active', tab.dataset.version === version);
+                });
+                
+                // Update sidebar links
+                document.querySelectorAll('.sc-dl-sidebar__link[data-version]').forEach(link => {
+                    link.classList.toggle('active', link.dataset.version === version);
+                });
+                
+                // Re-render builds
+                renderBuilds(version);
+            }
+
+            // Initial load
+            loadBuildsData();
+        </script>
     </body>
 </html>

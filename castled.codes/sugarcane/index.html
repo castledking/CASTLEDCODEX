@@ -192,7 +192,7 @@
                     </a>
                 </div>
 
-                <div class="sc-hero__version-badge sc-anim-4">
+                <div class="sc-hero__version-badge sc-anim-4" id="version-badge">
                     <svg
                         width="13"
                         height="13"
@@ -203,8 +203,7 @@
                             d="M1 7.775V2.75C1 1.784 1.784 1 2.75 1h5.025c.464 0 .91.184 1.238.513l6.25 6.25a1.75 1.75 0 010 2.474l-5.026 5.026a1.75 1.75 0 01-2.474 0l-6.25-6.25A1.752 1.752 0 011 7.775zm1.5 0c0 .064.025.125.073.173l6.25 6.25a.25.25 0 00.354 0l5.025-5.025a.25.25 0 000-.354l-6.25-6.25a.25.25 0 00-.177-.073H2.75a.25.25 0 00-.25.25v5.025zM6 5a1 1 0 100 2 1 1 0 000-2z"
                         />
                     </svg>
-                    Latest release: <code>sugarcane-1.21.11-4.jar</code> /
-                    <code>sugarcane-26.1.2-4.jar</code>
+                    Loading version...
                 </div>
             </div>
         </section>
@@ -510,104 +509,15 @@
 
                 <div class="sc-dl-preview">
                     <div class="sc-dl-preview__info">
-                        <div class="sc-dl-preview__name">
-                            sugarcane-1.21.11-4.jar &bull;
-                            sugarcane-26.1.2-4.jar
-                            <span class="version-tag">1.21.11</span>
+                        <div class="sc-dl-preview__name" id="dl-preview-name">
+                            Loading...
                         </div>
-                        <div class="sc-dl-preview__meta">
-                            <span>
-                                <svg
-                                    width="13"
-                                    height="13"
-                                    viewBox="0 0 16 16"
-                                    fill="currentColor"
-                                >
-                                    <path
-                                        d="M1.75 1A1.75 1.75 0 000 2.75v10.5C0 14.216.784 15 1.75 15h12.5A1.75 1.75 0 0016 13.25V4.75A1.75 1.75 0 0014.25 3H7.5L5.982 1.482A1.75 1.75 0 004.75 1H1.75z"
-                                    />
-                                </svg>
-                                1.21.11 / 26.1.2
-                            </span>
-                            <span>
-                                <svg
-                                    width="13"
-                                    height="13"
-                                    viewBox="0 0 16 16"
-                                    fill="currentColor"
-                                >
-                                    <path
-                                        d="M8 9.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"
-                                    />
-                                    <path
-                                        fill-rule="evenodd"
-                                        d="M8 0a8 8 0 100 16A8 8 0 008 0zM1.5 8a6.5 6.5 0 1113 0 6.5 6.5 0 01-13 0z"
-                                    />
-                                </svg>
-                                Build 4
-                            </span>
-                            <span>
-                                <svg
-                                    width="13"
-                                    height="13"
-                                    viewBox="0 0 16 16"
-                                    fill="currentColor"
-                                >
-                                    <path
-                                        d="M1.75 2.5a.25.25 0 00-.25.25v7.5c0 .138.112.25.25.25h12.5a.25.25 0 00.25-.25v-7.5a.25.25 0 00-.25-.25H1.75zM0 2.75C0 1.784.784 1 1.75 1h12.5c.966 0 1.75.784 1.75 1.75v7.5A1.75 1.75 0 0114.25 12h-12.5A1.75 1.75 0 010 10.25v-7.5zM8 13.5a.75.75 0 01.75.75v.75a.75.75 0 01-1.5 0v-.75A.75.75 0 018 13.5zM4.5 14.25a.75.75 0 01.75-.75h5.5a.75.75 0 010 1.5h-5.5a.75.75 0 01-.75-.75z"
-                                    />
-                                </svg>
-                                Java 21+
-                            </span>
-                            <span>
-                                <svg
-                                    width="13"
-                                    height="13"
-                                    viewBox="0 0 16 16"
-                                    fill="currentColor"
-                                >
-                                    <path
-                                        d="M5 8a1 1 0 110-2 1 1 0 010 2zm-1.5 3.5a.5.5 0 01.5-.5h7a.5.5 0 010 1h-7a.5.5 0 01-.5-.5zm-2-9A1.5 1.5 0 013 1h10a1.5 1.5 0 011.5 1.5v11A1.5 1.5 0 0113 15H3a1.5 1.5 0 01-1.5-1.5v-11zm1.5 0a.5.5 0 00-.5.5v11a.5.5 0 00.5.5h10a.5.5 0 00.5-.5v-11a.5.5 0 00-.5-.5H3z"
-                                    />
-                                </svg>
-                                ~50 MB
-                            </span>
+                        <div class="sc-dl-preview__meta" id="dl-preview-meta">
+                            Loading...
                         </div>
                     </div>
-                    <div class="sc-dl-preview__actions">
-                        <a
-                            href="/sugarcane/dl/sugarcane-1.21.11-4.jar"
-                            class="sc-btn sc-btn--primary"
-                        >
-                            <svg viewBox="0 0 16 16" fill="currentColor">
-                                <path
-                                    d="M2.75 14A1.75 1.75 0 011 12.25v-2.5a.75.75 0 011.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 00.25-.25v-2.5a.75.75 0 011.5 0v2.5A1.75 1.75 0 0113.25 14H2.75z"
-                                />
-                                <path
-                                    d="M7.25 7.689V2a.75.75 0 011.5 0v5.689l1.97-1.97a.75.75 0 111.06 1.06l-3.25 3.25a.75.75 0 01-1.06 0L4.22 6.78a.75.75 0 011.06-1.06l1.97 1.97z"
-                                />
-                            </svg>
-                            sugarcane-1.21.11-4.jar
-                        </a>
-                        <a
-                            href="/sugarcane/dl/sugarcane-26.1.2-4.jar"
-                            class="sc-btn sc-btn--secondary"
-                        >
-                            <svg viewBox="0 0 16 16" fill="currentColor">
-                                <path
-                                    d="M2.75 14A1.75 1.75 0 011 12.25v-2.5a.75.75 0 011.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 00.25-.25v-2.5a.75.75 0 011.5 0v2.5A1.75 1.75 0 0113.25 14H2.75z"
-                                />
-                                <path
-                                    d="M7.25 7.689V2a.75.75 0 011.5 0v5.689l1.97-1.97a.75.75 0 111.06 1.06l-3.25 3.25a.75.75 0 01-1.06 0L4.22 6.78a.75.75 0 011.06-1.06l1.97 1.97z"
-                                />
-                            </svg>
-                            sugarcane-26.1.2-4.jar
-                        </a>
-                        <a
-                            href="/sugarcane/downloads"
-                            class="sc-btn sc-btn--ghost"
-                            >All builds</a
-                        >
+                    <div class="sc-dl-preview__actions" id="dl-preview-actions">
+                        Loading...
                     </div>
                 </div>
 
@@ -676,5 +586,83 @@
                 </nav>
             </div>
         </footer>
+
+        <script>
+            async function loadLatestVersion() {
+                try {
+                    const response = await fetch('/sugarcane/dl/builds.json');
+                    const data = await response.json();
+                    
+                    // Get latest 26.1.2 build
+                    const latest2612 = data.versions['26.1.2'].builds[0];
+                    const latest12111 = data.versions['1.21.11'].builds[0];
+                    
+                    const versionBadge = document.getElementById('version-badge');
+                    versionBadge.innerHTML = `
+                        <svg width="13" height="13" viewBox="0 0 16 16" fill="#8b949e">
+                            <path d="M1 7.775V2.75C1 1.784 1.784 1 2.75 1h5.025c.464 0 .91.184 1.238.513l6.25 6.25a1.75 1.75 0 010 2.474l-5.026 5.026a1.75 1.75 0 01-2.474 0l-6.25-6.25A1.752 1.752 0 011 7.775zm1.5 0c0 .064.025.125.073.173l6.25 6.25a.25.25 0 00.354 0l5.025-5.025a.25.25 0 000-.354l-6.25-6.25a.25.25 0 00-.177-.073H2.75a.25.25 0 00-.25.25v5.025zM6 5a1 1 0 100 2 1 1 0 000-2z"/>
+                        </svg>
+                        Latest release: <code>sugarcane-26.1.2-${latest2612.number}.jar</code>
+                    `;
+                    
+                    // Update download preview section
+                    const dlPreviewName = document.querySelector('.sc-dl-preview__name');
+                    const dlPreviewMeta = document.querySelector('.sc-dl-preview__meta');
+                    const dlActions = document.querySelector('.sc-dl-preview__actions');
+                    
+                    if (dlPreviewName) {
+                        dlPreviewName.innerHTML = `sugarcane-26.1.2-${latest2612.number}.jar <span class="version-tag">26.1.2</span>`;
+                    }
+                    
+                    if (dlPreviewMeta) {
+                        dlPreviewMeta.innerHTML = `
+                            <span>
+                                <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor">
+                                    <path d="M1.75 1A1.75 1.75 0 000 2.75v10.5C0 14.216.784 15 1.75 15h12.5A1.75 1.75 0 0016 13.25V4.75A1.75 1.75 0 0014.25 3H7.5L5.982 1.482A1.75 1.75 0 004.75 1H1.75z"/>
+                                </svg>
+                                26.1.2
+                            </span>
+                            <span>
+                                <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor">
+                                    <path d="M8 9.5a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/>
+                                    <path fill-rule="evenodd" d="M8 0a8 8 0 100 16A8 8 0 008 0zM1.5 8a6.5 6.5 0 1113 0 6.5 6.5 0 01-13 0z"/>
+                                </svg>
+                                Build ${latest2612.number}
+                            </span>
+                            <span>
+                                <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor">
+                                    <path d="M1.75 2.5a.25.25 0 00-.25.25v7.5c0 .138.112.25.25.25h12.5a.25.25 0 00.25-.25v-7.5a.25.25 0 00-.25-.25H1.75zM0 2.75C0 1.784.784 1 1.75 1h12.5c.966 0 1.75.784 1.75 1.75v7.5A1.75 1.75 0 0114.25 12h-12.5A1.75 1.75 0 010 10.25v-7.5zM8 13.5a.75.75 0 01.75.75v.75a.75.75 0 01-1.5 0v-.75A.75.75 0 018 13.5zM4.5 14.25a.75.75 0 01.75-.75h5.5a.75.75 0 010 1.5h-5.5a.75.75 0 01-.75-.75z"/>
+                                </svg>
+                                Java 25+
+                            </span>
+                            <span>
+                                <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor">
+                                    <path d="M5 8a1 1 0 110-2 1 1 0 010 2zm-1.5 3.5a.5.5 0 01.5-.5h7a.5.5 0 010 1h-7a.5.5 0 01-.5-.5zm-2-9A1.5 1.5 0 013 1h10a1.5 1.5 0 011.5 1.5v11A1.5 1.5 0 0113 15H3a1.5 1.5 0 01-1.5-1.5v-11zm1.5 0a.5.5 0 00-.5.5v11a.5.5 0 00.5.5h10a.5.5 0 00.5-.5v-11a.5.5 0 00-.5-.5H3z"/>
+                                </svg>
+                                ${latest2612.size}
+                            </span>
+                        `;
+                    }
+                    
+                    if (dlActions) {
+                        dlActions.innerHTML = `
+                            <a href="/sugarcane/dl/26.1.2/${latest2612.number}/${latest2612.file}" class="sc-btn sc-btn--primary">
+                                <svg viewBox="0 0 16 16" fill="currentColor">
+                                    <path d="M2.75 14A1.75 1.75 0 011 12.25v-2.5a.75.75 0 011.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 00.25-.25v-2.5a.75.75 0 011.5 0v2.5A1.75 1.75 0 0113.25 14H2.75z"/>
+                                    <path d="M7.25 7.689V2a.75.75 0 011.5 0v5.689l1.97-1.97a.75.75 0 111.06 1.06l-3.25 3.25a.75.75 0 01-1.06 0L4.22 6.78a.75.75 0 011.06-1.06l1.97 1.97z"/>
+                                </svg>
+                                sugarcane-26.1.2-${latest2612.number}.jar
+                            </a>
+                            <a href="/sugarcane/downloads" class="sc-btn sc-btn--ghost">All builds</a>
+                        `;
+                    }
+                } catch (error) {
+                    console.error('Failed to load version info:', error);
+                    document.getElementById('version-badge').innerHTML = 'Latest release: sugarcane-26.1.2-5.jar';
+                }
+            }
+            
+            loadLatestVersion();
+        </script>
     </body>
 </html>
