@@ -1,4 +1,4 @@
-name: Plugin Release Automation
+name: Release Automation
 
 on:
   workflow_dispatch:
@@ -9,6 +9,7 @@ on:
         type: choice
         options:
           - Allium
+          - Axion
           - CrowBar
           - Allium + CrowBar
           - GPExpansion
@@ -37,12 +38,12 @@ on:
         default: true
         type: boolean
       publish_modrinth:
-        description: Publish to Modrinth.
+        description: Publish to Modrinth. Ignored for Axion.
         required: false
         default: true
         type: boolean
       publish_spigot:
-        description: Publish to SpigotMC. Ignored for CrowBar.
+        description: Publish to SpigotMC. Ignored for Axion and CrowBar.
         required: false
         default: true
         type: boolean
@@ -52,12 +53,12 @@ on:
         default: true
         type: boolean
       publish_hangar:
-        description: Publish to Hangar.
+        description: Publish to Hangar. Ignored for Axion.
         required: false
         default: true
         type: boolean
       notify_discord:
-        description: Send the release Discord notification.
+        description: Send the release Discord notification. Ignored for Axion.
         required: false
         default: true
         type: boolean
@@ -126,6 +127,12 @@ jobs:
               echo "cache=maven" >> "$GITHUB_OUTPUT"
               echo "docs_name=Allium" >> "$GITHUB_OUTPUT"
               ;;
+            Axion)
+              echo "default_ref=main" >> "$GITHUB_OUTPUT"
+              echo "java=25" >> "$GITHUB_OUTPUT"
+              echo "cache=gradle" >> "$GITHUB_OUTPUT"
+              echo "docs_name=Axion" >> "$GITHUB_OUTPUT"
+              ;;
             CrowBar)
               echo "default_ref=main" >> "$GITHUB_OUTPUT"
               echo "java=25" >> "$GITHUB_OUTPUT"
@@ -165,6 +172,7 @@ jobs:
           token: ${{ secrets.RELEASE_GITHUB_TOKEN || github.token }}
 
       - name: Install release automation dependencies
+        if: ${{ matrix.repository != 'Axion' }}
         run: npm ci --prefix .release-automation
 
       - name: Set up JDK
@@ -211,6 +219,37 @@ jobs:
               jar=$(find target -name "Allium*.jar" -not -name "*-javadoc.jar" -not -name "*-sources.jar" | head -n1)
               cp "$jar" "$assets_dir/Allium.jar"
               ;;
+            Axion)
+              declared_version=$(awk -F= '$1 == "mod_version" { print $2 }' gradle.properties)
+              if [ "$declared_version" != "$VERSION" ]; then
+                echo "::error::Axion gradle.properties declares v${declared_version}, but v${VERSION} was requested"
+                exit 1
+              fi
+
+              chmod +x gradlew build-axion.sh
+              ./build-axion.sh all
+
+              range_tags=(
+                "mc1.21-1.21.1"
+                "mc1.21.2-1.21.3"
+                "mc1.21.4"
+                "mc1.21.5"
+                "mc1.21.6-1.21.8"
+                "mc1.21.9-1.21.11"
+                "mc26.1.x"
+              )
+              for range_tag in "${range_tags[@]}"; do
+                mod_jar="build/libs/${range_tag}/Axion-v${VERSION}-${range_tag}.jar"
+                paper_jar="paper-plugin/build/libs/${range_tag}/AxionPaper-v${VERSION}-${range_tag}.jar"
+                for artifact in "$mod_jar" "$paper_jar"; do
+                  if [ ! -f "$artifact" ]; then
+                    echo "::error::Missing Axion release artifact: $artifact"
+                    exit 1
+                  fi
+                  cp "$artifact" "$assets_dir/"
+                done
+              done
+              ;;
             CrowBar)
               sed -i "s/^mod_version=.*/mod_version=${VERSION}/" gradle.properties
               ./gradlew :version21:build :version26_1:build :version26_2:build --no-daemon
@@ -240,9 +279,11 @@ jobs:
           primary_jar=$(head -n1 "$artifacts_file")
           jar_paths=$(paste -sd, "$artifacts_file")
 
-          echo "artifacts_file=$artifacts_file" >> "$GITHUB_OUTPUT"
-          echo "primary_jar=$primary_jar" >> "$GITHUB_OUTPUT"
-          echo "jar_paths=$jar_paths" >> "$GITHUB_OUTPUT"
+          {
+            echo "artifacts_file=$artifacts_file"
+            echo "primary_jar=$primary_jar"
+            echo "jar_paths=$jar_paths"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Prepare release notes
         id: notes
@@ -258,6 +299,9 @@ jobs:
 
           if [ -f "$source_notes" ]; then
             cp "$source_notes" "$notes_path"
+          elif [ "$REPO_NAME" = "Axion" ]; then
+            echo "::error::Missing Axion release notes: $source_notes"
+            exit 1
           else
             {
               echo "${REPO_NAME} v${VERSION}"
@@ -274,10 +318,12 @@ jobs:
           body_path="$notes_dir/v${VERSION}-body.md"
           tail -n +2 "$notes_path" > "$body_path"
 
-          echo "path=$notes_path" >> "$GITHUB_OUTPUT"
-          echo "body_path=$body_path" >> "$GITHUB_OUTPUT"
-          echo "dir=$notes_dir" >> "$GITHUB_OUTPUT"
-          echo "title=$title" >> "$GITHUB_OUTPUT"
+          {
+            echo "path=$notes_path"
+            echo "body_path=$body_path"
+            echo "dir=$notes_dir"
+            echo "title=$title"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Create or update public GitHub release
         if: ${{ inputs.create_github_release && !inputs.dry_run }}
@@ -315,7 +361,7 @@ jobs:
           fi
 
       - name: Publish to Modrinth
-        if: ${{ inputs.publish_modrinth && !inputs.dry_run }}
+        if: ${{ inputs.publish_modrinth && !inputs.dry_run && matrix.repository != 'Axion' }}
         env:
           MODRINTH_API_KEY: ${{ secrets.MODRINTH_API_KEY || secrets.MODRINTH_TOKEN }}
           JAR_PATH: ${{ steps.build.outputs.primary_jar }}
@@ -330,11 +376,11 @@ jobs:
           node .release-automation/src/modrinth-release.js
 
       - name: Build SpigotMC automation image
-        if: ${{ inputs.publish_spigot && matrix.repository != 'CrowBar' }}
+        if: ${{ inputs.publish_spigot && matrix.repository != 'Axion' && matrix.repository != 'CrowBar' }}
         run: docker build -t castled-release-automation .release-automation
 
       - name: Publish to SpigotMC
-        if: ${{ inputs.publish_spigot && matrix.repository != 'CrowBar' }}
+        if: ${{ inputs.publish_spigot && matrix.repository != 'Axion' && matrix.repository != 'CrowBar' }}
         env:
           SPIGOT_USERNAME: ${{ secrets.SPIGOT_USERNAME }}
           SPIGOT_PASSWORD: ${{ secrets.SPIGOT_PASSWORD }}
@@ -358,7 +404,7 @@ jobs:
             castled-release-automation
 
       - name: Upload SpigotMC debug artifacts
-        if: ${{ failure() && inputs.publish_spigot && matrix.repository != 'CrowBar' }}
+        if: ${{ failure() && inputs.publish_spigot && matrix.repository != 'Axion' && matrix.repository != 'CrowBar' }}
         uses: actions/upload-artifact@v4
         with:
           name: spigot-debug
@@ -380,7 +426,7 @@ jobs:
           node .release-automation/src/curseforge-release.js
 
       - name: Publish to Hangar
-        if: ${{ inputs.publish_hangar && matrix.repository != 'CrowBar' }}
+        if: ${{ inputs.publish_hangar && matrix.repository != 'Axion' && matrix.repository != 'CrowBar' }}
         env:
           HANGAR_API_KEY: ${{ secrets.HANGAR_API_KEY }}
           JAR_PATH: ${{ steps.build.outputs.primary_jar }}
@@ -395,7 +441,7 @@ jobs:
           node .release-automation/src/hangar-release.js
 
       - name: Send Discord notification
-        if: ${{ inputs.notify_discord && !inputs.dry_run }}
+        if: ${{ inputs.notify_discord && !inputs.dry_run && matrix.repository != 'Axion' }}
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           DISCORD_CONFIG_PATH: .release-automation/discord/${{ matrix.repository }}.yml

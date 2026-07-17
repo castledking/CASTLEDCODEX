@@ -22,8 +22,8 @@
   var pluginSelect = document.getElementById("plugin-select");
   var downloadBtn = document.getElementById("plugin-download-btn");
   var downloadLogo = document.getElementById("plugin-download-logo");
-  var profileVideo = document.querySelector(".profile-pic-wrap video.profile-pic");
-  var profileImg = document.querySelector(".profile-pic-wrap .profile-pic-img");
+  var profileVideo = authTrigger ? authTrigger.querySelector("video.profile-pic") : null;
+  var profileImg = authTrigger ? authTrigger.querySelector("img.profile-pic") : null;
   var discordPresence = document.getElementById("profile-discord-presence");
   var discordCount = document.getElementById("profile-discord-count");
 
@@ -144,6 +144,7 @@
 
     var allowed = isSessionAllowed(data);
     authTrigger.classList.toggle("is-auth-disabled", !allowed);
+    authTrigger.classList.toggle("is-visible", allowed);
     authTrigger.setAttribute("aria-label", allowed ? "Open owner sign in" : "Owner sign in unavailable");
     authTrigger.setAttribute("aria-disabled", allowed ? "false" : "true");
   }

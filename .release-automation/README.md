@@ -1,38 +1,58 @@
 # Release Automation
 
-This directory holds the private controller-side release automation for:
+This directory contains the controller-side release tooling used by
+`.github/workflows/plugin-release.yml` for:
 
 - Allium
+- Axion
 - CrowBar
 - GPExpansion
 - GriefPrevention3D
 
-Run `.github/workflows/plugin-release.yml` manually from GitHub Actions. The
-workflow checks out the selected public repo, builds the release artifact, creates
-or updates the public GitHub release, and publishes to the configured release
-channels.
+Run the workflow manually from GitHub Actions, choose a repository and version,
+and optionally select a source ref. The workflow checks out the public repository,
+builds its release artifacts, reads the controller-owned release notes, and creates
+or updates the public GitHub release.
+
+## Axion
+
+Axion is a GitHub-release-only target. Its release job:
+
+1. verifies that `gradle.properties` matches the requested version;
+2. runs `./build-axion.sh all` in the Axion repository;
+3. requires all seven supported Fabric jars and all seven matching Paper jars;
+4. publishes those 14 jars to `castledking/Axion` under `v<version>`.
+
+The Modrinth, SpigotMC, CurseForge, Hangar, and Discord publishing steps are
+skipped for Axion regardless of their workflow input defaults.
+
+## Release Notes
+
+Release notes live in this controller repository at:
+
+```text
+docs/<project>/v<version>.md
+```
+
+For example, Axion `0.2.9` reads `docs/Axion/v0.2.9.md`. Axion releases fail
+when their matching notes file is missing; other projects retain the existing
+fallback note behavior.
 
 ## Required Secrets
 
 - `RELEASE_GITHUB_TOKEN`: fine-grained token with contents write access to the
-  public repos.
-- `MODRINTH_API_KEY` or `MODRINTH_TOKEN`: Modrinth publishing token.
+  public repositories.
+- `MODRINTH_API_KEY` or `MODRINTH_TOKEN`: Modrinth publishing token for projects
+  that still publish there.
 - `SPIGOT_USERNAME`, `SPIGOT_PASSWORD`, `SPIGOT_COOKIES`: SpigotMC publishing
-  credentials. `SPIGOT_RESOURCE_IDS` is optional because the resource IDs are in
-  `src/spigot-resource-ids.json`.
+  credentials. `SPIGOT_RESOURCE_IDS` is optional because resource IDs are stored
+  in `src/spigot-resource-ids.json`.
 - `CURSEFORGE_API_TOKEN`: only needed for GriefPrevention3D CurseForge releases.
-- `DISCORD_WEBHOOK_URL`: Discord release notification webhook.
+- `DISCORD_WEBHOOK_URL`: Discord release notification webhook for configured
+  projects.
 
 ## Versioning
 
 Enter versions without the `v` prefix. The workflow creates public GitHub
 releases with the tag `v<version>`, while marketplace version numbers remain
 unprefixed.
-
-Release notes are read from the public repo at:
-
-```text
-.release/latest/v<version>.md
-```
-
-If that file is missing, the workflow creates a small fallback release note.
