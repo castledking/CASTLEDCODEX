@@ -1,6 +1,5 @@
 node_modules/
+data/*.sqlite
+data/*.sqlite-wal
+data/*.sqlite-shm
 .env
-data/verified.json
-data/spigot-cookies.json
-*.log
-.DS_Store

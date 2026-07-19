@@ -23,7 +23,7 @@ Axion is a GitHub-release-only target. Its release job:
 3. requires all seven supported Fabric jars and all seven matching Paper jars;
 4. publishes those 14 jars to `castledking/Axion` under `v<version>`.
 
-The Modrinth, SpigotMC, CurseForge, Hangar, and Discord publishing steps are
+The Modrinth, SpigotMC, CurseForge, and Hangar publishing steps are
 skipped for Axion regardless of their workflow input defaults.
 
 ## Release Notes
@@ -48,8 +48,8 @@ fallback note behavior.
   credentials. `SPIGOT_RESOURCE_IDS` is optional because resource IDs are stored
   in `src/spigot-resource-ids.json`.
 - `CURSEFORGE_API_TOKEN`: only needed for GriefPrevention3D CurseForge releases.
-- `DISCORD_WEBHOOK_URL`: Discord release notification webhook for configured
-  projects.
+- `RELEASE_BOT_URL` and `RELEASE_BOT_SECRET`: URL and HMAC secret for the
+  Discord release notification bot (runs in Docker, see `discord-bot/`).
 
 ## Versioning
 

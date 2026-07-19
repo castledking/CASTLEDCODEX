@@ -1,0 +1,17 @@
+message:
+  username: "Axion"
+  avatar_url: "https://castled.codes/assets/axion-icon.png"
+  content: "<@&1400394882727673906>"
+embed:
+  author:
+    name: "Download on GitHub"
+    url: "https://github.com/castledking/Axion/releases"
+    icon_url: "https://castled.codes/assets/axion-icon.png"
+  color: 8489176
+  thumbnail:
+    url: "https://i.imgur.com/qKjksHM.png"
+  footer:
+    text: "Released via GitHub Actions"
+  timestamp: true
+edit:
+  message_id: ""

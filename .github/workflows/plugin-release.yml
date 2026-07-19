@@ -58,7 +58,7 @@ on:
         default: true
         type: boolean
       notify_discord:
-        description: Send the release Discord notification. Ignored for Axion.
+        description: Send the release Discord notification.
         required: false
         default: true
         type: boolean
@@ -441,9 +441,41 @@ jobs:
           node .release-automation/src/hangar-release.js
 
       - name: Send Discord notification
-        if: ${{ inputs.notify_discord && !inputs.dry_run && matrix.repository != 'Axion' }}
+        if: ${{ inputs.notify_discord && !inputs.dry_run }}
         env:
-          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-          DISCORD_CONFIG_PATH: .release-automation/discord/${{ matrix.repository }}.yml
+          RELEASE_BOT_URL: ${{ secrets.RELEASE_BOT_URL }}
+          RELEASE_BOT_SECRET: ${{ secrets.RELEASE_BOT_SECRET }}
           RELEASE_NOTES_PATH: ${{ steps.notes.outputs.path }}
-        run: python3 .release-automation/src/discord-notify.py
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [ -z "${RELEASE_BOT_URL:-}" ] || [ -z "${RELEASE_BOT_SECRET:-}" ]; then
+            echo "::error::RELEASE_BOT_URL and RELEASE_BOT_SECRET are required"
+            exit 1
+          fi
+
+          project_id=$(echo "$REPO_NAME" | tr '[:upper:]' '[:lower:]')
+          event_id="${REPO_NAME}-${RELEASE_TAG}"
+          notes_path="${{ steps.notes.outputs.path }}"
+          title="${{ steps.notes.outputs.title }}"
+          body=$(tail -n +2 "$notes_path" | head -c 4000)
+          release_url="https://github.com/${REPO_OWNER}/${REPO_NAME}/releases/tag/${RELEASE_TAG}"
+
+          payload=$(jq -n \
+            --arg eid "$event_id" \
+            --arg pid "$project_id" \
+            --arg ver "$VERSION" \
+            --arg title "$title" \
+            --arg desc "$body" \
+            --arg url "$release_url" \
+            --arg pub "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            '{eventId:$eid, projectId:$pid, version:$ver, title:$title, description:$desc, releaseUrl:$url, downloadUrl:$url, publishedAt:$pub}')
+
+          signature=$(printf '%s' "$payload" | openssl dgst -sha256 -hmac "$RELEASE_BOT_SECRET" | awk '{print $2}')
+
+          curl -sf -X POST "${RELEASE_BOT_URL}/api/releases" \
+            -H "Content-Type: application/json" \
+            -H "X-Release-Signature: sha256=${signature}" \
+            -d "$payload"
+          echo "Discord notification sent to release bot"
