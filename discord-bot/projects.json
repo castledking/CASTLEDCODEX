@@ -3,9 +3,10 @@
     "allium": {
       "name": "Allium",
       "channel_id": "1528335612526985296",
-      "message_id": "",
+      "github_repo": "Allium",
       "avatar_url": "https://castled.codes/assets/allium.png",
       "color": 12413908,
+      "notes_url": "https://modrinth.com/plugin/allium-essentials/version/{version}",
       "download_links": [
         { "label": "Modrinth", "url": "https://modrinth.com/plugin/allium-essentials" },
         { "label": "SpigotMC", "url": "https://www.spigotmc.org/resources/allium.118494/" },
@@ -16,9 +17,10 @@
     "axion": {
       "name": "Axion",
       "channel_id": "1528335612526985296",
-      "message_id": "",
+      "github_repo": "Axion",
       "avatar_url": "https://castled.codes/assets/axion-icon.png",
       "color": 8489176,
+      "notes_url": "https://castled.codes/axion/changelog",
       "download_links": [
         { "label": "GitHub", "url": "https://github.com/castledking/Axion/releases" }
       ]
@@ -26,9 +28,10 @@
     "crowbar": {
       "name": "CrowBar",
       "channel_id": "1528335612526985296",
-      "message_id": "",
+      "github_repo": "CrowBar",
       "avatar_url": "https://castled.codes/assets/crowbar.png",
       "color": 5793266,
+      "notes_url": "https://modrinth.com/mod/crowbar/version/{version}+mc26.2",
       "download_links": [
         { "label": "Modrinth", "url": "https://modrinth.com/mod/crowbar" },
         { "label": "GitHub", "url": "https://github.com/castledking/CrowBar/releases" }
@@ -37,9 +40,10 @@
     "gpexpansion": {
       "name": "GPExpansion",
       "channel_id": "1528335612526985296",
-      "message_id": "",
+      "github_repo": "GPExpansion",
       "avatar_url": "https://www.spigotmc.org/data/resource_icons/131/131358.jpg",
       "color": 5763715,
+      "notes_url": "https://modrinth.com/plugin/gpexpansion/version/{version}",
       "download_links": [
         { "label": "Modrinth", "url": "https://modrinth.com/plugin/gpexpansion" },
         { "label": "SpigotMC", "url": "https://www.spigotmc.org/resources/gpexpansion.113866/" }
@@ -48,9 +52,10 @@
     "griefprevention3d": {
       "name": "GriefPrevention 3D",
       "channel_id": "1528335612526985296",
-      "message_id": "",
+      "github_repo": "GriefPrevention3D",
       "avatar_url": "https://www.spigotmc.org/data/resource_icons/127/127137.jpg",
       "color": 1474606,
+      "notes_url": "https://modrinth.com/plugin/griefprevention-3d-subdivisions/version/{version}",
       "download_links": [
         { "label": "Modrinth", "url": "https://modrinth.com/plugin/griefprevention-3d-subdivisions" },
         { "label": "CurseForge", "url": "https://www.curseforge.com/minecraft/mc-mods/griefprevention-3d" },

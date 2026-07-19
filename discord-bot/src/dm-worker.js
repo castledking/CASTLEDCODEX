@@ -4,7 +4,9 @@ import { projects } from './config.js';
 
 let discordClient = null;
 const MAX_RETRIES = 3;
-const RETRY_DELAYS_MS = [60_000, 300_000, 900_000]; // 1m, 5m, 15m
+const RETRY_DELAYS_MS = [60_000, 300_000, 900_000];
+
+const PINNED_MESSAGE_LINK = 'https://discord.com/channels/1399829626431340718/1528335612526985296/1528359504377413744';
 
 export function startDmWorker(client) {
   discordClient = client;
@@ -18,7 +20,13 @@ async function processNextBatch() {
   const jobs = stmts.nextDeliveryJobs.all();
   if (!jobs.length) return;
 
+  const testTarget = process.env.TEST_TARGET_USER;
+
   for (const job of jobs) {
+    if (testTarget && job.user_id !== testTarget) {
+      stmts.markJobFailed.run('skipped:test-target', job.attempts + 1, job.event_id, job.user_id);
+      continue;
+    }
     stmts.claimJob.run(job.event_id, job.user_id);
     await deliverDm(job);
   }
@@ -26,29 +34,40 @@ async function processNextBatch() {
 
 async function deliverDm(job) {
   const projectConfig = projects[job.project_id];
+  const projectName = projectConfig?.name ?? job.project_id;
+  const avatarUrl = projectConfig?.avatar_url;
+  const color = projectConfig?.color ?? 0x5865F2;
+
   const embed = new EmbedBuilder()
-    .setTitle(`New Release: ${job.title}`)
-    .setDescription(`**${job.title}** v${job.version} has been released.`)
-    .setColor(projectConfig?.color ?? 0x5865F2)
+    .setColor(color)
+    .setDescription(
+      `**${projectName}** has updated to [v${job.version}](${PINNED_MESSAGE_LINK})`,
+    )
     .setTimestamp(new Date(job.published_at));
 
-  if (job.release_url) embed.setURL(job.release_url);
-  if (job.download_url) {
-    embed.addFields({ name: 'Download', value: `[Click here](${job.download_url})` });
-  }
+  if (avatarUrl) embed.setThumbnail(avatarUrl);
 
   const components = [];
   if (job.release_url) {
     components.push({
-      type: 1, // ActionRow
+      type: 1,
       components: [{
-        type: 2, // Button
-        label: 'View on GitHub',
-        style: 5, // Link
+        type: 2,
+        label: 'View Release',
+        style: 5,
         url: job.release_url,
       }],
     });
   }
+  components.push({
+    type: 1,
+    components: [{
+      type: 2,
+      custom_id: 'release:subscribe',
+      label: 'Manage Subscriptions',
+      style: 2,
+    }],
+  });
 
   try {
     const user = await discordClient.users.fetch(job.user_id, { force: false });
@@ -58,7 +77,6 @@ async function deliverDm(job) {
   } catch (err) {
     const attempt = job.attempts + 1;
     if (err.code === 50007) {
-      // Cannot send messages to this user — don't retry
       stmts.markJobFailed.run(err.code, attempt, job.event_id, job.user_id);
       console.warn(`[DMWorker] User ${job.user_id} has DMs disabled, marking failed`);
       return;

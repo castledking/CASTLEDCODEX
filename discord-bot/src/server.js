@@ -2,7 +2,9 @@ import crypto from 'node:crypto';
 import express from 'express';
 import { z } from 'zod';
 import { stmts } from './db.js';
-import { updateReleaseMessage } from './release-message.js';
+import { projects } from './config.js';
+import { updateGlobalMessage } from './release-message.js';
+import { SUBSCRIBE_ROLE_ID } from './index.js';
 
 const releaseSchema = z.object({
   eventId: z.string().min(1).max(200),
@@ -37,6 +39,51 @@ function verifySignature(req, res, next) {
 
 let discordClient = null;
 
+async function syncRoleSubscribers(client, projectId) {
+  try {
+    const guildId = process.env.GUILD_ID;
+    if (!guildId) { console.error('[RoleSync] No GUILD_ID'); return; }
+    const guild = await client.guilds.fetch(guildId);
+    const role = await guild.roles.fetch(SUBSCRIBE_ROLE_ID);
+    if (!role) { console.error('[RoleSync] Role not found'); return; }
+
+    console.log(`[RoleSync] Found role "${role.name}" with ${role.members.size} members`);
+
+    if (role.members.size === 0) {
+      await guild.members.fetch();
+      console.log(`[RoleSync] After fetch: ${role.members.size} members with role`);
+    }
+
+    const projectIds = Object.keys(projects);
+    const allProjectIds = projectId ? [projectId] : projectIds;
+
+    let autoSubscribed = 0;
+    for (const [userId, member] of role.members) {
+      const testTarget = process.env.TEST_TARGET_USER;
+      if (testTarget && userId !== testTarget) continue;
+
+      const existing = stmts.getUserSubscriptions.all(userId);
+      const subscribedProjects = new Set(existing.map(r => r.project_id));
+      const missing = allProjectIds.filter(id => !subscribedProjects.has(id));
+
+      if (missing.length > 0) {
+        for (const pid of missing) {
+          stmts.subscribeProject.run(userId, pid);
+        }
+        stmts.subscribe.run(userId);
+        autoSubscribed++;
+      }
+    }
+    if (autoSubscribed > 0) {
+      console.log(`[RoleSync] Auto-subscribed ${autoSubscribed} role members to [${allProjectIds.join(', ')}]`);
+    }
+  } catch (err) {
+    console.error('[RoleSync] Error:', err.message);
+  }
+}
+
+export { syncRoleSubscribers };
+
 export function startServer(client) {
   discordClient = client;
 
@@ -69,17 +116,23 @@ export function startServer(client) {
       return res.status(200).json({ accepted: false, duplicate: true, eventId: p.eventId });
     }
 
-    stmts.enqueueSubscribers.run(p.eventId, p.projectId);
+    stmts.enqueueProjectSubscribers.run(p.eventId, p.projectId);
+
+    syncRoleSubscribers(client, p.projectId).catch(err => {
+      console.error(`[Release] Failed to sync role subscribers:`, err.message);
+    });
+
     res.status(202).json({ accepted: true, eventId: p.eventId });
 
-    // Fire-and-forget: update the pinned embed
-    updateReleaseMessage(client, p).catch(err => {
-      console.error(`[Release] Failed to update embed for ${p.projectId}:`, err.message);
+    // Update the global pinned embed
+    updateGlobalMessage(client).catch(err => {
+      console.error(`[Release] Failed to update global embed:`, err.message);
     });
   });
 
   const port = parseInt(process.env.PORT || '3080', 10);
-  app.listen(port, '127.0.0.1', () => {
-    console.log(`[Server] Listening on http://127.0.0.1:${port}`);
+  const host = process.env.HOST || '0.0.0.0';
+  app.listen(port, host, () => {
+    console.log(`[Server] Listening on http://${host}:${port}`);
   });
 }

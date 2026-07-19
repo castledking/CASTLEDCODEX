@@ -10,18 +10,27 @@ db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
 
 db.exec(`
+  CREATE TABLE IF NOT EXISTS config (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
+
   CREATE TABLE IF NOT EXISTS projects (
     project_id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
-    channel_id TEXT NOT NULL,
-    message_id TEXT
+    channel_id TEXT NOT NULL
   );
 
-  CREATE TABLE IF NOT EXISTS subscriptions (
-    project_id TEXT NOT NULL,
+  CREATE TABLE IF NOT EXISTS global_subscriptions (
+    user_id TEXT PRIMARY KEY,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS user_subscriptions (
     user_id TEXT NOT NULL,
+    project_id TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
-    PRIMARY KEY (project_id, user_id)
+    PRIMARY KEY (user_id, project_id)
   );
 
   CREATE TABLE IF NOT EXISTS releases (
@@ -38,6 +47,9 @@ db.exec(`
     processed_at TEXT
   );
 
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_releases_project_version
+    ON releases (project_id, version);
+
   CREATE TABLE IF NOT EXISTS delivery_jobs (
     event_id TEXT NOT NULL,
     user_id TEXT NOT NULL,
@@ -51,31 +63,75 @@ db.exec(`
 `);
 
 const stmts = {
+  getConfig: db.prepare(`SELECT value FROM config WHERE key = ?`),
+  setConfig: db.prepare(`INSERT OR REPLACE INTO config (key, value) VALUES (?, ?)`),
+
   upsertProject: db.prepare(`
-    INSERT OR REPLACE INTO projects (project_id, name, channel_id, message_id)
-    VALUES (?, ?, ?, ?)
+    INSERT OR REPLACE INTO projects (project_id, name, channel_id)
+    VALUES (?, ?, ?)
   `),
 
   getProject: db.prepare(`SELECT * FROM projects WHERE project_id = ?`),
 
   getAllProjects: db.prepare(`SELECT * FROM projects`),
 
-  updateMessageId: db.prepare(`UPDATE projects SET message_id = ? WHERE project_id = ?`),
+  latestPerProject: db.prepare(`
+    SELECT project_id, version, release_url, published_at
+    FROM releases
+    WHERE event_id IN (
+      SELECT event_id FROM releases r2
+      WHERE r2.project_id = releases.project_id
+      ORDER BY r2.received_at DESC LIMIT 1
+    )
+  `),
+
+  latestRelease: db.prepare(`
+    SELECT * FROM releases WHERE project_id = ? ORDER BY received_at DESC LIMIT 1
+  `),
 
   subscribe: db.prepare(`
-    INSERT OR IGNORE INTO subscriptions (project_id, user_id) VALUES (?, ?)
+    INSERT OR IGNORE INTO global_subscriptions (user_id) VALUES (?)
   `),
 
   unsubscribe: db.prepare(`
-    DELETE FROM subscriptions WHERE project_id = ? AND user_id = ?
+    DELETE FROM global_subscriptions WHERE user_id = ?
   `),
 
   isSubscribed: db.prepare(`
-    SELECT 1 FROM subscriptions WHERE project_id = ? AND user_id = ?
+    SELECT 1 FROM global_subscriptions WHERE user_id = ?
   `),
 
-  getSubscribers: db.prepare(`
-    SELECT user_id FROM subscriptions WHERE project_id = ?
+  getAllSubscribers: db.prepare(`
+    SELECT user_id FROM global_subscriptions
+  `),
+
+  getUserSubscriptions: db.prepare(`
+    SELECT project_id FROM user_subscriptions WHERE user_id = ?
+  `),
+
+  subscribeProject: db.prepare(`
+    INSERT OR IGNORE INTO user_subscriptions (user_id, project_id) VALUES (?, ?)
+  `),
+
+  unsubscribeProject: db.prepare(`
+    DELETE FROM user_subscriptions WHERE user_id = ? AND project_id = ?
+  `),
+
+  unsubscribeAllProjects: db.prepare(`
+    DELETE FROM user_subscriptions WHERE user_id = ?
+  `),
+
+  hasAnySubscription: db.prepare(`
+    SELECT 1 FROM user_subscriptions WHERE user_id = ? LIMIT 1
+  `),
+
+  getProjectSubscribers: db.prepare(`
+    SELECT user_id FROM user_subscriptions WHERE project_id = ?
+  `),
+
+  enqueueProjectSubscribers: db.prepare(`
+    INSERT OR IGNORE INTO delivery_jobs (event_id, user_id)
+    SELECT ?, user_id FROM user_subscriptions WHERE project_id = ?
   `),
 
   insertRelease: db.prepare(`
@@ -87,9 +143,9 @@ const stmts = {
     UPDATE releases SET status = 'processed', processed_at = datetime('now') WHERE event_id = ?
   `),
 
-  enqueueSubscribers: db.prepare(`
+  enqueueAllSubscribers: db.prepare(`
     INSERT OR IGNORE INTO delivery_jobs (event_id, user_id)
-    SELECT ?, user_id FROM subscriptions WHERE project_id = ?
+    SELECT ?, user_id FROM user_subscriptions WHERE project_id = ?
   `),
 
   nextDeliveryJobs: db.prepare(`

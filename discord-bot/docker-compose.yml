@@ -3,7 +3,6 @@ services:
     build: .
     restart: unless-stopped
     env_file: .env
+    network_mode: host
     volumes:
       - ./data:/app/data
-    ports:
-      - "127.0.0.1:3080:3080"
