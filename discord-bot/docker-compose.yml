@@ -6,3 +6,6 @@ services:
     network_mode: host
     volumes:
       - ./data:/app/data
+      - /mnt/storage/repos/CASTLEDCODEX/docs/Axion:/app/docs/Axion:ro
+      - /mnt/storage/repos/CASTLEDCODEX/castled.codes/axion:/app/castled.codes/axion
+      - /mnt/storage/repos/CASTLEDCODEX/scripts/generate-changelog.mjs:/app/scripts/generate-changelog.mjs:ro

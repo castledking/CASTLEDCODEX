@@ -1,4 +1,6 @@
 import crypto from 'node:crypto';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import express from 'express';
 import { z } from 'zod';
 import { stmts } from './db.js';
@@ -128,6 +130,17 @@ export function startServer(client) {
     updateGlobalMessage(client).catch(err => {
       console.error(`[Release] Failed to update global embed:`, err.message);
     });
+  });
+
+  app.post('/api/regenerate-changelog', verifySignature, async (_req, res) => {
+    const execFileAsync = promisify(execFile);
+    try {
+      await execFileAsync('node', ['scripts/generate-changelog.mjs'], { timeout: 15000 });
+      res.json({ ok: true });
+    } catch (err) {
+      console.error('[Changelog] Regeneration failed:', err.message);
+      res.status(500).json({ error: err.message });
+    }
   });
 
   const port = parseInt(process.env.PORT || '3080', 10);

@@ -479,3 +479,18 @@ jobs:
             -H "X-Release-Signature: sha256=${signature}" \
             -d "$payload"
           echo "Discord notification sent to release bot"
+
+      - name: Regenerate Axion changelog
+        if: ${{ inputs.notify_discord && !inputs.dry_run && matrix.repository == 'Axion' }}
+        env:
+          RELEASE_BOT_URL: ${{ secrets.RELEASE_BOT_URL }}
+          RELEASE_BOT_SECRET: ${{ secrets.RELEASE_BOT_SECRET }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          signature=$(printf '{}' | openssl dgst -sha256 -hmac "$RELEASE_BOT_SECRET" | awk '{print $2}')
+          curl -sf -X POST "${RELEASE_BOT_URL}/api/regenerate-changelog" \
+            -H "Content-Type: application/json" \
+            -H "X-Release-Signature: sha256=${signature}" \
+            -d '{}'
+          echo "Axion changelog regenerated"
