@@ -51,18 +51,29 @@ function sleep(ms) {
 }
 
 function normalizeCookie(cookie) {
-  const normalized = { ...cookie };
-  const validSameSites = ['Strict', 'Lax', 'None'];
-  if (
-    !normalized.sameSite ||
-    typeof normalized.sameSite !== 'string' ||
-    !validSameSites.includes(normalized.sameSite)
-  ) {
-    delete normalized.sameSite;
-  }
-  if (normalized.expires === null) {
-    delete normalized.expires;
-  }
+  // Whitelist only the fields Playwright's addCookies accepts. Browser/extension
+  // exports (Cookie-Editor, etc.) include extras like partitionKey, hostOnly,
+  // session, storeId, firstPartyDomain that make addCookies throw.
+  const normalized = {
+    name: cookie.name,
+    value: cookie.value,
+    domain: cookie.domain,
+    path: cookie.path || '/',
+  };
+  if (typeof cookie.httpOnly === 'boolean') normalized.httpOnly = cookie.httpOnly;
+  if (typeof cookie.secure === 'boolean') normalized.secure = cookie.secure;
+
+  const expires = cookie.expires ?? cookie.expirationDate;
+  if (typeof expires === 'number') normalized.expires = Math.floor(expires);
+
+  // Cookie-Editor exports sameSite as "lax"/"strict"/"no_restriction"/"unspecified"
+  const sameSiteMap = {
+    strict: 'Strict', Strict: 'Strict',
+    lax: 'Lax', Lax: 'Lax',
+    none: 'None', None: 'None', no_restriction: 'None',
+  };
+  if (sameSiteMap[cookie.sameSite]) normalized.sameSite = sameSiteMap[cookie.sameSite];
+
   return normalized;
 }
 
@@ -70,16 +81,17 @@ async function loadCookies(page, cookiesB64) {
   try {
     const raw = JSON.parse(Buffer.from(cookiesB64, 'base64').toString());
     const cookies = raw.map(normalizeCookie);
+    let loaded = 0;
     for (const cookie of cookies) {
       try {
         await page.context().addCookies([cookie]);
+        loaded++;
       } catch (err) {
-        log('Bad cookie:', JSON.stringify(cookie, null, 2));
-        throw err;
+        log(`Skipping bad cookie "${cookie.name}": ${err.message}`);
       }
     }
-    log(`Loaded ${cookies.length} cookies`);
-    return true;
+    log(`Loaded ${loaded}/${cookies.length} cookies`);
+    return loaded > 0;
   } catch (e) {
     log('Failed to load cookies:', e.message);
     return false;
@@ -105,13 +117,28 @@ async function login(page, username, password) {
     await sleep(500);
   }
 
-  const radio = page.locator('#ctrl_registered');
+  // SpigotMC (XenForo) has a hidden navbar login form plus the visible page
+  // form (#pageLogin). form[action*="login"] can match the hidden one, so
+  // pick the form whose login input is actually visible.
+  let loginForm = page.locator('#pageLogin');
+  if (!await loginForm.locator('input[name="login"]').isVisible().catch(() => false)) {
+    const forms = page.locator('form[action*="login"]');
+    const count = await forms.count();
+    loginForm = forms.first();
+    for (let i = 0; i < count; i++) {
+      if (await forms.nth(i).locator('input[name="login"]').isVisible().catch(() => false)) {
+        loginForm = forms.nth(i);
+        break;
+      }
+    }
+  }
+  // "Yes, my password is:" radio must be checked or the password field stays hidden
+  const radio = loginForm.locator('input[name="register"][value="1"]').first();
   if (await radio.isVisible().catch(() => false)) {
     await radio.check();
     await sleep(500);
   }
 
-  const loginForm = page.locator('form[action*="login"]').first();
   await loginForm.locator('input[name="login"]').fill(username);
   await loginForm.locator('input[name="password"]').fill(password);
 
