@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Official rules for Empire, a two-player card game inspired by War.">
+  <title>Empire — Official Card Game Rules</title>
+  <style>
+    :root {
+      --bg: #120f0b;
+      --panel: #211a12;
+      --panel-2: #2b2116;
+      --gold: #d6ad55;
+      --gold-light: #f1d58a;
+      --red: #8e2f35;
+      --cream: #f4ead5;
+      --muted: #c6b99e;
+      --line: rgba(214, 173, 85, 0.28);
+      --shadow: 0 20px 55px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      color: var(--cream);
+      background:
+        radial-gradient(circle at top, rgba(142, 47, 53, 0.22), transparent 34rem),
+        linear-gradient(180deg, #181109 0%, var(--bg) 38%, #0d0b08 100%);
+      font-family: Georgia, "Times New Roman", serif;
+      line-height: 1.7;
+    }
+
+    a {
+      color: var(--gold-light);
+    }
+
+    .page-shell {
+      width: min(1120px, calc(100% - 32px));
+      margin: 0 auto;
+    }
+
+    .hero {
+      min-height: 72vh;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 72px 0 52px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::before,
+    .hero::after {
+      content: "♛";
+      position: absolute;
+      color: rgba(214, 173, 85, 0.07);
+      font-size: clamp(12rem, 30vw, 28rem);
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .hero::before {
+      left: -5rem;
+      top: -4rem;
+      transform: rotate(-12deg);
+    }
+
+    .hero::after {
+      right: -5rem;
+      bottom: -8rem;
+      transform: rotate(14deg);
+    }
+
+    .hero-content {
+      max-width: 840px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .eyebrow {
+      margin: 0 0 12px;
+      color: var(--gold-light);
+      text-transform: uppercase;
+      letter-spacing: 0.24em;
+      font: 700 0.82rem/1.2 system-ui, sans-serif;
+    }
+
+    h1 {
+      margin: 0;
+      color: var(--gold-light);
+      font-size: clamp(4.5rem, 16vw, 10rem);
+      line-height: 0.9;
+      letter-spacing: -0.055em;
+      text-shadow: 0 4px 0 #5e3f16, 0 16px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    .subtitle {
+      max-width: 680px;
+      margin: 26px auto 0;
+      color: var(--cream);
+      font-size: clamp(1.08rem, 2.3vw, 1.45rem);
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 30px;
+    }
+
+    .pill {
+      padding: 8px 14px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(25, 18, 11, 0.72);
+      color: var(--muted);
+      font: 700 0.82rem/1.2 system-ui, sans-serif;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .hero-actions {
+      margin-top: 34px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .button {
+      appearance: none;
+      border: 1px solid var(--gold);
+      border-radius: 10px;
+      padding: 12px 18px;
+      background: var(--gold);
+      color: #1b140c;
+      cursor: pointer;
+      font: 800 0.92rem/1 system-ui, sans-serif;
+      text-decoration: none;
+      transition: transform 160ms ease, background 160ms ease;
+    }
+
+    .button:hover {
+      transform: translateY(-2px);
+      background: var(--gold-light);
+    }
+
+    .button.secondary {
+      background: transparent;
+      color: var(--gold-light);
+    }
+
+    main {
+      padding-bottom: 80px;
+    }
+
+    .quick-nav {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(18, 15, 11, 0.9);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .quick-nav .page-shell {
+      display: flex;
+      gap: 20px;
+      overflow-x: auto;
+      padding-top: 13px;
+      padding-bottom: 13px;
+      scrollbar-width: thin;
+    }
+
+    .quick-nav a {
+      flex: 0 0 auto;
+      color: var(--muted);
+      text-decoration: none;
+      font: 700 0.82rem/1 system-ui, sans-serif;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .quick-nav a:hover {
+      color: var(--gold-light);
+    }
+
+    .section {
+      padding: 64px 0 0;
+      scroll-margin-top: 60px;
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+
+    .section-number {
+      display: grid;
+      place-items: center;
+      width: 46px;
+      height: 46px;
+      flex: 0 0 46px;
+      border: 1px solid var(--gold);
+      border-radius: 50%;
+      color: var(--gold-light);
+      font: 800 0.95rem/1 system-ui, sans-serif;
+    }
+
+    h2 {
+      margin: 0;
+      color: var(--gold-light);
+      font-size: clamp(2rem, 4vw, 3.15rem);
+      line-height: 1.05;
+    }
+
+    h3 {
+      margin: 28px 0 8px;
+      color: var(--gold-light);
+      font-size: 1.35rem;
+    }
+
+    p {
+      margin: 0 0 16px;
+    }
+
+    .lead {
+      color: var(--muted);
+      font-size: 1.08rem;
+    }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 18px;
+    }
+
+    .rule-card {
+      grid-column: span 6;
+      padding: 24px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background:
+        linear-gradient(145deg, rgba(255,255,255,0.025), transparent),
+        var(--panel);
+      box-shadow: var(--shadow);
+    }
+
+    .rule-card.full {
+      grid-column: 1 / -1;
+    }
+
+    .rule-card.third {
+      grid-column: span 4;
+    }
+
+    .rule-card h3 {
+      margin-top: 0;
+    }
+
+    ul,
+    ol {
+      margin: 12px 0 0;
+      padding-left: 1.35rem;
+    }
+
+    li {
+      margin: 8px 0;
+    }
+
+    .term {
+      color: var(--gold-light);
+      font-weight: 700;
+    }
+
+    .callout {
+      margin-top: 24px;
+      padding: 22px 24px;
+      border-left: 4px solid var(--red);
+      border-radius: 0 14px 14px 0;
+      background: rgba(142, 47, 53, 0.13);
+    }
+
+    .callout strong {
+      color: var(--gold-light);
+    }
+
+    .sequence {
+      counter-reset: steps;
+      display: grid;
+      gap: 14px;
+      margin-top: 20px;
+    }
+
+    .step {
+      position: relative;
+      padding: 20px 20px 20px 72px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--panel);
+    }
+
+    .step::before {
+      counter-increment: steps;
+      content: counter(steps);
+      position: absolute;
+      left: 20px;
+      top: 20px;
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--red);
+      color: white;
+      font: 800 0.9rem/1 system-ui, sans-serif;
+    }
+
+    .step h3 {
+      margin: 0 0 5px;
+    }
+
+    .setup-board {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 24px;
+      margin-top: 28px;
+      padding: 26px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--panel-2);
+    }
+
+    .player-side {
+      display: grid;
+      justify-items: center;
+      gap: 12px;
+    }
+
+    .queen-row {
+      display: flex;
+      gap: 18px;
+    }
+
+    .queen-unit {
+      display: grid;
+      justify-items: center;
+      gap: 8px;
+    }
+
+    .playing-card {
+      width: 72px;
+      aspect-ratio: 5 / 7;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      border: 2px solid #e8dcc4;
+      background: #f7f0e3;
+      color: #2b2116;
+      box-shadow: 0 8px 18px rgba(0,0,0,.3);
+      font-size: 2rem;
+      font-weight: 700;
+    }
+
+    .playing-card.red-suit {
+      color: #b32632;
+    }
+
+    .guards {
+      display: flex;
+      gap: 5px;
+    }
+
+    .guard-card {
+      width: 30px;
+      aspect-ratio: 5 / 7;
+      border: 1px solid var(--gold);
+      border-radius: 4px;
+      background:
+        repeating-linear-gradient(45deg, #6f2730 0 5px, #8e2f35 5px 10px);
+    }
+
+    .versus {
+      color: var(--gold);
+      font: 900 1rem/1 system-ui, sans-serif;
+      letter-spacing: 0.12em;
+    }
+
+    .glossary {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .glossary div {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--panel);
+    }
+
+    .glossary dt {
+      color: var(--gold-light);
+      font-weight: 700;
+    }
+
+    .glossary dd {
+      margin: 4px 0 0;
+      color: var(--muted);
+    }
+
+    footer {
+      padding: 36px 0 50px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      text-align: center;
+      font: 0.9rem/1.6 system-ui, sans-serif;
+    }
+
+    @media (max-width: 820px) {
+      .rule-card,
+      .rule-card.third {
+        grid-column: 1 / -1;
+      }
+
+      .setup-board {
+        grid-template-columns: 1fr;
+      }
+
+      .versus {
+        transform: rotate(90deg);
+      }
+    }
+
+    @media (max-width: 600px) {
+      .page-shell {
+        width: min(100% - 20px, 1120px);
+      }
+
+      .hero {
+        min-height: auto;
+        padding: 72px 0 48px;
+      }
+
+      .section {
+        padding-top: 48px;
+      }
+
+      .rule-card {
+        padding: 20px;
+      }
+
+      .glossary {
+        grid-template-columns: 1fr;
+      }
+
+      .playing-card {
+        width: 62px;
+      }
+    }
+
+    @media print {
+      :root {
+        --bg: #fff;
+        --panel: #fff;
+        --panel-2: #fff;
+        --gold: #7a5814;
+        --gold-light: #5d410b;
+        --cream: #111;
+        --muted: #333;
+        --line: #bbb;
+        --red: #7d1f27;
+        --shadow: none;
+      }
+
+      body {
+        background: white;
+      }
+
+      .hero {
+        min-height: auto;
+        padding: 32px 0;
+      }
+
+      .hero::before,
+      .hero::after,
+      .quick-nav,
+      .hero-actions {
+        display: none;
+      }
+
+      h1 {
+        text-shadow: none;
+      }
+
+      .section {
+        padding-top: 30px;
+      }
+
+      .rule-card,
+      .step,
+      .setup-board {
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-content page-shell">
+      <p class="eyebrow">A two-player game of conquest, defense, and chance</p>
+      <h1>Empire</h1>
+      <p class="subtitle">
+        Build your forces, defend your Queens, deploy your Royals, and bring your rival empire to its knees.
+      </p>
+      <div class="hero-meta" aria-label="Game details">
+        <span class="pill">2 Players</span>
+        <span class="pill">52-Card Deck</span>
+        <span class="pill">1 Die</span>
+        <span class="pill">Inspired by War</span>
+      </div>
+      <div class="hero-actions">
+        <a class="button" href="#objective">Read the Rules</a>
+        <button class="button secondary" type="button" onclick="window.print()">Print Rules</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="quick-nav" aria-label="Rules navigation">
+    <div class="page-shell">
+      <a href="#objective">Objective</a>
+      <a href="#materials">Materials</a>
+      <a href="#terms">Game Terms</a>
+      <a href="#setup">Setup</a>
+      <a href="#battle">Battle</a>
+      <a href="#guards">Queen's Guard</a>
+      <a href="#royals">Royals</a>
+      <a href="#victory">Victory</a>
+    </div>
+  </nav>
+
+  <main class="page-shell">
+    <section class="section" id="objective">
+      <div class="section-heading">
+        <span class="section-number">I</span>
+        <h2>Objective</h2>
+      </div>
+      <div class="rule-card full">
+        <p class="lead">
+          Each player rules an empire protected by two Queens. Your goal is to destroy all three Guard cards protecting each opposing Queen, capture both Queens, and leave your opponent without a throne.
+        </p>
+        <p>
+          A player loses immediately after both of their Queens have been captured.
+        </p>
+      </div>
+    </section>
+
+    <section class="section" id="materials">
+      <div class="section-heading">
+        <span class="section-number">II</span>
+        <h2>Materials</h2>
+      </div>
+      <div class="card-grid">
+        <article class="rule-card">
+          <h3>Required</h3>
+          <ul>
+            <li>One standard 52-card deck.</li>
+            <li>Two players.</li>
+            <li>One four-sided die.</li>
+          </ul>
+        </article>
+        <article class="rule-card">
+          <h3>Optional Variants</h3>
+          <ul>
+            <li>A six-sided die may be used in place of a four-sided die.</li>
+            <li>Jokers may be added and treated as higher than Aces.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="terms">
+      <div class="section-heading">
+        <span class="section-number">III</span>
+        <h2>Game Terms</h2>
+      </div>
+      <p class="lead">
+        These names replace the temporary “active” and “inactive” troop terms.
+      </p>
+      <div class="callout">
+        <strong>No permanent discard pile:</strong> every resolved battle sends all involved cards to the winning player's Reserve Army. Cards may change sides repeatedly throughout the game.
+      </div>
+      <dl class="glossary">
+        <div>
+          <dt>Marching Army</dt>
+          <dd>Your face-down draw pile. Cards are played from here during battle.</dd>
+        </div>
+        <div>
+          <dt>Reserve Army</dt>
+          <dd>Your face-up or set-aside pile of cards won during battle.</dd>
+        </div>
+        <div>
+          <dt>Royals</dt>
+          <dd>Your four face-down Kings and Jacks, used to defend a Queen's Guard.</dd>
+        </div>
+        <div>
+          <dt>Queen's Guard</dt>
+          <dd>The three face-down cards assigned to protect each Queen.</dd>
+        </div>
+        <div>
+          <dt>War Toll</dt>
+          <dd>The number rolled on the die. It determines how many face-down cards are committed during a tied battle.</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="section" id="setup">
+      <div class="section-heading">
+        <span class="section-number">IV</span>
+        <h2>Setup</h2>
+      </div>
+
+      <div class="sequence">
+        <article class="step">
+          <h3>Remove the Court Cards</h3>
+          <p>Take all four Kings, four Queens, and four Jacks out of the deck.</p>
+        </article>
+
+        <article class="step">
+          <h3>Assign the Queens</h3>
+          <p>Give each player two Queens. Place both Queens face up in a vertical line on that player's side of the table.</p>
+        </article>
+
+        <article class="step">
+          <h3>Create the Royal Piles</h3>
+          <p>
+            Give each player four cards made from the Kings and Jacks. These may be divided evenly or distributed randomly. Shuffle each player's four Royals and place them face down beside their Queens.
+          </p>
+        </article>
+
+        <article class="step">
+          <h3>Form the Queen's Guard</h3>
+          <p>
+            Shuffle the remaining non-court cards. Deal three face-down cards beside each Queen. There will be twelve Guard cards total: six belonging to each player.
+          </p>
+        </article>
+
+        <article class="step">
+          <h3>Raise the Armies</h3>
+          <p>
+            After the twelve Guard cards are dealt, twenty-eight cards remain. Deal fourteen to each player. Each player's fourteen-card pile becomes their starting <span class="term">Marching Army</span>.
+          </p>
+        </article>
+
+        <article class="step">
+          <h3>Roll the War Toll</h3>
+          <p>
+            Roll the die once. The result is the current War Toll. For example, if a 3 is rolled, every tied battle requires three face-down cards before the next face-up card is revealed.
+          </p>
+        </article>
+      </div>
+
+      <div class="setup-board" aria-label="Example table layout">
+        <div class="player-side">
+          <strong>Player One</strong>
+          <div class="queen-row">
+            <div class="queen-unit">
+              <div class="playing-card">Q♠</div>
+              <div class="guards"><span class="guard-card"></span><span class="guard-card"></span><span class="guard-card"></span></div>
+            </div>
+            <div class="queen-unit">
+              <div class="playing-card red-suit">Q♥</div>
+              <div class="guards"><span class="guard-card"></span><span class="guard-card"></span><span class="guard-card"></span></div>
+            </div>
+          </div>
+        </div>
+        <div class="versus">VERSUS</div>
+        <div class="player-side">
+          <strong>Player Two</strong>
+          <div class="queen-row">
+            <div class="queen-unit">
+              <div class="playing-card">Q♣</div>
+              <div class="guards"><span class="guard-card"></span><span class="guard-card"></span><span class="guard-card"></span></div>
+            </div>
+            <div class="queen-unit">
+              <div class="playing-card red-suit">Q♦</div>
+              <div class="guards"><span class="guard-card"></span><span class="guard-card"></span><span class="guard-card"></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="battle">
+      <div class="section-heading">
+        <span class="section-number">V</span>
+        <h2>Battle</h2>
+      </div>
+
+      <div class="card-grid">
+        <article class="rule-card">
+          <h3>Normal Battle</h3>
+          <ol>
+            <li>Both players reveal the top card of their Marching Army.</li>
+            <li>The higher card wins. Aces are high.</li>
+            <li>The winner places both revealed cards into their Reserve Army. No cards are permanently discarded.</li>
+            <li>Continue until one player's Marching Army is empty.</li>
+          </ol>
+        </article>
+
+        <article class="rule-card">
+          <h3>A Tie: Declare War</h3>
+          <ol>
+            <li>Each player places a number of cards face down equal to the current War Toll.</li>
+            <li>Each player then reveals one additional card face up.</li>
+            <li>The higher face-up card wins every card committed to that battle and places them all into their Reserve Army.</li>
+            <li>If the new cards tie, repeat the process.</li>
+          </ol>
+        </article>
+
+        <article class="rule-card full">
+          <h3>Rallying Troops</h3>
+          <p>
+            If a player cannot pay the full War Toll, they do not automatically lose the war. Instead, they rally their scattered forces:
+          </p>
+          <ol>
+            <li>Shuffle that player's Reserve Army into a new Marching Army.</li>
+            <li>The opponent takes the top card of the newly rallied army and places it into their own Reserve Army. This card represents a defection during the uprising.</li>
+            <li>The rallying player then pays the full War Toll and reveals the next face-up battle card as normal.</li>
+          </ol>
+          <p>
+            A player may Rally Troops only when they genuinely lack enough cards to complete the War Toll. If both players run out during the same unresolved war, both rally; each opponent claims one defection card, then the war continues.
+          </p>
+        </article>
+      </div>
+
+      <div class="callout">
+        <strong>First march:</strong> Both players begin with fourteen cards, so they ordinarily empty their first Marching Armies together. No Queen's Guard is attacked during this first pass. Each player then shuffles their Reserve Army to create a new Marching Army.
+      </div>
+    </section>
+
+    <section class="section" id="guards">
+      <div class="section-heading">
+        <span class="section-number">VI</span>
+        <h2>Attacking the Queen's Guard</h2>
+      </div>
+
+      <div class="rule-card full">
+        <p>
+          In later rounds, one player may run out of cards while the other still has cards in their Marching Army. Each remaining card becomes an attack against a Queen's Guard.
+        </p>
+        <ol>
+          <li>The attacker reveals the next card from their Marching Army.</li>
+          <li>After seeing its value, the attacker chooses any remaining Guard card belonging to either enemy Queen.</li>
+          <li>The defender chooses whether to reveal that Guard or deploy a Royal in its place.</li>
+          <li>The higher card wins the confrontation.</li>
+          <li>After the attack is resolved, the player whose Marching Army was empty shuffles their Reserve Army into a new Marching Army.</li>
+        </ol>
+      </div>
+
+      <div class="card-grid" style="margin-top:18px;">
+        <article class="rule-card">
+          <h3>If the Guard Defends</h3>
+          <p>
+            Reveal the selected Guard card and compare it with the attacking card.
+          </p>
+          <ul>
+            <li>If the attacker wins, the attacker places both the attacking card and the defeated Guard into their Reserve Army.</li>
+            <li>If the Guard wins, the defender places both the Guard and the attacking card into their Reserve Army. That Guard is removed from its position beside the Queen.</li>
+          </ul>
+        </article>
+
+        <article class="rule-card">
+          <h3>If a Royal Defends</h3>
+          <p>
+            Reveal the top card of the defender's Royal pile and compare it with the attacking card.
+          </p>
+          <ul>
+            <li>If the Royal wins, the defender places both the Royal and the attacking card into their Reserve Army.</li>
+            <li>If the attacking card wins, the attacker places both cards into their Reserve Army.</li>
+            <li>After being played, the Royal is removed from the Royal pile and remains in normal circulation through whichever player's Reserve Army won it.</li>
+            <li>Reroll the War Toll immediately after every Royal is used.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="royals">
+      <div class="section-heading">
+        <span class="section-number">VII</span>
+        <h2>Royal Decrees</h2>
+      </div>
+
+      <article class="rule-card full">
+        <h3>The Crown's Summons</h3>
+        <p>
+          When an attacking card exactly matches the numerical value of the revealed Queen's Guard, the defender is forced to deploy a Royal.
+        </p>
+        <p>
+          Compare the Royal with the attacking card. If the Royal also matches the attacking card, the attacker chooses another remaining Queen's Guard belonging to the defender. Reveal that Guard and use it to resolve the battle.
+        </p>
+        <p>
+          If the second Guard also ties, continue revealing another Guard chosen by the attacker until the tie is broken or no Guard remains available.
+        </p>
+      </article>
+
+      <div class="callout">
+        <strong>Recommended interpretation:</strong> Kings rank above Queens, Queens above Jacks, and all three rank above numbered cards. Since Queens normally begin outside the army, they only enter ordinary play after being captured.
+      </div>
+    </section>
+
+    <section class="section" id="victory">
+      <div class="section-heading">
+        <span class="section-number">VIII</span>
+        <h2>Capturing Queens and Winning</h2>
+      </div>
+
+      <div class="card-grid">
+        <article class="rule-card">
+          <h3>Capturing a Queen</h3>
+          <p>
+            A Queen is captured immediately after all three Guard cards assigned to her have been removed.
+          </p>
+          <p>
+            The capturing player adds that Queen to their Reserve Army. The Queen may be drawn, won, lost, and played in future battles like any other army card.
+          </p>
+        </article>
+
+        <article class="rule-card">
+          <h3>Fall of the Empire</h3>
+          <p>
+            A player may continue fighting as long as at least one of their original Queens remains uncaptured.
+          </p>
+          <p>
+            The game ends the moment one player loses both Queens. Their opponent wins the game and rules the Empire.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="clarifications">
+      <div class="section-heading">
+        <span class="section-number">IX</span>
+        <h2>Recommended Edge-Case Rules</h2>
+      </div>
+
+      <div class="rule-card full">
+        <ul>
+          <li>If a player cannot pay the full War Toll, use the <span class="term">Rallying Troops</span> rule instead of sacrificing their final card.</li>
+          <li>If both players run out during the same unresolved war, both shuffle their Reserve Armies, exchange one defection card as described under Rallying Troops, and continue the war.</li>
+          <li>If a player has no Royals remaining, they must allow the chosen Queen's Guard to defend itself.</li>
+          <li>Captured Queens remain usable only while their captor still controls at least one of their own original Queens.</li>
+          <li>For a faster game, use a four-sided die. A six-sided die creates larger and more destructive wars.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="page-shell">
+      <strong>Empire</strong><br>
+      A card game of royal defense and battlefield conquest.
+    </div>
+  </footer>
+</body>
+</html>

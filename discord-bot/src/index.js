@@ -1,5 +1,5 @@
 import 'dotenv/config';
-import { Client, GatewayIntentBits } from 'discord.js';
+import { Client, GatewayIntentBits, Events, MessageFlags } from 'discord.js';
 import { stmts } from './db.js';
 import { projects } from './config.js';
 import { startServer, syncRoleSubscribers } from './server.js';
@@ -8,9 +8,19 @@ import { startDmWorker } from './dm-worker.js';
 import { updateGlobalMessage } from './release-message.js';
 
 const SUBSCRIBE_ROLE_ID = '1400394882727673906';
+const VIP_ROLE_ID = process.env.VIP_ROLE_ID?.trim();
+const RESTRICTED_CHANNELS = (process.env.RESTRICTED_CHANNELS || '')
+  .split(',')
+  .map(s => s.trim())
+  .filter(Boolean);
 
 const client = new Client({
-  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers],
+  intents: [
+    GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildMembers,
+    GatewayIntentBits.GuildMessages,
+    GatewayIntentBits.MessageContent,
+  ],
 });
 
 export { SUBSCRIBE_ROLE_ID };
@@ -29,6 +39,39 @@ client.once('ready', async () => {
   syncRoleSubscribers(client, null).catch(err => {
     console.error('[Bot] Failed to sync role subscribers on startup:', err.message);
   });
+});
+
+function hasVipRole(member) {
+  if (!VIP_ROLE_ID) return false;
+  return member.roles.cache.has(VIP_ROLE_ID);
+}
+
+client.on(Events.MessageCreate, async (message) => {
+  if (RESTRICTED_CHANNELS.length === 0) return;
+  if (!message.guild) return;
+  if (message.author.bot) return;
+
+  if (!RESTRICTED_CHANNELS.includes(message.channelId)) return;
+
+  let member = message.member;
+  if (!member) {
+    member = await message.guild.members.fetch(message.author.id).catch(() => null);
+    if (!member) return;
+  }
+
+  if (hasVipRole(member)) return;
+
+  console.log(`[ChatFilter] Blocked message from ${message.author.tag} in channel ${message.channelId} - missing VIP role`);
+
+  try {
+    await message.delete();
+    await message.reply({
+      content: "You can't chat in this channel",
+      flags: MessageFlags.Ephemeral
+    });
+  } catch (e) {
+    console.error('[ChatFilter] Error handling restricted channel message:', e);
+  }
 });
 
 client.on('interactionCreate', (interaction) => {
