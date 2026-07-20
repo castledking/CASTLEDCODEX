@@ -14,21 +14,30 @@ export function startDmWorker(client) {
   setInterval(processNextBatch, 1_000);
 }
 
+let batchRunning = false;
+
 async function processNextBatch() {
-  if (!discordClient) return;
+  if (!discordClient || batchRunning) return;
+  batchRunning = true;
 
-  const jobs = stmts.nextDeliveryJobs.all();
-  if (!jobs.length) return;
+  try {
+    const jobs = stmts.nextDeliveryJobs.all();
+    if (!jobs.length) return;
 
-  const testTarget = process.env.TEST_TARGET_USER;
+    const testTarget = process.env.TEST_TARGET_USER;
 
-  for (const job of jobs) {
-    if (testTarget && job.user_id !== testTarget) {
-      stmts.markJobFailed.run('skipped:test-target', job.attempts + 1, job.event_id, job.user_id);
-      continue;
+    for (const job of jobs) {
+      if (testTarget && job.user_id !== testTarget) {
+        stmts.markJobFailed.run('skipped:test-target', job.attempts + 1, job.event_id, job.user_id);
+        continue;
+      }
+      // Claim wins the row exclusively; 0 changes means another loop/process already took it.
+      const claimed = stmts.claimJob.run(job.event_id, job.user_id);
+      if (claimed.changes === 0) continue;
+      await deliverDm(job);
     }
-    stmts.claimJob.run(job.event_id, job.user_id);
-    await deliverDm(job);
+  } finally {
+    batchRunning = false;
   }
 }
 
