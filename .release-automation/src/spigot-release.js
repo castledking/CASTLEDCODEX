@@ -182,6 +182,20 @@ function parseReleaseNotes(filePath) {
   return { title, body };
 }
 
+// SpigotMC rejects update titles longer than 100 characters.
+const SPIGOT_TITLE_MAX = 100;
+
+function normalizeTitle(title) {
+  const clean = title.replace(/^#\s*/, '').trim();
+  if (clean.length <= SPIGOT_TITLE_MAX) return clean;
+
+  const cut = clean.slice(0, SPIGOT_TITLE_MAX - 1);
+  const lastSpace = cut.lastIndexOf(' ');
+  const truncated = (lastSpace > SPIGOT_TITLE_MAX / 2 ? cut.slice(0, lastSpace) : cut).replace(/[\s\-—,:;]+$/, '');
+  log(`Title too long (${clean.length} chars), truncated to ${truncated.length + 1}`);
+  return `${truncated}…`;
+}
+
 function fillFieldByJS(page, selector, value) {
   return page.evaluate(({ selector, value }) => {
     const el = document.querySelector(selector);
@@ -384,7 +398,7 @@ async function waitForReleaseNavigation(page) {
 async function releaseVersion(page, resourceId, version, title, bbcodeBody, downloadUrl, dryRun) {
   // The /add-version page is a combined form: version + update in one submission.
   // /add-update is only for post-release updates (no new version).
-  const cleanTitle = title.replace(/^#\s*/, '');
+  const cleanTitle = normalizeTitle(title);
   log('--- SpigotMC release (add-version) ---');
 
   await page.goto(`${BASE_URL}/resources/${resourceId}/add-version`, {
@@ -494,7 +508,7 @@ async function submitToSpigotmc(page, resourceId, version, title, bbcodeBody, do
   if (result) return true;
 
   log('add-version failed, trying add-update as fallback...');
-  const cleanTitle = title.replace(/^#\s*/, '');
+  const cleanTitle = normalizeTitle(title);
   const result2 = await releaseUpdateOnly(page, resourceId, cleanTitle, bbcodeBody, dryRun);
   return !!result2;
 }
