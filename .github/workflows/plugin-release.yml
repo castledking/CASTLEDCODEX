@@ -183,6 +183,19 @@ jobs:
           java-version: ${{ steps.config.outputs.java }}
           cache: ${{ steps.config.outputs.cache }}
 
+      # setup-java's gradle cache covers ~/.gradle but not ~/.m2, where
+      # build-axion.sh prefetches Mod Menu so mavenLocal() resolves it. Without
+      # this, every release re-downloads all seven Mod Menu versions from
+      # TerraformersMC Maven, which intermittently times out or returns 502.
+      - name: Cache Mod Menu prefetch
+        if: ${{ matrix.repository == 'Axion' && (inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar) }}
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/com/terraformersmc
+          key: ${{ runner.os }}-modmenu-${{ hashFiles(format('{0}/build-axion.sh', env.TARGET_DIR)) }}
+          restore-keys: |
+            ${{ runner.os }}-modmenu-
+
       - name: Checkout GriefPrevention3D dependency
         if: ${{ matrix.repository == 'GPExpansion' && (inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar) }}
         uses: actions/checkout@v4
