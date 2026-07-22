@@ -70,12 +70,21 @@ async function deliverDm(job) {
   }
   components.push({
     type: 1,
-    components: [{
-      type: 2,
-      custom_id: 'release:subscribe',
-      label: 'Manage Subscriptions',
-      style: 2,
-    }],
+    components: [
+      {
+        type: 2,
+        custom_id: 'release:subscribe',
+        label: 'Manage Subscriptions',
+        style: 2,
+      },
+      {
+        type: 2,
+        custom_id: 'release:clear',
+        label: 'Clear Notifications',
+        style: 4,
+        emoji: { name: '🗑️' },
+      },
+    ],
   });
 
   try {

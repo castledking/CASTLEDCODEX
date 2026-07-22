@@ -7,6 +7,48 @@ import { SUBSCRIBE_ROLE_ID } from './index.js';
 
 const pendingSelections = new Map();
 
+// DMs have no bulk-delete endpoint, so the sweep costs one request per message.
+// Bound it so a single click cannot run for minutes against a long history.
+const CLEAR_MAX_PAGES = 5;
+const CLEAR_PAGE_SIZE = 100;
+const UNKNOWN_MESSAGE = 10008;
+
+async function clearBotDirectMessages(interaction) {
+  // interaction.channel can be absent for a DM the bot has not cached, and the
+  // client runs without the DirectMessages intent, so open the DM explicitly.
+  const channel = interaction.channel ?? await interaction.user.createDM();
+  const botId = interaction.client.user.id;
+
+  let deleted = 0;
+  let failed = 0;
+  let before;
+
+  for (let page = 0; page < CLEAR_MAX_PAGES; page++) {
+    const options = { limit: CLEAR_PAGE_SIZE };
+    if (before) options.before = before;
+
+    const batch = await channel.messages.fetch(options);
+    if (batch.size === 0) break;
+    before = batch.last().id;
+
+    for (const message of batch.values()) {
+      // A bot may only delete its own messages in a DM; the member's are not
+      // ours to remove.
+      if (message.author.id !== botId) continue;
+      try {
+        await message.delete();
+        deleted += 1;
+      } catch (err) {
+        if (err.code !== UNKNOWN_MESSAGE) failed += 1;
+      }
+    }
+
+    if (batch.size < CLEAR_PAGE_SIZE) break;
+  }
+
+  return { deleted, failed };
+}
+
 function projectOptions(userId) {
   const subscribed = new Set(
     stmts.getUserSubscriptions.all(userId).map(r => r.project_id),
@@ -62,6 +104,47 @@ export async function handleInteraction(interaction) {
     pendingSelections.set(userId, null);
     setTimeout(() => pendingSelections.delete(userId), 300_000);
     await interaction.reply(buildPickerMessage(userId));
+    return true;
+  }
+
+  if (action === 'clear') {
+    // Guild channels are shared space: the same button there would strip the
+    // bot's messages out from under everyone, so it stays DM-only.
+    if (interaction.guild) {
+      await interaction.reply({
+        content: 'This button only clears our DM conversation. Open your DMs with me and use it there.',
+        flags: 64,
+      });
+      return true;
+    }
+
+    // Deleting the message the button lives on invalidates it as a reply target,
+    // so acknowledge first with a separate ephemeral response.
+    await interaction.deferReply({ flags: 64 });
+
+    let result;
+    try {
+      result = await clearBotDirectMessages(interaction);
+    } catch (err) {
+      console.error('[Interactions] Failed to clear DMs:', err);
+      await interaction.editReply({
+        content: 'Something went wrong clearing your notifications. Please try again in a moment.',
+      });
+      return true;
+    }
+
+    const { deleted, failed } = result;
+    if (deleted === 0 && failed === 0) {
+      await interaction.editReply({ content: 'There was nothing left to clear.' });
+      return true;
+    }
+
+    const cleared = `Cleared **${deleted}** notification${deleted === 1 ? '' : 's'}.`;
+    await interaction.editReply({
+      content: failed > 0
+        ? `${cleared} **${failed}** could not be removed — Discord may still be rate limiting; try again shortly.`
+        : cleared,
+    });
     return true;
   }
 

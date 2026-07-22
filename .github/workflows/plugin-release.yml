@@ -365,10 +365,18 @@ jobs:
           target_sha=$(git -C "$TARGET_DIR" rev-parse HEAD)
           mapfile -t assets < "${{ steps.build.outputs.artifacts_file }}"
 
+          # Axion's GitHub releases are titled with the bare tag. The descriptive
+          # heading still drives the Discord embed and the castled.codes changelog,
+          # both of which read it independently of this step.
+          release_title="${{ steps.notes.outputs.title }}"
+          if [ "$REPO_NAME" = "Axion" ]; then
+            release_title="$RELEASE_TAG"
+          fi
+
           if gh release view "$RELEASE_TAG" --repo "$repo" >/dev/null 2>&1; then
             gh release edit "$RELEASE_TAG" \
               --repo "$repo" \
-              --title "${{ steps.notes.outputs.title }}" \
+              --title "$release_title" \
               --notes-file "${{ steps.notes.outputs.body_path }}"
             gh release upload "$RELEASE_TAG" \
               --repo "$repo" \
@@ -378,7 +386,7 @@ jobs:
             gh release create "$RELEASE_TAG" \
               --repo "$repo" \
               --target "$target_sha" \
-              --title "${{ steps.notes.outputs.title }}" \
+              --title "$release_title" \
               --notes-file "${{ steps.notes.outputs.body_path }}" \
               "${assets[@]}"
           fi
