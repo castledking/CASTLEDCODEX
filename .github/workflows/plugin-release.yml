@@ -260,6 +260,7 @@ jobs:
                 "mc1.21.6-1.21.8"
                 "mc1.21.9-1.21.11"
                 "mc26.1.x"
+                "mc26.2.x"
               )
               for range_tag in "${range_tags[@]}"; do
                 mod_jar="build/libs/${range_tag}/Axion-v${VERSION}-${range_tag}.jar"
@@ -505,10 +506,16 @@ jobs:
 
           signature=$(printf '%s' "$payload" | openssl dgst -sha256 -hmac "$RELEASE_BOT_SECRET" | awk '{print $2}')
 
-          curl -sf -X POST "${RELEASE_BOT_URL}/api/releases" \
+          response=$(curl -s -w '\n%{http_code}' -X POST "${RELEASE_BOT_URL}/api/releases" \
             -H "Content-Type: application/json" \
             -H "X-Release-Signature: sha256=${signature}" \
-            -d "$payload"
+            -d "$payload")
+          http_code=$(echo "$response" | tail -1)
+          body=$(echo "$response" | sed '$d')
+          if [ "$http_code" -ge 400 ]; then
+            echo "::error::Discord bot returned HTTP $http_code: $body"
+            exit 1
+          fi
           echo "Discord notification sent to release bot"
 
       - name: Regenerate Axion changelog
@@ -520,8 +527,14 @@ jobs:
         run: |
           set -euo pipefail
           signature=$(printf '{}' | openssl dgst -sha256 -hmac "$RELEASE_BOT_SECRET" | awk '{print $2}')
-          curl -sf -X POST "${RELEASE_BOT_URL}/api/regenerate-changelog" \
+          response=$(curl -s -w '\n%{http_code}' -X POST "${RELEASE_BOT_URL}/api/regenerate-changelog" \
             -H "Content-Type: application/json" \
             -H "X-Release-Signature: sha256=${signature}" \
-            -d '{}'
+            -d '{}')
+          http_code=$(echo "$response" | tail -1)
+          body=$(echo "$response" | sed '$d')
+          if [ "$http_code" -ge 400 ]; then
+            echo "::error::Discord bot returned HTTP $http_code: $body"
+            exit 1
+          fi
           echo "Axion changelog regenerated"
