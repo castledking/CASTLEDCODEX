@@ -147,7 +147,7 @@ jobs:
               ;;
             GPExpansion)
               echo "default_ref=main" >> "$GITHUB_OUTPUT"
-              echo "java=21" >> "$GITHUB_OUTPUT"
+              echo "java=25" >> "$GITHUB_OUTPUT"
               echo "cache=maven" >> "$GITHUB_OUTPUT"
               echo "docs_name=GPX" >> "$GITHUB_OUTPUT"
               ;;
