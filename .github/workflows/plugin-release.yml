@@ -13,13 +13,14 @@ on:
           - CrowBar
           - Allium + CrowBar
           - GPExpansion
+          - GPExpansion + CrowBar
           - GriefPrevention3D
       version:
-        description: Version without the v prefix, for example 18.0.7 (used for Allium in combined release)
+        description: Version without the v prefix, for example 18.0.7 (the primary plugin's version in a combined release)
         required: true
         type: string
       crowbar_version:
-        description: CrowBar version when releasing Allium + CrowBar together. Leave blank to use the main version.
+        description: CrowBar version for a combined release (Allium + CrowBar, GPExpansion + CrowBar). Leave blank to use the main version.
         required: false
         default: ''
         type: string
@@ -80,11 +81,16 @@ jobs:
         shell: bash
         run: |
           case "${{ inputs.repository }}" in
-            "Allium + CrowBar")
-              av="${{ inputs.version }}"
+            # Any "<plugin> + CrowBar" pairing. The plugin is released first and CrowBar second
+            # (max-parallel is 1, so matrix order is release order), because the client mod is the
+            # half that can be rolled out late without breaking the other.
+            *" + CrowBar")
+              primary="${{ inputs.repository }}"
+              primary="${primary% + CrowBar}"
+              pv="${{ inputs.version }}"
               cv="${{ inputs.crowbar_version }}"
-              [ -z "$cv" ] && cv="$av"
-              echo "matrix=[{\"repository\":\"Allium\",\"version\":\"$av\"},{\"repository\":\"CrowBar\",\"version\":\"$cv\"}]" >> "$GITHUB_OUTPUT"
+              [ -z "$cv" ] && cv="$pv"
+              echo "matrix=[{\"repository\":\"$primary\",\"version\":\"$pv\"},{\"repository\":\"CrowBar\",\"version\":\"$cv\"}]" >> "$GITHUB_OUTPUT"
               ;;
             *)
               echo "matrix=[{\"repository\":\"${{ inputs.repository }}\",\"version\":\"${{ inputs.version }}\"}]" >> "$GITHUB_OUTPUT"
