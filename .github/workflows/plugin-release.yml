@@ -360,6 +360,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.RELEASE_GITHUB_TOKEN }}
+          NOTES_TITLE: ${{ steps.notes.outputs.title }}
         run: |
           set -euo pipefail
 
@@ -374,8 +375,10 @@ jobs:
 
           # Axion's GitHub releases are titled with the bare tag. The descriptive
           # heading still drives the Discord embed and the castled.codes changelog,
-          # both of which read it independently of this step.
-          release_title="${{ steps.notes.outputs.title }}"
+          # both of which read it independently of this step. Read the title from
+          # the environment so backticks/$() in release notes are never re-parsed
+          # by the shell.
+          release_title="$NOTES_TITLE"
           if [ "$REPO_NAME" = "Axion" ]; then
             release_title="$RELEASE_TAG"
           fi
@@ -484,6 +487,7 @@ jobs:
           RELEASE_BOT_URL: ${{ secrets.RELEASE_BOT_URL }}
           RELEASE_BOT_SECRET: ${{ secrets.RELEASE_BOT_SECRET }}
           RELEASE_NOTES_PATH: ${{ steps.notes.outputs.path }}
+          NOTES_TITLE: ${{ steps.notes.outputs.title }}
         shell: bash
         run: |
           set -euo pipefail
@@ -495,8 +499,8 @@ jobs:
 
           project_id=$(echo "$REPO_NAME" | tr '[:upper:]' '[:lower:]')
           event_id="${REPO_NAME}-${RELEASE_TAG}"
-          notes_path="${{ steps.notes.outputs.path }}"
-          title="${{ steps.notes.outputs.title }}"
+          notes_path="$RELEASE_NOTES_PATH"
+          title="$NOTES_TITLE"
           body=$(tail -n +2 "$notes_path" | head -c 4000)
           release_url="https://github.com/${REPO_OWNER}/${REPO_NAME}/releases/tag/${RELEASE_TAG}"
 
