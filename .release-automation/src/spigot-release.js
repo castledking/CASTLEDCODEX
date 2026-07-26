@@ -132,15 +132,27 @@ async function login(page, username, password) {
       }
     }
   }
-  // "Yes, my password is:" radio must be checked or the password field stays hidden
+  // "Yes, my password is:" (register=1) must be selected or XenForo leaves the
+  // password field disabled. The radio is often styled off-screen, so isVisible()
+  // reports false — force-check it rather than gating on visibility, and dispatch
+  // a change event so the enable handler fires.
   const radio = loginForm.locator('input[name="register"][value="1"]').first();
-  if (await radio.isVisible().catch(() => false)) {
-    await radio.check();
+  if (await radio.count()) {
+    await radio.check({ force: true }).catch(() => {});
+    await radio.evaluate((el) => el.dispatchEvent(new Event('change', { bubbles: true }))).catch(() => {});
     await sleep(500);
   }
 
+  // Fallback: if the handler still didn't run (headless, no focus), enable the
+  // field directly so the fill can proceed.
+  const passwordField = loginForm.locator('input[name="password"]');
+  await passwordField.evaluate((el) => {
+    el.disabled = false;
+    el.classList.remove('disabled');
+  }).catch(() => {});
+
   await loginForm.locator('input[name="login"]').fill(username);
-  await loginForm.locator('input[name="password"]').fill(password);
+  await passwordField.fill(password);
 
   await Promise.all([
     page.waitForNavigation({ waitUntil: 'networkidle', timeout: 20000 }),
