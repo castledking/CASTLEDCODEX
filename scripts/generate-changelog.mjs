@@ -55,12 +55,21 @@ const entries = files.map(f => {
   const titleLine = lines.find(l => l.startsWith('# '));
   const title = titleLine ? titleLine.replace(/^# /, '') : f.replace('.md', '');
   const version = f.replace('v', '').replace('.md', '');
-  let desc = '';
+  // Collect the whole intro paragraph, not just its first line. Release notes are
+  // hard-wrapped, so stopping at the first line cut the blurb mid-sentence.
+  const descLines = [];
   let pastTitle = false;
   for (const line of lines) {
     if (line.startsWith('# ')) { pastTitle = true; continue; }
-    if (pastTitle && line.trim() && !line.startsWith('#')) { desc = line.trim(); break; }
+    if (!pastTitle) continue;
+    if (line.startsWith('#')) break;
+    if (line.trim() === '') {
+      if (descLines.length) break;
+      continue;
+    }
+    descLines.push(line.trim());
   }
+  const desc = descLines.join(' ');
   let inHighlights = false;
   let hlLines = [];
   for (const line of lines) {
@@ -114,7 +123,9 @@ const entryHtml = entries.map(e => {
   parts.push(`    <div class="cl-entry">`);
   parts.push(`      <div class="cl-version">v${e.version}</div>`);
   parts.push(`      <div class="cl-title">${esc(e.title)}</div>`);
-  parts.push(`      <div class="cl-desc">${esc(e.desc)}</div>`);
+  // esc() first so any raw HTML is neutralised, then inlineMd() so `code` and
+  // **bold** render the same way they do in the highlights list below.
+  parts.push(`      <div class="cl-desc">${inlineMd(esc(e.desc))}</div>`);
   if (e.highlights.trim()) {
     parts.push(`      <div class="cl-highlights">${e.highlights}      </div>`);
   }
