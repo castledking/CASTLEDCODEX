@@ -11,6 +11,10 @@
     {
       "project_id": "ijC5dDkD",
       "dependency_type": "optional"
+    },
+    {
+      "project_id": "UmLGoGij",
+      "dependency_type": "optional"
     }
   ],
   "GPExpansion": [
