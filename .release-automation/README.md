@@ -26,6 +26,15 @@ Axion is a GitHub-release-only target. Its release job:
 The Modrinth, SpigotMC, CurseForge, and Hangar publishing steps are
 skipped for Axion regardless of their workflow input defaults.
 
+## GriefPrevention3D
+
+GriefPrevention3D releases run the full Gradle checks and select
+`build/libs/GriefPrevention3D-Universal-<version>.jar` explicitly. The controller verifies
+both `plugin.yml` and `fabric.mod.json`, then stages that artifact as
+`GriefPrevention3D.jar`. GitHub, Modrinth, CurseForge, and Hangar all consume that same
+staged file. The SpigotMC listing keeps its existing external download link to the Modrinth
+project, whose GriefPrevention3D versions are uploaded from the same staged universal jar.
+
 ## Release Notes
 
 Release notes live in this controller repository at:

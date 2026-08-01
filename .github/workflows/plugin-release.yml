@@ -293,9 +293,42 @@ jobs:
               cp "$jar" "$assets_dir/GPExpansion.jar"
               ;;
             GriefPrevention3D)
+              declared_version=$(awk -F= '$1 == "version" { print $2 }' gradle.properties)
+              if [ "$declared_version" != "$VERSION" ]; then
+                echo "::error::GriefPrevention3D gradle.properties declares v${declared_version}, but v${VERSION} was requested"
+                exit 1
+              fi
+
               chmod +x gradlew
-              ./gradlew build -x test
-              jar=$(find build/libs -name "GriefPrevention3D*.jar" -not -name "*-javadoc.jar" -not -name "*-sources.jar" | head -n1)
+              ./gradlew clean check checkAddonCompatibility universalJar --no-daemon
+
+              # The root build also creates a Bukkit-only build/libs/GriefPrevention3D.jar.
+              # Select the universal artifact explicitly so no publisher can silently pick
+              # the wrong jar based on filesystem traversal order.
+              jar="build/libs/GriefPrevention3D-Universal-${VERSION}.jar"
+              if [ ! -f "$jar" ]; then
+                echo "::error::Universal GriefPrevention3D release artifact not found: $jar"
+                exit 1
+              fi
+
+              plugin_metadata=$(unzip -p "$jar" plugin.yml) || {
+                echo "::error::$jar is missing plugin.yml"
+                exit 1
+              }
+              fabric_metadata=$(unzip -p "$jar" fabric.mod.json) || {
+                echo "::error::$jar is missing fabric.mod.json"
+                exit 1
+              }
+              if ! grep -Fq "version: \"${VERSION}\"" <<< "$plugin_metadata"; then
+                echo "::error::$jar plugin.yml does not declare v${VERSION}"
+                exit 1
+              fi
+              if ! grep -Fq "\"version\": \"${VERSION}\"" <<< "$fabric_metadata"; then
+                echo "::error::$jar fabric.mod.json does not declare v${VERSION}"
+                exit 1
+              fi
+
+              # Every downstream publisher receives this one staged path and public name.
               cp "$jar" "$assets_dir/GriefPrevention3D.jar"
               ;;
           esac
