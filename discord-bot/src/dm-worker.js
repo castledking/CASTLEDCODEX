@@ -6,8 +6,6 @@ let discordClient = null;
 const MAX_RETRIES = 3;
 const RETRY_DELAYS_MS = [60_000, 300_000, 900_000];
 
-const PINNED_MESSAGE_LINK = 'https://discord.com/channels/1399829626431340718/1528335612526985296/1528359504377413744';
-
 export function startDmWorker(client) {
   discordClient = client;
   console.log('[DMWorker] Starting delivery loop (1s interval)');
@@ -46,11 +44,14 @@ async function deliverDm(job) {
   const projectName = projectConfig?.name ?? job.project_id;
   const avatarUrl = projectConfig?.avatar_url;
   const color = projectConfig?.color ?? 0x5865F2;
+  const notesUrl = projectConfig?.notes_url?.replace('{version}', job.version) || job.release_url;
 
   const embed = new EmbedBuilder()
     .setColor(color)
     .setDescription(
-      `**${projectName}** has updated to [v${job.version}](${PINNED_MESSAGE_LINK})`,
+      notesUrl
+        ? `**${projectName}** has updated to [v${job.version}](${notesUrl})`
+        : `**${projectName}** has updated to v${job.version}`,
     )
     .setTimestamp(new Date(job.published_at));
 
