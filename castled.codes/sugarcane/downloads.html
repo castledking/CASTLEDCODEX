@@ -279,8 +279,8 @@
                     Sugarcane Downloads
                 </div>
                 <h1 class="sc-page-hero__title">Downloads</h1>
-                <p class="sc-page-hero__sub">
-                    Stable builds for Paper API 26.1.2
+                <p class="sc-page-hero__sub" id="hero-sub">
+                    Stable builds for Paper API
                 </p>
             </div>
         </div>
@@ -297,45 +297,8 @@
                             Minecraft Version
                         </div>
 
-                        <a href="#" class="sc-dl-sidebar__link active" data-version="26.1.2">
-                            <svg
-                                width="14"
-                                height="14"
-                                viewBox="0 0 16 16"
-                                fill="currentColor"
-                            >
-                                <path
-                                    d="M1.75 1A1.75 1.75 0 000 2.75v10.5C0 14.216.784 15 1.75 15h12.5A1.75 1.75 0 0016 13.25V4.75A1.75 1.75 0 0014.25 3H7.5L5.982 1.482A1.75 1.75 0 004.75 1H1.75z"
-                                />
-                            </svg>
-                            26.1.2
-                            <span
-                                style="
-                                    margin-left: auto;
-                                    font-size: 11px;
-                                    background: var(--accent-dark);
-                                    color: var(--accent);
-                                    padding: 2px 7px;
-                                    border-radius: 20px;
-                                    font-weight: 600;
-                                "
-                                >Latest</span
-                            >
-                        </a>
-
-                        <a href="#" class="sc-dl-sidebar__link" data-version="1.21.11">
-                            <svg
-                                width="14"
-                                height="14"
-                                viewBox="0 0 16 16"
-                                fill="currentColor"
-                            >
-                                <path
-                                    d="M1.75 1A1.75 1.75 0 000 2.75v10.5C0 14.216.784 15 1.75 15h12.5A1.75 1.75 0 0016 13.25V4.75A1.75 1.75 0 0014.25 3H7.5L5.982 1.482A1.75 1.75 0 004.75 1H1.75z"
-                                />
-                            </svg>
-                            1.21.11
-                        </a>
+                        <!-- Populated from builds.json by js/release-manifest.js -->
+                        <div id="version-sidebar"></div>
 
                         <div class="sc-dl-sidebar__sep"></div>
                         <div
@@ -514,7 +477,7 @@
                                     <span class="sc-req-item__key"
                                         >Paper API</span
                                     >
-                                    <span class="sc-req-item__val">26.1.2</span>
+                                    <span class="sc-req-item__val" id="req-paper-api">—</span>
                                 </div>
                                 <div class="sc-req-item">
                                     <span class="sc-req-item__key"
@@ -535,10 +498,8 @@
                     <!-- MAIN CONTENT -->
                     <main class="sc-dl-main">
                         <!-- Version tabs -->
-                        <div class="sc-tabs" id="version-tabs">
-                            <button class="sc-tab active" data-version="26.1.2">26.1.2</button>
-                            <button class="sc-tab" data-version="1.21.11">1.21.11</button>
-                        </div>
+                        <!-- Populated from builds.json by js/release-manifest.js -->
+                        <div class="sc-tabs" id="version-tabs"></div>
 
                         <!-- ---- CURRENT RELEASE ---- -->
                         <div
@@ -567,18 +528,17 @@
                                     </span>
                                     <h2
                                         class="sc-dl-card__title"
+                                        id="card-title"
                                         style="margin: 0; font-size: 15px"
-                                    >
-                                        Build 4 &mdash; Latest Release
-                                    </h2>
+                                    ></h2>
                                 </div>
                                 <span
+                                    id="card-released"
                                     style="
                                         font-size: 12px;
                                         color: var(--text-dim);
                                     "
-                                    >Released June 2025</span
-                                >
+                                ></span>
                             </div>
 
                             <div class="sc-dl-card__body">
@@ -626,40 +586,8 @@
                                 </div>
 
                                 <div class="sc-dl-card__actions">
-                                    <a
-                                        href="/sugarcane/dl/sugarcane-26.1.2-4.jar"
-                                        class="sc-btn sc-btn--primary sc-btn--lg"
-                                    >
-                                        <svg
-                                            viewBox="0 0 16 16"
-                                            fill="currentColor"
-                                        >
-                                            <path
-                                                d="M2.75 14A1.75 1.75 0 011 12.25v-2.5a.75.75 0 011.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 00.25-.25v-2.5a.75.75 0 011.5 0v2.5A1.75 1.75 0 0113.25 14H2.75z"
-                                            />
-                                            <path
-                                                d="M7.25 7.689V2a.75.75 0 011.5 0v5.689l1.97-1.97a.75.75 0 111.06 1.06l-3.25 3.25a.75.75 0 01-1.06 0L4.22 6.78a.75.75 0 011.06-1.06l1.97 1.97z"
-                                            />
-                                        </svg>
-                                        sugarcane-26.1.2-4.jar
-                                    </a>
-                                    <a
-                                        href="/sugarcane/dl/sugarcane-1.21.11-4.jar"
-                                        class="sc-btn sc-btn--secondary sc-btn--lg"
-                                    >
-                                        <svg
-                                            viewBox="0 0 16 16"
-                                            fill="currentColor"
-                                        >
-                                            <path
-                                                d="M2.75 14A1.75 1.75 0 011 12.25v-2.5a.75.75 0 011.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 00.25-.25v-2.5a.75.75 0 011.5 0v2.5A1.75 1.75 0 0113.25 14H2.75z"
-                                            />
-                                            <path
-                                                d="M7.25 7.689V2a.75.75 0 011.5 0v5.689l1.97-1.97a.75.75 0 111.06 1.06l-3.25 3.25a.75.75 0 01-1.06 0L4.22 6.78a.75.75 0 011.06-1.06l1.97 1.97z"
-                                            />
-                                        </svg>
-                                        sugarcane-1.21.11-4.jar
-                                    </a>
+                                    <!-- Download button is injected from builds.json; no
+                                         hardcoded jar links, they go stale on every release. -->
                                     <a
                                         href="https://github.com/castledking/sugarcane/releases"
                                         target="_blank"
@@ -784,80 +712,176 @@
             </div>
         </footer>
 
+        <script src="/sugarcane/js/release-manifest.js"></script>
         <script>
-            let currentVersion = '26.1.2';
-            let buildsData = null;
+            let currentVersion = null;
+            let manifest = null;
+
+            const VERSION_ICON =
+                '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">' +
+                '<path d="M1.75 1A1.75 1.75 0 000 2.75v10.5C0 14.216.784 15 1.75 15h12.5A1.75 1.75 0 0016 13.25V4.75A1.75 1.75 0 0014.25 3H7.5L5.982 1.482A1.75 1.75 0 004.75 1H1.75z"/>' +
+                '</svg>';
+
+            function entryFor(version) {
+                return manifest.versions.find((v) => v.version === version) || null;
+            }
+
+            // Tabs and sidebar are derived from the manifest so a new version appears
+            // as soon as its jar and builds.json entry land - no markup edits needed.
+            function renderVersionNav() {
+                const tabs = document.getElementById('version-tabs');
+                if (tabs) {
+                    tabs.innerHTML = manifest.versions
+                        .map(
+                            (v) =>
+                                `<button class="sc-tab${v.version === currentVersion ? ' active' : ''}" data-version="${v.version}">${v.version}</button>`
+                        )
+                        .join('');
+                }
+
+                const sidebar = document.getElementById('version-sidebar');
+                if (sidebar) {
+                    sidebar.innerHTML = manifest.versions
+                        .map((v) => {
+                            const badge =
+                                v.version === manifest.latestVersion
+                                    ? '<span style="margin-left:auto;font-size:11px;background:var(--accent-dark);color:var(--accent);padding:2px 7px;border-radius:20px;font-weight:600">Latest</span>'
+                                    : '';
+                            return `<a href="#" class="sc-dl-sidebar__link${v.version === currentVersion ? ' active' : ''}" data-version="${v.version}">${VERSION_ICON}${v.version}${badge}</a>`;
+                        })
+                        .join('');
+                }
+            }
 
             async function loadBuildsData() {
                 try {
-                    const response = await fetch('/sugarcane/dl/builds.json');
-                    buildsData = await response.json();
+                    manifest = await window.SugarcaneReleaseManifest.load();
+                    // Default to the newest version rather than a hardcoded one.
+                    currentVersion = manifest.latestVersion;
+                    renderVersionNav();
                     renderBuilds(currentVersion);
                 } catch (error) {
                     console.error('Failed to load builds data:', error);
+                    const table = document.getElementById('builds-table');
+                    if (table) {
+                        table.innerHTML =
+                            '<div style="padding:20px;color:var(--text-muted)">Could not load the build list. ' +
+                            'See <a href="https://github.com/castledking/sugarcane/releases">GitHub releases</a>.</div>';
+                    }
+                }
+            }
+
+            // Renders the featured card for a given build. Previously this only existed
+            // inline for the latest build, so the row-click handler's call to
+            // updateBuildCard threw a ReferenceError and selecting an older build
+            // silently did nothing.
+            function updateBuildCard(build, version) {
+                const card = document.getElementById('latest');
+                if (!card) return;
+
+                const entry = entryFor(version);
+                const isLatest = entry && build.number === entry.latest.number;
+
+                // These were static text ("Build 4 - Latest Release", "Released June
+                // 2025") and did not track the selected build or version.
+                const title = document.getElementById('card-title');
+                if (title) {
+                    title.textContent = isLatest
+                        ? `Build ${build.number} — Latest Release`
+                        : `Build ${build.number}`;
+                }
+
+                const released = document.getElementById('card-released');
+                if (released) {
+                    const parsed = new Date(`${build.date}T00:00:00Z`);
+                    released.textContent = Number.isNaN(parsed.valueOf())
+                        ? `Released ${build.date}`
+                        : `Released ${parsed.toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}`;
+                }
+
+                const channel = card.querySelector('.sc-dl-card__channel');
+                if (channel) {
+                    const label = channel.lastChild;
+                    if (label && label.nodeType === Node.TEXT_NODE) {
+                        label.textContent = isLatest ? ' Stable ' : ' Archived ';
+                    }
+                    channel.classList.toggle('sc-dl-card__channel--stable', isLatest);
+                }
+
+                const metaGrid = card.querySelector('.sc-dl-card__meta-grid');
+                const actions = card.querySelector('.sc-dl-card__actions');
+                const checksum = card.querySelector('.sc-checksum code');
+
+                if (metaGrid) {
+                    metaGrid.innerHTML = `
+                        <div class="sc-dl-meta">
+                            <span class="sc-dl-meta__label">Minecraft</span>
+                            <span class="sc-dl-meta__value">${version}</span>
+                        </div>
+                        <div class="sc-dl-meta">
+                            <span class="sc-dl-meta__label">Build</span>
+                            <span class="sc-dl-meta__value">#${build.number}</span>
+                        </div>
+                        <div class="sc-dl-meta">
+                            <span class="sc-dl-meta__label">Java</span>
+                            <span class="sc-dl-meta__value">25+</span>
+                        </div>
+                        <div class="sc-dl-meta">
+                            <span class="sc-dl-meta__label">File size</span>
+                            <span class="sc-dl-meta__value">${build.size}</span>
+                        </div>
+                    `;
+                }
+
+                if (actions) {
+                    actions.innerHTML = `
+                        <a href="${window.SugarcaneReleaseManifest.artifactUrl(version, build)}" class="sc-btn sc-btn--primary sc-btn--lg">
+                            <svg viewBox="0 0 16 16" fill="currentColor">
+                                <path d="M2.75 14A1.75 1.75 0 011 12.25v-2.5a.75.75 0 011.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 00.25-.25v-2.5a.75.75 0 011.5 0v2.5A1.75 1.75 0 0113.25 14H2.75z"/>
+                                <path d="M7.25 7.689V2a.75.75 0 011.5 0v5.689l1.97-1.97a.75.75 0 111.06 1.06l-3.25 3.25a.75.75 0 01-1.06 0L4.22 6.78a.75.75 0 011.06-1.06l1.97 1.97z"/>
+                            </svg>
+                            ${build.file}
+                        </a>
+                        <a href="https://github.com/castledking/sugarcane/releases" target="_blank" rel="noopener" class="sc-btn sc-btn--ghost">
+                            <svg viewBox="0 0 16 16" fill="currentColor">
+                                <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
+                            </svg>
+                            Release notes
+                        </a>
+                    `;
+                }
+
+                if (checksum) {
+                    checksum.textContent = build.sha256 || 'not published';
                 }
             }
 
             function renderBuilds(version) {
-                if (!buildsData || !buildsData.versions[version]) return;
+                const entry = manifest && entryFor(version);
+                if (!entry) return;
 
-                const builds = buildsData.versions[version].builds;
-                const latestBuild = builds[0];
-                
+                const builds = entry.builds;
+                const latestBuild = entry.latest;
+
                 // Update current version display
                 document.getElementById('current-version').textContent = version;
+
+                const heroSub = document.getElementById('hero-sub');
+                if (heroSub) {
+                    heroSub.textContent = `Stable builds for Paper API ${version}`;
+                }
+
+                const reqPaperApi = document.getElementById('req-paper-api');
+                if (reqPaperApi) {
+                    reqPaperApi.textContent = version;
+                }
                 
                 // Update latest release card
                 const latestCard = document.getElementById('latest');
                 if (latestCard) {
-                    const metaGrid = latestCard.querySelector('.sc-dl-card__meta-grid');
-                    const actions = latestCard.querySelector('.sc-dl-card__actions');
-                    const checksum = latestCard.querySelector('.sc-checksum code');
-                    
-                    if (metaGrid) {
-                        metaGrid.innerHTML = `
-                            <div class="sc-dl-meta">
-                                <span class="sc-dl-meta__label">Minecraft</span>
-                                <span class="sc-dl-meta__value">${version}</span>
-                            </div>
-                            <div class="sc-dl-meta">
-                                <span class="sc-dl-meta__label">Build</span>
-                                <span class="sc-dl-meta__value">#${latestBuild.number}</span>
-                            </div>
-                            <div class="sc-dl-meta">
-                                <span class="sc-dl-meta__label">Java</span>
-                                <span class="sc-dl-meta__value">25+</span>
-                            </div>
-                            <div class="sc-dl-meta">
-                                <span class="sc-dl-meta__label">File size</span>
-                                <span class="sc-dl-meta__value">${latestBuild.size}</span>
-                            </div>
-                        `;
-                    }
-                    
-                    if (actions) {
-                        actions.innerHTML = `
-                            <a href="/sugarcane/dl/${version}/${latestBuild.number}/${latestBuild.file}" class="sc-btn sc-btn--primary sc-btn--lg">
-                                <svg viewBox="0 0 16 16" fill="currentColor">
-                                    <path d="M2.75 14A1.75 1.75 0 011 12.25v-2.5a.75.75 0 011.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 00.25-.25v-2.5a.75.75 0 011.5 0v2.5A1.75 1.75 0 0113.25 14H2.75z"/>
-                                    <path d="M7.25 7.689V2a.75.75 0 011.5 0v5.689l1.97-1.97a.75.75 0 111.06 1.06l-3.25 3.25a.75.75 0 01-1.06 0L4.22 6.78a.75.75 0 011.06-1.06l1.97 1.97z"/>
-                                </svg>
-                                ${latestBuild.file}
-                            </a>
-                            <a href="https://github.com/castledking/sugarcane/releases" target="_blank" rel="noopener" class="sc-btn sc-btn--ghost">
-                                <svg viewBox="0 0 16 16" fill="currentColor">
-                                    <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
-                                </svg>
-                                Release notes
-                            </a>
-                        `;
-                    }
-                    
-                    if (checksum && latestBuild.sha256 && latestBuild.sha256 !== 'pending') {
-                        checksum.textContent = latestBuild.sha256;
-                    }
+                    updateBuildCard(latestBuild, version);
                 }
-                
+
                 // Render builds table
                 const buildsTable = document.getElementById('builds-table');
                 if (buildsTable) {
@@ -872,7 +896,7 @@
                             <span class="build-date">${build.date}</span>
                             <span class="build-size" style="color: var(--text-muted); font-size: 13px">${build.size}</span>
                             <span class="build-dl">
-                                <a href="/sugarcane/dl/${version}/${build.number}/${build.file}" onclick="event.stopPropagation()">
+                                <a href="${window.SugarcaneReleaseManifest.artifactUrl(version, build)}" onclick="event.stopPropagation()">
                                     <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor">
                                         <path d="M2.75 14A1.75 1.75 0 011 12.25v-2.5a.75.75 0 011.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 00.25-.25v-2.5a.75.75 0 011.5 0v2.5A1.75 1.75 0 0113.25 14H2.75z"/>
                                         <path d="M7.25 7.689V2a.75.75 0 011.5 0v5.689l1.97-1.97a.75.75 0 111.06 1.06l-3.25 3.25a.75.75 0 01-1.06 0L4.22 6.78a.75.75 0 011.06-1.06l1.97 1.97z"/>
@@ -922,12 +946,14 @@
                 }
             });
 
-            // Sidebar link switching
-            document.querySelectorAll('.sc-dl-sidebar__link[data-version]').forEach(link => {
-                link.addEventListener('click', (e) => {
-                    e.preventDefault();
-                    switchVersion(e.currentTarget.dataset.version);
-                });
+            // Sidebar link switching. Delegated, because the links are rendered from
+            // the manifest after this script runs - binding them directly here would
+            // attach to nothing.
+            document.getElementById('version-sidebar').addEventListener('click', (e) => {
+                const link = e.target.closest('.sc-dl-sidebar__link[data-version]');
+                if (!link) return;
+                e.preventDefault();
+                switchVersion(link.dataset.version);
             });
 
             function switchVersion(version) {

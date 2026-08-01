@@ -30,6 +30,18 @@
           "sha256": "pending"
         }
       ]
+    },
+    "26.2": {
+      "latest": 6,
+      "builds": [
+        {
+          "number": 6,
+          "file": "sugarcane-26.2-6.jar",
+          "date": "2026-08-01",
+          "size": "63 MB",
+          "sha256": "df908446007bdd15891ca2908da30c944f6333b551167f4d7bd5978ce63c50a8"
+        }
+      ]
     }
   }
 }
