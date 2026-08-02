@@ -31,9 +31,23 @@ skipped for Axion regardless of their workflow input defaults.
 GriefPrevention3D releases run the full Gradle checks and select
 `build/libs/GriefPrevention3D-Universal-<version>.jar` explicitly. The controller verifies
 both `plugin.yml` and `fabric.mod.json`, then stages that artifact as
-`GriefPrevention3D.jar`. GitHub, Modrinth, CurseForge, and Hangar all consume that same
-staged file. The SpigotMC listing keeps its existing external download link to the Modrinth
-project, whose GriefPrevention3D versions are uploaded from the same staged universal jar.
+`GriefPrevention3D.jar`. GitHub, CurseForge, Hangar, and the normal Modrinth Bukkit listing
+consume that canonical staged file. The SpigotMC listing keeps its existing external
+download link to the Modrinth project.
+
+When `publish_modrinth` is selected, the same Modrinth project receives two versions:
+
+- `<version>` is the normal release for the existing Bukkit-family loaders and complete
+  supported Minecraft version range.
+- `<version>-fabric-1.21.11` is an alpha, server-only Fabric release advertised only for
+  Minecraft 1.21.11. It contains the same universal runtime plus a harmless metadata marker
+  so Modrinth sees a distinct file hash. Its downloaded filename remains
+  `GriefPrevention3D.jar`.
+
+Select `experimental_fabric_only` to build GP3D and publish only the second Modrinth
+version. This is intended for backfilling or retrying the experimental listing after the
+normal release already exists; it overrides the GitHub, Bukkit Modrinth, SpigotMC,
+CurseForge, Hangar, and Discord selections for that workflow run.
 
 ## Release Notes
 

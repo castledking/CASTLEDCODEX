@@ -39,9 +39,14 @@ on:
         default: true
         type: boolean
       publish_modrinth:
-        description: Publish to Modrinth. Ignored for Axion.
+        description: Publish to Modrinth. GriefPrevention3D publishes its Bukkit and experimental Fabric listings. Ignored for Axion.
         required: false
         default: true
+        type: boolean
+      experimental_fabric_only:
+        description: Only publish GriefPrevention3D's experimental Fabric 1.21.11 version to Modrinth; overrides every other release option.
+        required: false
+        default: false
         type: boolean
       publish_spigot:
         description: Publish to SpigotMC. Ignored for Axion and CrowBar.
@@ -122,6 +127,13 @@ jobs:
             exit 1
           fi
 
+      - name: Validate experimental Fabric selection
+        if: ${{ inputs.experimental_fabric_only && matrix.repository != 'GriefPrevention3D' }}
+        shell: bash
+        run: |
+          echo "::error::Experimental Fabric-only publishing is available only for GriefPrevention3D"
+          exit 1
+
       - name: Resolve release config
         id: config
         shell: bash
@@ -182,7 +194,7 @@ jobs:
         run: npm ci --prefix .release-automation
 
       - name: Set up JDK
-        if: ${{ inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar }}
+        if: ${{ inputs.experimental_fabric_only || inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar }}
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -220,7 +232,7 @@ jobs:
 
       - name: Build release artifacts
         id: build
-        if: ${{ inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar }}
+        if: ${{ inputs.experimental_fabric_only || inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar }}
         shell: bash
         working-directory: ${{ env.TARGET_DIR }}
         run: |
@@ -228,9 +240,11 @@ jobs:
 
           assets_dir="$RUNNER_TEMP/release-assets"
           artifacts_file="$RUNNER_TEMP/release-artifacts.txt"
-          rm -rf "$assets_dir"
+          modrinth_fabric_dir="$RUNNER_TEMP/modrinth-fabric-experimental"
+          rm -rf "$assets_dir" "$modrinth_fabric_dir"
           mkdir -p "$assets_dir"
           : > "$artifacts_file"
+          extra_modrinth_jars=()
 
           case "$REPO_NAME" in
             Allium)
@@ -328,8 +342,30 @@ jobs:
                 exit 1
               fi
 
-              # Every downstream publisher receives this one staged path and public name.
+              # GitHub, CurseForge, Hangar, and the normal Modrinth Bukkit listing
+              # receive only this canonical universal artifact and public name.
+              # SpigotMC keeps its existing external Modrinth download link.
               cp "$jar" "$assets_dir/GriefPrevention3D.jar"
+
+              # Modrinth also receives a byte-distinct copy for its separate Fabric
+              # 1.21.11 alpha listing. The marker changes no runtime behavior, but
+              # prevents this second listing from colliding with the universal file's
+              # content hash. Keep the public JAR name identical on both listings.
+              marker_dir="$RUNNER_TEMP/griefprevention3d-fabric-marker"
+              mkdir -p "$modrinth_fabric_dir" "$marker_dir/META-INF"
+              fabric_jar="$modrinth_fabric_dir/GriefPrevention3D.jar"
+              cp "$jar" "$fabric_jar"
+              printf 'Modrinth Fabric 1.21.11 experimental listing for GriefPrevention3D v%s.\n' "$VERSION" \
+                > "$marker_dir/META-INF/griefprevention3d-fabric-experimental"
+              jar --update --file "$fabric_jar" \
+                -C "$marker_dir" META-INF/griefprevention3d-fabric-experimental
+
+              if cmp -s "$assets_dir/GriefPrevention3D.jar" "$fabric_jar"; then
+                echo "::error::Experimental Fabric JAR must be byte-distinct from the universal Modrinth upload"
+                exit 1
+              fi
+              unzip -tqq "$fabric_jar"
+              extra_modrinth_jars+=("$fabric_jar")
               ;;
           esac
 
@@ -341,6 +377,9 @@ jobs:
 
           primary_jar=$(head -n1 "$artifacts_file")
           jar_paths=$(paste -sd, "$artifacts_file")
+          for extra_jar in "${extra_modrinth_jars[@]}"; do
+            jar_paths="${jar_paths},${extra_jar}"
+          done
 
           {
             echo "artifacts_file=$artifacts_file"
@@ -389,7 +428,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Create or update public GitHub release
-        if: ${{ inputs.create_github_release && !inputs.dry_run }}
+        if: ${{ inputs.create_github_release && !inputs.dry_run && !inputs.experimental_fabric_only }}
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.RELEASE_GITHUB_TOKEN }}
@@ -435,13 +474,14 @@ jobs:
           fi
 
       - name: Publish to Modrinth
-        if: ${{ inputs.publish_modrinth && !inputs.dry_run && matrix.repository != 'Axion' }}
+        if: ${{ !inputs.dry_run && matrix.repository != 'Axion' && (inputs.publish_modrinth || inputs.experimental_fabric_only) }}
         env:
           MODRINTH_API_KEY: ${{ secrets.MODRINTH_API_KEY || secrets.MODRINTH_TOKEN }}
           JAR_PATH: ${{ steps.build.outputs.primary_jar }}
           JAR_PATHS: ${{ steps.build.outputs.jar_paths }}
           JAR_DIR: ${{ github.workspace }}/${{ env.TARGET_DIR }}
           RELEASE_NOTES_DIR: ${{ steps.notes.outputs.dir }}
+          PROJECT_INDEX: ${{ inputs.experimental_fabric_only && '1' || '' }}
         run: |
           if [ -z "${MODRINTH_API_KEY:-}" ]; then
             echo "::error::MODRINTH_API_KEY or MODRINTH_TOKEN is required"
@@ -450,11 +490,11 @@ jobs:
           node .release-automation/src/modrinth-release.js
 
       - name: Build SpigotMC automation image
-        if: ${{ inputs.publish_spigot && matrix.repository != 'Axion' && matrix.repository != 'CrowBar' }}
+        if: ${{ inputs.publish_spigot && !inputs.experimental_fabric_only && matrix.repository != 'Axion' && matrix.repository != 'CrowBar' }}
         run: docker build -t castled-release-automation .release-automation
 
       - name: Publish to SpigotMC
-        if: ${{ inputs.publish_spigot && matrix.repository != 'Axion' && matrix.repository != 'CrowBar' }}
+        if: ${{ inputs.publish_spigot && !inputs.experimental_fabric_only && matrix.repository != 'Axion' && matrix.repository != 'CrowBar' }}
         env:
           SPIGOT_USERNAME: ${{ secrets.SPIGOT_USERNAME }}
           SPIGOT_PASSWORD: ${{ secrets.SPIGOT_PASSWORD }}
@@ -478,14 +518,14 @@ jobs:
             castled-release-automation
 
       - name: Upload SpigotMC debug artifacts
-        if: ${{ failure() && inputs.publish_spigot && matrix.repository != 'Axion' && matrix.repository != 'CrowBar' }}
+        if: ${{ failure() && inputs.publish_spigot && !inputs.experimental_fabric_only && matrix.repository != 'Axion' && matrix.repository != 'CrowBar' }}
         uses: actions/upload-artifact@v4
         with:
           name: spigot-debug
           path: /tmp/spigot-debug/
 
       - name: Publish to CurseForge
-        if: ${{ inputs.publish_curseforge && matrix.repository == 'GriefPrevention3D' }}
+        if: ${{ inputs.publish_curseforge && !inputs.experimental_fabric_only && matrix.repository == 'GriefPrevention3D' }}
         env:
           CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
           JAR_PATH: ${{ steps.build.outputs.primary_jar }}
@@ -500,7 +540,7 @@ jobs:
           node .release-automation/src/curseforge-release.js
 
       - name: Publish to Hangar
-        if: ${{ inputs.publish_hangar && matrix.repository != 'Axion' && matrix.repository != 'CrowBar' }}
+        if: ${{ inputs.publish_hangar && !inputs.experimental_fabric_only && matrix.repository != 'Axion' && matrix.repository != 'CrowBar' }}
         env:
           HANGAR_API_KEY: ${{ secrets.HANGAR_API_KEY }}
           JAR_PATH: ${{ steps.build.outputs.primary_jar }}
@@ -515,7 +555,7 @@ jobs:
           node .release-automation/src/hangar-release.js
 
       - name: Send Discord notification
-        if: ${{ inputs.notify_discord && !inputs.dry_run }}
+        if: ${{ inputs.notify_discord && !inputs.dry_run && !inputs.experimental_fabric_only }}
         env:
           RELEASE_BOT_URL: ${{ secrets.RELEASE_BOT_URL }}
           RELEASE_BOT_SECRET: ${{ secrets.RELEASE_BOT_SECRET }}
@@ -562,7 +602,7 @@ jobs:
           echo "Discord notification sent to release bot"
 
       - name: Regenerate Axion changelog
-        if: ${{ inputs.notify_discord && !inputs.dry_run && matrix.repository == 'Axion' }}
+        if: ${{ inputs.notify_discord && !inputs.dry_run && !inputs.experimental_fabric_only && matrix.repository == 'Axion' }}
         env:
           RELEASE_BOT_URL: ${{ secrets.RELEASE_BOT_URL }}
           RELEASE_BOT_SECRET: ${{ secrets.RELEASE_BOT_SECRET }}

@@ -3,6 +3,33 @@
     "spigot": 127137,
     "modrinth": "griefprevention-3d-subdivisions",
     "modrinth_project_id": "pqVXF7b5",
+    "modrinth_releases": [
+      {
+        "label": "GriefPrevention3D Bukkit",
+        "slug": "griefprevention-3d-subdivisions",
+        "project_id": "pqVXF7b5",
+        "loaders": ["bukkit","folia","paper","purpur","spigot"],
+        "version_type": "release",
+        "version_number": "{version}",
+        "name": "GriefPrevention3D v{version}",
+        "asset_pattern": "*/release-assets/GriefPrevention3D.jar"
+      },
+      {
+        "label": "GriefPrevention3D Fabric experimental",
+        "slug": "griefprevention-3d-subdivisions",
+        "project_id": "pqVXF7b5",
+        "game_versions": ["1.21.11"],
+        "loaders": ["fabric"],
+        "environment": "server_only",
+        "version_type": "alpha",
+        "version_number": "{version}-fabric-1.21.11",
+        "name": "GriefPrevention3D v{version} (Fabric 1.21.11 experimental)",
+        "asset_pattern": "*/modrinth-fabric-experimental/GriefPrevention3D.jar",
+        "dependencies": [
+          {"dependency_type": "required", "project_id": "P7dR8mSH"}
+        ]
+      }
+    ],
     "hangar": {
       "project_id": "GriefPrevention3D",
       "channel": "Release"

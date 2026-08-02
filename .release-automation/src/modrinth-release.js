@@ -1,5 +1,6 @@
 import { readFileSync, existsSync } from 'fs';
 import { execSync } from 'child_process';
+import { pathToFileURL } from 'url';
 import { releaseToModrinth } from './modrinth.js';
 
 function log(...args) {
@@ -67,7 +68,7 @@ function globToRegExp(glob) {
   return new RegExp(`^${escaped.replaceAll('*', '.*')}$`);
 }
 
-function filterJarPaths(paths, pattern, version) {
+export function filterJarPaths(paths, pattern, version) {
   if (!pattern) return paths;
   const resolvedPattern = pattern.replace(/\{version\}/g, version);
   const matcher = globToRegExp(resolvedPattern);
@@ -83,6 +84,25 @@ function formatReleaseField(value, replacements) {
     (result, [key, replacement]) => result.replaceAll(`{${key}}`, replacement),
     value,
   );
+}
+
+export function resolveProjectReleaseMetadata({ repoName, version, project, repoConfig, docsDependencies }) {
+  const releaseVersion = formatReleaseField(project.version_number, { version, repoName }) || version;
+  const releaseName = formatReleaseField(project.name, { version, releaseVersion, repoName }) ||
+    `${repoName} v${releaseVersion}`;
+
+  return {
+    projectId: project.project_id,
+    version: releaseVersion,
+    name: releaseName,
+    gameVersions: project.game_versions || repoConfig.game_versions || [],
+    loaders: project.loaders || repoConfig.loaders || ['paper'],
+    dependencies: project.dependencies ?? docsDependencies ?? repoConfig.dependencies ?? [],
+    environment: project.environment ?? repoConfig.environment,
+    versionType: project.version_type || 'release',
+    featured: project.featured ?? false,
+    status: project.status || 'listed',
+  };
 }
 
 async function main() {
@@ -110,13 +130,20 @@ async function main() {
 
   const allErrors = [];
 
-  if (Array.isArray(repoConfig.modrinth)) {
+  const configuredReleases = repoConfig.modrinth_releases || repoConfig.modrinth;
+
+  if (Array.isArray(configuredReleases)) {
     const projectIndex = env('PROJECT_INDEX', '');
     const projects = projectIndex !== ''
-      ? [repoConfig.modrinth[parseInt(projectIndex, 10)]].filter(Boolean)
-      : repoConfig.modrinth;
+      ? [configuredReleases[parseInt(projectIndex, 10)]].filter(Boolean)
+      : configuredReleases;
+
+    if (projectIndex !== '' && projects.length === 0) {
+      die(`No Modrinth release config exists at project index ${projectIndex} for ${repoName}`);
+    }
 
     for (const project of projects) {
+      const projectLabel = project.label || project.slug || project.project_id;
       const jarsFromEnv = env('JAR_PATHS', '');
       const envJars = jarsFromEnv.split(',').filter(p => p && existsSync(p));
       const jars = project.asset_pattern
@@ -126,27 +153,26 @@ async function main() {
         ? jars
         : (project.jar_pattern ? findAllJars(jarDir, project.jar_pattern) : envJars);
       if (!resolvedJars.length) {
-        log(`No JARs found for ${project.slug}, skipping`);
+        allErrors.push(`${projectLabel}: no matching JARs were found`);
         continue;
       }
       try {
-        const releaseVersion = formatReleaseField(project.version_number, { version, repoName }) || version;
-        const releaseName = formatReleaseField(project.name, { version, releaseVersion, repoName }) ||
-          `${repoName} v${releaseVersion}`;
-        const result = await releaseToModrinth({
-          token, projectId: project.project_id, version: releaseVersion,
-          name: releaseName,
-          changelogMd,
-          gameVersions: project.game_versions || [],
-          loaders: project.loaders || ['paper'],
-          jarPaths: resolvedJars,
-          dependencies: loadDocsDependencies(repoName) || project.dependencies || [],
-          environment: project.environment,
-          versionType: 'release', featured: false, status: 'listed',
+        const metadata = resolveProjectReleaseMetadata({
+          repoName,
+          version,
+          project,
+          repoConfig,
+          docsDependencies: loadDocsDependencies(repoName),
         });
-        log(`Released ${project.slug}: ${result.id} (${result.version_number})`);
+        const result = await releaseToModrinth({
+          token,
+          ...metadata,
+          changelogMd,
+          jarPaths: resolvedJars,
+        });
+        log(`Released ${projectLabel}: ${result.id} (${result.version_number})`);
       } catch (err) {
-        allErrors.push(`${project.slug}: ${err.message}`);
+        allErrors.push(`${projectLabel}: ${err.message}`);
       }
     }
   } else {
@@ -176,4 +202,6 @@ async function main() {
   if (allErrors.length) die(allErrors.join('; '));
 }
 
-main().catch(err => die(err.message));
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch(err => die(err.message));
+}
