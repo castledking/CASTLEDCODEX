@@ -1,8 +1,15 @@
 {
   "versions": {
     "26.1.2": {
-      "latest": 5,
+      "latest": 6,
       "builds": [
+        {
+          "number": 6,
+          "file": "sugarcane-26.1.2-6.jar",
+          "date": "2026-08-03",
+          "size": "55 MB",
+          "sha256": "7cc3d1df96dc5728cb13ca143c857f769d6f44a3a7cbc30baa1ba23f8414b61c"
+        },
         {
           "number": 5,
           "file": "sugarcane-26.1.2-5.jar",
@@ -20,8 +27,15 @@
       ]
     },
     "1.21.11": {
-      "latest": 4,
+      "latest": 6,
       "builds": [
+        {
+          "number": 6,
+          "file": "sugarcane-1.21.11-6.jar",
+          "date": "2026-08-03",
+          "size": "56 MB",
+          "sha256": "9deb20055f9bbe83d676ff7b356434db03c7f5ec33d77766d1e1cb5ce9be8dcf"
+        },
         {
           "number": 4,
           "file": "sugarcane-1.21.11-4.jar",
