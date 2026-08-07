@@ -3,7 +3,7 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>castled.codes – Open Source Minecraft Tools</title>
+        <title>CASTLED CODEX</title>
         <link rel="icon" href="/assets/logo.ico" />
         <link rel="stylesheet" href="/css/style.css?v=22" />
         <style>
@@ -134,9 +134,11 @@
             }
 
             .home-plugins {
+                width: 100%;
                 max-width: 1000px;
                 margin: 0 auto;
                 padding: 0 1.5rem 4rem;
+                box-sizing: border-box;
             }
             .home-plugins__label {
                 display: flex;
@@ -179,6 +181,20 @@
                 height: 22px;
                 border-radius: 4px;
                 flex-shrink: 0;
+            }
+            .plugin-beta-tag {
+                display: inline-flex;
+                align-items: center;
+                padding: 0.15rem 0.45rem;
+                border: 1px solid rgba(234, 179, 8, 0.45);
+                border-radius: 999px;
+                background: rgba(234, 179, 8, 0.12);
+                color: #facc15;
+                font-size: 0.65rem;
+                font-weight: 700;
+                line-height: 1;
+                letter-spacing: 0.04em;
+                text-transform: uppercase;
             }
 
             .header-profile-trigger {
@@ -232,7 +248,7 @@
                             width="40"
                             height="40"
                     /></span>
-                    <span class="logo-text">castled.codes</span>
+                    <span class="logo-text">CASTLED CODEX</span>
                 </a>
             </div>
             <nav class="header-nav">
@@ -327,7 +343,7 @@
                             loop
                             muted
                             playsinline
-                            poster="/assets/profile.gif"
+                            poster="/assets/profile.png"
                         >
                             <source
                                 src="/assets/profile.mp4"
@@ -336,7 +352,7 @@
                         </video>
                         <img
                             class="profile-pic"
-                            src="/assets/profile.gif"
+                            src="/assets/profile.png"
                             alt=""
                         />
                     </button>
@@ -358,11 +374,9 @@
                         height="72"
                     />
                 </a>
-                <h1>castled.codes</h1>
+                <h1>CASTLED CODEX</h1>
                 <p>
-                    Open source Minecraft tools — server forks, building mods,
-                    and quality-of-life client mods. Free, auditable, no
-                    paywalls.
+                    Premium Minecraft tools and quality-of-life client mods.
                 </p>
             </section>
 
@@ -485,7 +499,7 @@
                             d="M3.75 2h8.5a.75.75 0 0 1 .75.75v8.5a.75.75 0 0 1-.75.75h-8.5a.75.75 0 0 1-.75-.75v-8.5a.75.75 0 0 1 .75-.75zM2 13.25V2.75A.75.75 0 0 1 2.75 2h8.5A.75.75 0 0 1 12 2.75v10.5a.75.75 0 0 1-.75.75h-8.5a.75.75 0 0 1-.75-.75z"
                         />
                     </svg>
-                    Spigot Plugins
+                    Free Spigot Plugins
                 </div>
                 <div class="home-plugins__grid">
                     <a
@@ -515,9 +529,33 @@
                         <img src="/assets/GPX.svg" alt="" />
                         GPExpansion
                     </a>
-                    <a href="/editor" class="home-plugin-chip">
+                </div>
+            </section>
+            <!-- PLUGINS -->
+            <section class="home-plugins">
+                <div class="home-plugins__label">
+                    <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 16 16"
+                        fill="currentColor"
+                    >
+                        <path
+                            d="M3.75 2h8.5a.75.75 0 0 1 .75.75v8.5a.75.75 0 0 1-.75.75h-8.5a.75.75 0 0 1-.75-.75v-8.5a.75.75 0 0 1 .75-.75zM2 13.25V2.75A.75.75 0 0 1 2.75 2h8.5A.75.75 0 0 1 12 2.75v10.5a.75.75 0 0 1-.75.75h-8.5a.75.75 0 0 1-.75-.75z"
+                        />
+                    </svg>
+                    Premium Plugins
+                </div>
+                <div class="home-plugins__grid">
+                    <a
+                        href="/editor"
+                        class="home-plugin-chip"
+                        target="_blank"
+                        rel="noopener"
+                    >
                         <img src="/assets/logo2.svg" alt="" />
-                        ServerManager
+                        <span>Server Manager</span>
+                        <span class="plugin-beta-tag">Beta</span>
                     </a>
                 </div>
             </section>

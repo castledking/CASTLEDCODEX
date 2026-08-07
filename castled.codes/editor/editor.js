@@ -12,10 +12,12 @@
   var trusted = false;
   var isDemo = false;
   var sessionBasePath = "";
+  var sessionRootPath = "";  // absolute container path of the session's plugins root (e.g. /home/container/plugins)
   var sessionOpenPath = null;  // when set, session opened a specific file (e.g. /sm loc editor)
   var currentPath = "";
   var openFiles = {};  // relPath -> { content, dirty }
   var modifiedPaths = new Set();
+  var selectedPaths = new Set();  // relPaths selected via checkboxes in current dir
   var nodeEditorActive = false;
   var nodeSkriptPath = null;  // .sk path when in node mode (or "new-script.sk" for create new)
   var modalResolve = null;
@@ -31,6 +33,7 @@
   var folderIndexBuildPromise = null;
   var folderJumpMatches = [];
   var folderJumpSelectedIndex = -1;
+  var findState = null;  // { query, caseSensitive, allMatches, currentIndex, markers, currentMarker } for the find/replace widget
 
   var NODE_PRESETS = {
     trigger: ["on load:", "on join:", "on quit:", "on break:", "on place:", "on chat:", "every 1 second:", "command /<text>:"],
@@ -65,7 +68,7 @@
 
   function parseUrl() {
     var path = window.location.pathname.replace(/\/$/, "");
-    var match = path.match(/^\/editor\/([a-zA-Z0-9]+)$/);
+    var match = path.match(/^\/editor\/([a-zA-Z0-9]+)(?:\/files)?$/);
     if (!match) return false;
     token = match[1];
     if (token === "demo") {
@@ -140,6 +143,7 @@
       if (!data.valid) throw new Error("Invalid or expired session");
       trusted = !!data.trusted;
       sessionBasePath = (data.basePath && String(data.basePath).trim()) || "";
+      sessionRootPath = (data.rootPath && String(data.rootPath).trim()) || "";
       return data;
     });
   }
@@ -165,7 +169,7 @@
 
   /** True when we're viewing the root of a Skript session (base path is Skript/scripts). Exclude demo so plugins root doesn't show the toggle. */
   function isSkriptSessionRoot() {
-    return !isDemo && currentPath === "" && isSkriptSession();
+    return !isDemo && isSkriptSession() && currentPath === "Skript/scripts";
   }
 
   function shouldShowNodeToggle() {
@@ -197,14 +201,22 @@
     var msgEl = el("editor-modal-message");
     var confirmBtn = el("editor-modal-confirm");
     var inputEl = el("editor-modal-input");
+    var locationEl = el("editor-modal-location");
     if (!modal || !msgEl || !confirmBtn) return Promise.reject(new Error("Modal elements missing"));
     msgEl.textContent = message;
     confirmBtn.textContent = confirmLabel || "OK";
+    if (locationEl) locationEl.classList.add("hidden");
     if (inputEl) {
+      inputEl.oninput = null;
       if (options.showInput) {
         inputEl.classList.remove("hidden");
         inputEl.value = options.inputValue || "";
         inputEl.placeholder = options.inputPlaceholder || "";
+        if (typeof options.onInput === "function") {
+          var update = function () { options.onInput(inputEl.value); };
+          inputEl.oninput = update;
+          update();
+        }
       } else {
         inputEl.classList.add("hidden");
         inputEl.value = "";
@@ -511,12 +523,25 @@
       rememberFolderChildren(path, folders);
       if (document.activeElement === el("editor-folder-jump-input")) updateFolderJumpResults();
       folders.forEach(function (name) {
+        var relPath = (path ? path + "/" : "") + name;
         var row = document.createElement("div");
         row.className = "file-tree-row file-tree-folder";
-        row.dataset.path = (path ? path + "/" : "") + name;
-        row.innerHTML = "<span class=\"file-tree-icon\">📁</span><span class=\"file-tree-name\">" + escapeHtml(name) + "</span>";
+        row.dataset.path = relPath;
+        row.innerHTML = '<input type="checkbox" class="file-tree-checkbox" aria-label="Select ' + escapeHtml(name) + '" />' +
+          "<span class=\"file-tree-icon\">📁</span><span class=\"file-tree-name\">" + escapeHtml(name) + "</span>";
+        var cb = row.querySelector(".file-tree-checkbox");
+        cb.checked = selectedPaths.has(relPath);
+        if (selectedPaths.has(relPath)) row.classList.add("selected");
+        cb.addEventListener("click", function (e) {
+          e.stopPropagation();
+          toggleSelection(relPath);
+        });
         row.addEventListener("click", function () {
-          navigateTo((path ? path + "/" : "") + name);
+          navigateTo(relPath);
+        });
+        row.addEventListener("contextmenu", function (e) {
+          e.preventDefault();
+          showContextMenu(e, relPath, true);
         });
         container.appendChild(row);
       });
@@ -525,7 +550,15 @@
         row.className = "file-tree-row file-tree-file";
         var relPath = (path ? path + "/" : "") + name;
         row.dataset.path = relPath;
-        row.innerHTML = "<span class=\"file-tree-icon\">📄</span><span class=\"file-tree-name\">" + escapeHtml(name) + "</span>";
+        row.innerHTML = '<input type="checkbox" class="file-tree-checkbox" aria-label="Select ' + escapeHtml(name) + '" />' +
+          "<span class=\"file-tree-icon\">📄</span><span class=\"file-tree-name\">" + escapeHtml(name) + "</span>";
+        var cb = row.querySelector(".file-tree-checkbox");
+        cb.checked = selectedPaths.has(relPath);
+        if (selectedPaths.has(relPath)) row.classList.add("selected");
+        cb.addEventListener("click", function (e) {
+          e.stopPropagation();
+          toggleSelection(relPath);
+        });
         row.addEventListener("click", function () { openFile(relPath); });
         row.addEventListener("contextmenu", function (e) {
           e.preventDefault();
@@ -539,9 +572,86 @@
         empty.textContent = "Empty folder";
         container.appendChild(empty);
       }
+      updateSelectAllState();
     }).catch(function (err) {
       container.innerHTML = "<span class=\"file-tree-error\">Error: " + escapeHtml(err.message) + "</span>";
     });
+  }
+
+  function toggleSelection(relPath) {
+    if (selectedPaths.has(relPath)) selectedPaths.delete(relPath);
+    else selectedPaths.add(relPath);
+    var row = document.querySelector('.file-tree-row[data-path="' + cssEscape(relPath) + '"]');
+    if (row) {
+      var cb = row.querySelector(".file-tree-checkbox");
+      cb.checked = selectedPaths.has(relPath);
+      row.classList.toggle("selected", selectedPaths.has(relPath));
+    }
+    updateSelectionUI();
+  }
+
+  function clearSelection() {
+    selectedPaths.clear();
+    $$(".file-tree-row").forEach(function (row) {
+      var cb = row.querySelector(".file-tree-checkbox");
+      if (cb) cb.checked = false;
+      row.classList.remove("selected");
+    });
+    updateSelectionUI();
+  }
+
+  function cssEscape(s) {
+    if (window.CSS && CSS.escape) return CSS.escape(s);
+    return s.replace(/["\\]/g, "\\$&");
+  }
+
+  function getSelectedPaths() {
+    return Array.from(selectedPaths);
+  }
+
+  function updateSelectionUI() {
+    var toolbar = el("editor-select-toolbar");
+    var count = el("editor-select-count");
+    var n = selectedPaths.size;
+    if (toolbar) toolbar.classList.toggle("hidden", n === 0);
+    if (count) count.textContent = n + " selected";
+    var renameBtn = el("editor-toolbar-rename");
+    if (renameBtn) renameBtn.disabled = n !== 1;
+    updateSelectAllState();
+  }
+
+  function updateSelectAllState() {
+    var selAll = el("editor-select-all");
+    if (!selAll) return;
+    var rows = $$(".file-tree-row", el("file-tree-list"));
+    var checkable = rows.map(function (r) { return r.dataset.path; }).filter(function (p) { return p; });
+    var checked = checkable.filter(function (p) { return selectedPaths.has(p); });
+    selAll.checked = checkable.length > 0 && checked.length === checkable.length;
+    selAll.indeterminate = checked.length > 0 && checked.length < checkable.length;
+  }
+
+  function toggleSelectAll() {
+    var selAll = el("editor-select-all");
+    if (!selAll) return;
+    var rows = $$(".file-tree-row", el("file-tree-list"));
+    var checkable = rows.map(function (r) { return r.dataset.path; }).filter(function (p) { return p; });
+    var selectedCount = checkable.filter(function (p) { return selectedPaths.has(p); }).length;
+    var wantAll = selectedCount !== checkable.length || checkable.length === 0;
+    rows.forEach(function (row) {
+      var p = row.dataset.path;
+      if (!p) return;
+      var cb = row.querySelector(".file-tree-checkbox");
+      if (wantAll) {
+        selectedPaths.add(p);
+        if (cb) cb.checked = true;
+        row.classList.add("selected");
+      } else {
+        selectedPaths.delete(p);
+        if (cb) cb.checked = false;
+        row.classList.remove("selected");
+      }
+    });
+    updateSelectionUI();
   }
 
   function escapeHtml(s) {
@@ -550,59 +660,51 @@
     return div.innerHTML;
   }
 
-  /** Only plugins/Skript and its contents are allowed for deep link. Returns path or "". */
+  /** Parse the #/plugins/... deep-link hash into a path relative to the plugins root. Returns "" for the root. */
   function getPathFromHash() {
-    var h = (window.location.hash || "").replace(/^#/, "").trim().replace(/\/+$/, "");
+    var h = (window.location.hash || "").replace(/^#/, "").replace(/^\//, "").trim().replace(/\/+$/, "");
     if (!h) return "";
     if (isDemo) {
       if (h !== "plugins/Skript" && h.indexOf("plugins/Skript/") !== 0) return "";
-      var path = h === "plugins/Skript" ? "Skript" : h.slice("plugins/".length);
-      return path.replace(/\/+$/, "");
+      var demoPath = h === "plugins/Skript" ? "Skript" : h.slice("plugins/".length);
+      return demoPath.replace(/\/+$/, "");
     }
-    if (sessionBasePath && sessionBasePath.trim() && isSkriptSession()) {
-      var base = sessionBasePath.replace(/\\/g, "/").trim();
-      if (h !== "plugins/" + base && h.indexOf("plugins/" + base + "/") !== 0) return "";
-      if (h === "plugins/" + base) return "";
-      if (h.indexOf("plugins/" + base + "/") === 0) return h.slice(("plugins/" + base + "/").length).replace(/\/+$/, "");
-    }
+    if (h === "plugins") return "";
+    if (h.indexOf("plugins/") === 0) return h.slice("plugins/".length).replace(/\/+$/, "");
     return "";
   }
 
-  /** Only update hash when we're in plugins/Skript (or under it). */
+  /** Update the URL hash to the canonical #/plugins/<path> deep-link format. */
   function setHashFromPath(path) {
     var newHash = "";
     if (isDemo) {
       if (path === "Skript" || (path && path.indexOf("Skript/") === 0)) newHash = "plugins/" + path;
-    } else if (sessionBasePath && sessionBasePath.trim() && isSkriptSession()) {
-      var base = sessionBasePath.replace(/\\/g, "/").trim();
-      newHash = path ? "plugins/" + base + "/" + path : "plugins/" + base;
+    } else {
+      newHash = path ? "plugins/" + path : "plugins";
     }
     var currentHash = (window.location.hash || "").replace(/^#/, "").trim();
     if (newHash && currentHash !== newHash) {
-      try { window.history.replaceState(null, "", (window.location.pathname + window.location.search) + "#" + newHash); } catch (e) {
-        window.location.hash = newHash;
+      try { window.history.replaceState(null, "", (window.location.pathname + window.location.search) + "#/" + newHash); } catch (e) {
+        window.location.hash = "/" + newHash;
       }
     }
   }
 
   function getBreadcrumbRootLabel() {
-    if (isDemo) return "plugins";
-    if (sessionBasePath && sessionBasePath.trim()) {
-      return sessionBasePath.replace(/\\/g, "/").trim().split("/").join(" / ");
-    }
     return "plugins";
   }
 
   function navigateTo(path) {
     currentPath = path;
+    clearSelection();
     var breadcrumb = el("editor-breadcrumb");
     if (breadcrumb) {
       var parts = path ? path.split("/") : [];
       var rootLabel = escapeHtml(getBreadcrumbRootLabel());
-      breadcrumb.innerHTML = "<span class=\"breadcrumb-item\" data-path=\"\">" + rootLabel + "</span>";
+      breadcrumb.innerHTML = '<span class="breadcrumb-slash">/</span><span class="breadcrumb-item breadcrumb-root" data-path="">' + rootLabel + "</span>";
       parts.forEach(function (p, i) {
         var sub = parts.slice(0, i + 1).join("/");
-        breadcrumb.innerHTML += " <span class=\"breadcrumb-sep\">/</span> <span class=\"breadcrumb-item\" data-path=\"" + escapeHtml(sub) + "\">" + escapeHtml(p) + "</span>";
+        breadcrumb.innerHTML += '<span class="breadcrumb-sep">/</span><span class="breadcrumb-item" data-path="' + escapeHtml(sub) + '">' + escapeHtml(p) + "</span>";
       });
       $$(".breadcrumb-item", breadcrumb).forEach(function (span) {
         span.addEventListener("click", function () {
@@ -616,6 +718,7 @@
   }
 
   function openFile(relPath) {
+    closeFind();
     if (openFiles[relPath]) {
             showEditorContent(relPath, openFiles[relPath].content);
       el("editor-path").textContent = relPath;
@@ -705,7 +808,7 @@
         autoCloseBrackets: true,
         gutters: ["CodeMirror-linenumbers"]
       });
-      
+      ta.CodeMirror = editor;
       editor.on('change', function() {
         if (!openFiles[relPath]) return;
         openFiles[relPath].dirty = true;
@@ -731,12 +834,306 @@
     }
   }
 
+  function getActiveEditor() {
+    var ta = el("editor-content");
+    return (ta && ta.CodeMirror) ? ta.CodeMirror : null;
+  }
+
+  function escapeFindQuery(q) {
+    return q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  function openFind(mode) {
+    var cm = getActiveEditor();
+    if (!cm) return;
+    var bar = el("editor-find-bar");
+    if (!bar) return;
+    var firstOpen = !findState;
+    if (!findState) {
+      findState = {
+        query: "",
+        caseSensitive: false,
+        allMatches: [],
+        currentIndex: -1,
+        markers: [],
+        currentMarker: null
+      };
+    }
+    bar.classList.remove("hidden");
+    var replaceRow = el("editor-replace-row");
+    if (replaceRow) {
+      if (mode === "replace") replaceRow.classList.remove("hidden");
+      else replaceRow.classList.add("hidden");
+    }
+    var input = el("editor-find-input");
+    if (firstOpen && input) {
+      var sel = cm.getSelection();
+      if (sel && sel.length <= 300 && sel.indexOf("\n") === -1) {
+        input.value = sel;
+      }
+    }
+    if (input) { input.focus(); input.select(); }
+    refreshFindHighlights();
+  }
+
+  function closeFind() {
+    var bar = el("editor-find-bar");
+    if (bar) bar.classList.add("hidden");
+    var wasOpen = !!findState;
+    clearFindHighlights();
+    findState = null;
+    if (wasOpen) {
+      var cm = getActiveEditor();
+      if (cm) cm.focus();
+    }
+  }
+
+  function clearFindHighlights() {
+    if (!findState) return;
+    findState.markers.forEach(function (m) { m.clear(); });
+    if (findState.currentMarker) findState.currentMarker.clear();
+    findState.markers = [];
+    findState.currentMarker = null;
+  }
+
+  function updateFindCount() {
+    var countEl = el("editor-find-count");
+    if (!countEl) return;
+    var total = findState ? findState.allMatches.length : 0;
+    if (total === 0) {
+      countEl.textContent = findState && findState.query ? "No results" : "";
+      return;
+    }
+    var current = findState.currentIndex >= 0 ? findState.currentIndex + 1 : 0;
+    countEl.textContent = current + "/" + total;
+  }
+
+  function refreshFindHighlights() {
+    var cm = getActiveEditor();
+    if (!cm || !findState) return;
+    clearFindHighlights();
+    var input = el("editor-find-input");
+    var query = input ? input.value : "";
+    findState.query = query;
+    if (!query) {
+      findState.allMatches = [];
+      findState.currentIndex = -1;
+      updateFindCount();
+      return;
+    }
+    var doc = cm.getDoc();
+    var cursor = doc.getSearchCursor(escapeFindQuery(query), null, !findState.caseSensitive);
+    var matches = [];
+    while (cursor.findNext()) {
+      matches.push({ from: cursor.from(), to: cursor.to() });
+    }
+    findState.allMatches = matches;
+    matches.forEach(function (m) {
+      findState.markers.push(doc.markText(m.from, m.to, { className: "find-highlight" }));
+    });
+    if (findState.currentIndex >= matches.length) findState.currentIndex = matches.length - 1;
+    if (findState.currentIndex < 0) findState.currentIndex = 0;
+    gotoFindMatch(findState.currentIndex, true);
+  }
+
+  function gotoFindMatch(index, forward) {
+    if (!findState || findState.allMatches.length === 0) {
+      findState.currentIndex = -1;
+      updateFindCount();
+      return;
+    }
+    var total = findState.allMatches.length;
+    var idx = index;
+    if (forward) {
+      if (idx >= total) idx = 0;
+    } else {
+      if (idx < 0) idx = total - 1;
+    }
+    findState.currentIndex = idx;
+    var cm = getActiveEditor();
+    if (!cm) return;
+    var match = findState.allMatches[idx];
+    var doc = cm.getDoc();
+    if (findState.currentMarker) findState.currentMarker.clear();
+    findState.currentMarker = doc.markText(match.from, match.to, { className: "find-highlight-current" });
+    cm.setSelection(match.from, match.to);
+    cm.scrollIntoView(match.to, 100);
+    updateFindCount();
+  }
+
+  function findNextMatch() {
+    if (!findState) return;
+    if (findState.allMatches.length === 0) {
+      refreshFindHighlights();
+      return;
+    }
+    gotoFindMatch(findState.currentIndex + 1, true);
+  }
+
+  function findPrevMatch() {
+    if (!findState) return;
+    if (findState.allMatches.length === 0) {
+      refreshFindHighlights();
+      return;
+    }
+    gotoFindMatch(findState.currentIndex - 1, false);
+  }
+
+  function toggleFindCase() {
+    if (!findState) return;
+    findState.caseSensitive = !findState.caseSensitive;
+    var btn = el("editor-find-case");
+    if (btn) {
+      btn.classList.toggle("active", findState.caseSensitive);
+      btn.setAttribute("aria-pressed", findState.caseSensitive ? "true" : "false");
+    }
+    refreshFindHighlights();
+  }
+
+  function toggleReplaceRow() {
+    var row = el("editor-replace-row");
+    if (!row) return;
+    row.classList.toggle("hidden");
+    if (row.classList.contains("hidden")) {
+      var fi = el("editor-find-input");
+      if (fi) fi.focus();
+    } else {
+      var ri = el("editor-replace-input");
+      if (ri) { ri.focus(); ri.select(); }
+    }
+  }
+
+  function replaceCurrentMatch() {
+    var cm = getActiveEditor();
+    if (!cm || !findState || findState.allMatches.length === 0) return;
+    var repl = el("editor-replace-input");
+    var text = repl ? repl.value : "";
+    var match = findState.allMatches[findState.currentIndex];
+    if (!match) return;
+    cm.getDoc().replaceRange(text, match.from, match.to);
+    refreshFindHighlights();
+  }
+
+  function replaceAllMatches() {
+    var cm = getActiveEditor();
+    if (!cm || !findState || !findState.query) return;
+    var repl = el("editor-replace-input");
+    var text = repl ? repl.value : "";
+    var cursor = cm.getDoc().getSearchCursor(escapeFindQuery(findState.query), null, !findState.caseSensitive);
+    var count = 0;
+    while (cursor.findNext()) {
+      cursor.replace(text);
+      count++;
+    }
+    if (count > 0) showToast("Replaced " + count + " occurrence" + (count === 1 ? "" : "s") + ".");
+    refreshFindHighlights();
+  }
+
+  function onFindInputKeydown(e) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      if (e.shiftKey) findPrevMatch();
+      else findNextMatch();
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      closeFind();
+    } else if ((e.ctrlKey || e.metaKey) && e.key === "h") {
+      e.preventDefault();
+      toggleReplaceRow();
+    } else if ((e.ctrlKey || e.metaKey) && e.key === "f") {
+      e.preventDefault();
+      var fi = el("editor-find-input");
+      if (fi) { fi.focus(); fi.select(); }
+    }
+  }
+
+  function onReplaceInputKeydown(e) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      if (e.shiftKey) replaceAllMatches();
+      else replaceCurrentMatch();
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      closeFind();
+    } else if ((e.ctrlKey || e.metaKey) && e.key === "h") {
+      e.preventDefault();
+      toggleReplaceRow();
+    } else if ((e.ctrlKey || e.metaKey) && e.key === "f") {
+      e.preventDefault();
+      var fi = el("editor-find-input");
+      if (fi) { fi.focus(); fi.select(); }
+    }
+  }
+
+  function initFindBar() {
+    var findInput = el("editor-find-input");
+    if (findInput) {
+      findInput.addEventListener("input", refreshFindHighlights);
+      findInput.addEventListener("keydown", onFindInputKeydown);
+    }
+    var replaceInput = el("editor-replace-input");
+    if (replaceInput) {
+      replaceInput.addEventListener("keydown", onReplaceInputKeydown);
+    }
+    function wire(id, fn) {
+      var btn = el(id);
+      if (btn) btn.addEventListener("click", fn);
+    }
+    wire("editor-find-next", findNextMatch);
+    wire("editor-find-prev", findPrevMatch);
+    wire("editor-find-close", closeFind);
+    wire("editor-find-case", toggleFindCase);
+    wire("editor-find-toggle-replace", toggleReplaceRow);
+    wire("editor-replace-one", replaceCurrentMatch);
+    wire("editor-replace-all", replaceAllMatches);
+  }
+
   function showContextMenu(e, path, isFolder) {
     var menu = el("editor-context-menu");
     if (!menu) return;
+    menu.innerHTML = "";
+    var isArchive = /\.(tar\.gz|tgz|zip)$/i.test(path);
+    var items = [];
+    if (!isFolder) {
+      items.push({ label: "Open", fn: function () { openFile(path); } });
+    } else {
+      items.push({ label: "Open", fn: function () { navigateTo(path); } });
+    }
+    items.push({ sep: true });
+    items.push({ label: "Rename", fn: function () { renamePaths([path]); } });
+    items.push({ label: "Move", fn: function () { movePaths([path]); } });
+    items.push({ label: "Duplicate", fn: function () { duplicatePaths([path]); } });
+    items.push({ label: "Archive", fn: function () { archivePaths([path]); } });
+    if (isArchive) items.push({ label: "Unarchive", fn: function () { unarchivePath(path); } });
+    items.push({ label: "Download", fn: function () { downloadPaths([path]); } });
+    items.push({ sep: true });
+    items.push({ label: "Delete", danger: true, fn: function () { deletePaths([path]); } });
+
+    items.forEach(function (item) {
+      if (item.sep) {
+        var sep = document.createElement("div");
+        sep.className = "editor-context-menu-sep";
+        menu.appendChild(sep);
+        return;
+      }
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "editor-context-menu-item" + (item.danger ? " danger" : "");
+      btn.textContent = item.label;
+      btn.addEventListener("click", function () {
+        hideContextMenu();
+        item.fn();
+      });
+      menu.appendChild(btn);
+    });
+
     menu.classList.remove("hidden");
-    menu.style.left = e.pageX + "px";
-    menu.style.top = e.pageY + "px";
+    var mw = menu.offsetWidth || 160;
+    var mh = menu.offsetHeight || 200;
+    var x = Math.min(e.pageX, window.innerWidth - mw - 8);
+    var y = Math.min(e.pageY, window.innerHeight - mh - 8);
+    menu.style.left = Math.max(0, x) + "px";
+    menu.style.top = Math.max(0, y) + "px";
     menu.dataset.path = path;
     menu.dataset.folder = isFolder ? "1" : "0";
   }
@@ -744,6 +1141,375 @@
   function hideContextMenu() {
     var menu = el("editor-context-menu");
     if (menu) menu.classList.add("hidden");
+  }
+
+  // ——— File operations (rename / move / delete / duplicate / archive / unarchive / download) ———
+
+  function fullPath(rel) {
+    return currentPath ? currentPath + "/" + rel : rel;
+  }
+
+  function baseName(rel) {
+    return rel.split("/").pop();
+  }
+
+  function dirOf(rel) {
+    var i = rel.lastIndexOf("/");
+    return i >= 0 ? rel.slice(0, i) : "";
+  }
+
+  function apiPostJson(path, body) {
+    return apiPost(path, body);
+  }
+
+  function invalidateOpenPaths(paths) {
+    paths.forEach(function (p) {
+      if (modifiedPaths.has(p)) modifiedPaths.delete(p);
+      if (openFiles[p]) delete openFiles[p];
+      Object.keys(openFiles).forEach(function (op) {
+        if (op.indexOf(p + "/") === 0) {
+          if (modifiedPaths.has(op)) modifiedPaths.delete(op);
+          delete openFiles[op];
+        }
+      });
+    });
+    updateApplyButton();
+    var currentOpen = getCurrentOpenFilePath();
+    if (currentOpen && paths.some(function (p) { return currentOpen === p || currentOpen.indexOf(p + "/") === 0; })) {
+      el("editor-pane").classList.add("hidden");
+    }
+  }
+
+  function isSelectedSet() {
+    return selectedPaths.size > 0;
+  }
+
+  function effectivePaths(explicit) {
+    if (explicit && explicit.length > 0) return explicit;
+    return getSelectedPaths();
+  }
+
+  function doFileOp(label, paths, opFn) {
+    if (isDemo) {
+      showToast("Demo – " + label + " is not available in the demo.");
+      return Promise.resolve();
+    }
+    var pathsSafe = effectivePaths(paths);
+    if (pathsSafe.length === 0) {
+      showToast("Select at least one item first.");
+      return Promise.resolve();
+    }
+    hideContextMenu();
+    return opFn(pathsSafe).then(function (res) {
+      if (res && res.success) {
+        clearSelection();
+        renderFileTree(currentPath, el("file-tree-list"));
+        invalidateOpenPaths(pathsSafe);
+        showToast(label + " done.");
+      } else {
+        showToast((res && res.error) || label + " failed.");
+      }
+    }).catch(function (err) {
+      showToast(label + " failed: " + err.message);
+    });
+  }
+
+  function renamePaths(explicit) {
+    var paths = effectivePaths(explicit);
+    if (paths.length !== 1) {
+      showToast("Rename works on a single item.");
+      return;
+    }
+    var rel = paths[0];
+    var dir = dirOf(rel);
+    return showModal("Rename \u201C" + baseName(rel) + "\u201D to:", "Rename", {
+      showInput: true,
+      inputValue: baseName(rel),
+      inputPlaceholder: "new name"
+    }).then(function (newName) {
+      if (!newName || typeof newName !== "string") return;
+      var name = newName.trim();
+      if (!name) return;
+      var newPath = dir ? dir + "/" + name : name;
+      if (newPath === rel) return;
+      doFileOp("Rename", [rel], function () {
+        return apiPostJson("/api/editor/rename", { path: rel, newPath: newPath });
+      });
+    });
+  }
+
+  /** Resolve a user-typed relative path (with ../) against a base dir (both plugins-relative). Returns "" for empty, null if it escapes the plugins root. */
+  function resolveRelativePath(baseDir, input) {
+    var raw = String(input).replace(/\\/g, "/").trim();
+    if (!raw) return "";
+    var segs = raw.split("/");
+    var parts = baseDir ? baseDir.split("/") : [];
+    for (var i = 0; i < segs.length; i++) {
+      var s = segs[i];
+      if (!s || s === ".") continue;
+      if (s === "..") {
+        if (parts.length) parts.pop();
+        else return null;
+      } else {
+        parts.push(s);
+      }
+    }
+    return parts.join("/");
+  }
+
+  function movePaths(explicit) {
+    var paths = effectivePaths(explicit);
+    if (paths.length === 0) return;
+    if (paths.length === 1) return moveSinglePath(paths[0]);
+    return showModal("Move " + paths.length + " item(s) to folder (path relative to plugins):", "Move", {
+      showInput: true,
+      inputPlaceholder: "e.g. backups or Skript/scripts"
+    }).then(function (dest) {
+      if (!dest || typeof dest !== "string") return;
+      var folder = dest.trim().replace(/\/+$/, "");
+      if (!folder) return;
+      doFileOp("Move", paths, function () {
+        var moves = paths.map(function (p) {
+          return { path: p, newPath: folder + "/" + baseName(p), overwrite: true };
+        });
+        var chain = Promise.resolve();
+        moves.forEach(function (m) {
+          chain = chain.then(function () { return apiPostJson("/api/editor/rename", m); });
+        });
+        return chain.then(function () { return { success: true }; });
+      });
+    });
+  }
+
+  function moveDisplayPrefix() {
+    var p = sessionRootPath || sessionBasePath;
+    return p ? p.replace(/\/+$/, "") + "/" : "";
+  }
+
+  function moveSinglePath(rel) {
+    var dir = dirOf(rel);
+    var displayPath = moveDisplayPrefix() + rel;
+    var locationEl = el("editor-modal-location");
+    var previewTarget = function (val) {
+      if (!locationEl) return;
+      var raw = String(val || "").trim();
+      if (!raw) {
+        locationEl.classList.add("hidden");
+        return;
+      }
+      var newRel = resolveRelativePath(dir, raw);
+      if (newRel === null) {
+        locationEl.textContent = "Escapes the plugins folder — not allowed.";
+        locationEl.classList.add("editor-modal-location-error");
+      } else if (!newRel) {
+        locationEl.textContent = "Path is the current folder itself — no move.";
+        locationEl.classList.add("editor-modal-location-error");
+      } else {
+        locationEl.textContent = "New location: " + moveDisplayPrefix() + newRel;
+        locationEl.classList.remove("editor-modal-location-error");
+      }
+      locationEl.classList.remove("hidden");
+    };
+    return showModal(
+      "Enter the new name and directory of this file or folder, relative to the current directory.\nCurrent location: " + displayPath,
+      "Move", {
+      showInput: true,
+      inputValue: baseName(rel),
+      inputPlaceholder: "e.g. backups/" + baseName(rel) + " or ../" + baseName(rel),
+      onInput: previewTarget
+    }).then(function (input) {
+      if (!input || typeof input !== "string") return;
+      var val = input.trim();
+      if (!val) return;
+      var newRel = resolveRelativePath(dir, val);
+      if (newRel === null) {
+        showToast("Path escapes the plugins folder.");
+        return;
+      }
+      if (!newRel || newRel === rel) return;
+      doFileOp("Move", [rel], function () {
+        return apiPostJson("/api/editor/rename", { path: rel, newPath: newRel, overwrite: true });
+      });
+    });
+  }
+
+  function deletePaths(explicit) {
+    var paths = effectivePaths(explicit);
+    if (paths.length === 0) return;
+    return showModal("Delete " + paths.length + " item(s)? This cannot be undone.", "Delete").then(function (ok) {
+      if (!ok) return;
+      doFileOp("Delete", paths, function () {
+        return apiPostJson("/api/editor/delete", { paths: paths });
+      });
+    });
+  }
+
+  function duplicatePaths(explicit) {
+    var paths = effectivePaths(explicit);
+    if (paths.length === 0) return;
+    doFileOp("Duplicate", paths, function () {
+      return apiPostJson("/api/editor/duplicate", { paths: paths });
+    });
+  }
+
+  function archivePaths(explicit) {
+    var paths = effectivePaths(explicit);
+    if (paths.length === 0) return;
+    var dest = (currentPath ? currentPath + "/" : "") + "archive.tar.gz";
+    doFileOp("Archive", paths, function () {
+      return apiPostJson("/api/editor/archive", { paths: paths, destination: dest });
+    });
+  }
+
+  function unarchivePath(path) {
+    doFileOp("Unarchive", [path], function () {
+      return apiPostJson("/api/editor/unarchive", { path: path });
+    });
+  }
+
+  function downloadPaths(explicit) {
+    var paths = effectivePaths(explicit);
+    if (paths.length === 0) return;
+    if (isDemo) {
+      showToast("Demo – download is not available in the demo.");
+      return;
+    }
+    hideContextMenu();
+    apiPostJson("/api/editor/download", { paths: paths }).then(function (res) {
+      if (!res || !res.success || !res.data) {
+        showToast((res && res.error) || "Download failed.");
+        return;
+      }
+      var bytes = atob(res.data);
+      var arr = new Uint8Array(bytes.length);
+      for (var i = 0; i < bytes.length; i++) arr[i] = bytes.charCodeAt(i);
+      var blob = new Blob([arr], { type: res.archive ? "application/gzip" : "application/octet-stream" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = res.filename || (paths.length === 1 ? baseName(paths[0]) : "archive.tar.gz");
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    }).catch(function (err) {
+      showToast("Download failed: " + err.message);
+    });
+  }
+
+  function initDropUpload() {
+    var overlay = el("editor-drop-overlay");
+    var dragDepth = 0;
+    var updateOverlay = function () {
+      if (!overlay) return;
+      var targetEl = el("editor-drop-target");
+      if (targetEl) targetEl.textContent = "/" + (currentPath ? currentPath : "") || "/";
+      overlay.classList.toggle("hidden", dragDepth === 0);
+      overlay.classList.toggle("dragging-file", dragDepth > 0);
+    };
+    var hasFiles = function (e) {
+      return e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, "Files") >= 0;
+    };
+    document.addEventListener("dragenter", function (e) {
+      if (!hasFiles(e)) return;
+      dragDepth++;
+      updateOverlay();
+    });
+    document.addEventListener("dragover", function (e) {
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+    });
+    document.addEventListener("dragleave", function (e) {
+      if (!hasFiles(e)) return;
+      dragDepth = Math.max(0, dragDepth - 1);
+      updateOverlay();
+    });
+    document.addEventListener("drop", function (e) {
+      if (isDemo) {
+        if (hasFiles(e)) {
+          e.preventDefault();
+          showToast("Demo – upload is not available in the demo.");
+          dragDepth = 0;
+          updateOverlay();
+        }
+        return;
+      }
+      if (!hasFiles(e)) return;
+      e.preventDefault();
+      dragDepth = 0;
+      updateOverlay();
+      var files = Array.from(e.dataTransfer.files || []);
+      if (files.length === 0) return;
+      uploadFiles(files);
+    });
+    window.addEventListener("blur", function () {
+      dragDepth = 0;
+      updateOverlay();
+    });
+  }
+
+  function readFileAsBase64(file) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () {
+        var result = String(reader.result || "");
+        var idx = result.indexOf("base64,");
+        resolve(idx >= 0 ? result.slice(idx + "base64,".length) : result);
+      };
+      reader.onerror = function () { reject(reader.error || new Error("Failed to read " + file.name)); };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function uploadFiles(files) {
+    if (isDemo) {
+      showToast("Demo – upload is not available in the demo.");
+      return Promise.resolve();
+    }
+    showToast("Uploading " + files.length + " file(s) to /" + (currentPath || "") + "…");
+    return Promise.all(files.map(function (file) {
+      return readFileAsBase64(file).then(function (data) {
+        return { name: file.name, data: data };
+      });
+    })).then(function (payload) {
+      return apiPostJson("/api/editor/upload", { dir: currentPath, files: payload });
+    }).then(function (res) {
+      if (res && res.success) {
+        var uploaded = 0, extracted = 0, errors = 0;
+        (res.results || []).forEach(function (r) {
+          if (r.error) errors++;
+          else if (r.extracted) extracted++;
+          else uploaded++;
+        });
+        var parts = [];
+        if (uploaded) parts.push(uploaded + " uploaded");
+        if (extracted) parts.push(extracted + " extracted");
+        if (errors) parts.push(errors + " failed");
+        showToast("Upload done – " + parts.join(", ") + ".");
+        renderFileTree(currentPath, el("file-tree-list"));
+        buildFolderIndex();
+      } else {
+        showToast((res && res.error) || "Upload failed.");
+      }
+    }).catch(function (err) {
+      showToast("Upload failed: " + err.message);
+    });
+  }
+
+  function initSelectionToolbar() {
+    var selAll = el("editor-select-all");
+    if (selAll) selAll.addEventListener("change", toggleSelectAll);
+    function wire(id, fn) {
+      var btn = el(id);
+      if (btn) btn.addEventListener("click", fn);
+    }
+    wire("editor-toolbar-archive", function () { archivePaths(); });
+    wire("editor-toolbar-download", function () { downloadPaths(); });
+    wire("editor-toolbar-move", function () { movePaths(); });
+    wire("editor-toolbar-rename", function () { renamePaths(); });
+    wire("editor-toolbar-duplicate", function () { duplicatePaths(); });
+    wire("editor-toolbar-delete", function () { deletePaths(); });
+    updateSelectionUI();
   }
 
   function nodeGraphToSkriptText() {
@@ -1403,6 +2169,8 @@
     }
     initFolderJump();
     buildFolderIndex();
+    initSelectionToolbar();
+    initDropUpload();
 
     var modalCancel = el("editor-modal-cancel");
     var modalConfirm = el("editor-modal-confirm");
@@ -1417,6 +2185,9 @@
     if (modalBackdrop) modalBackdrop.addEventListener("click", function () { if (modalResolve) { var r = modalResolve; modalResolve = null; r(false); } hideModal(); });
 
     var initialPath = getPathFromHash();
+    if (!isDemo && !initialPath && sessionBasePath && sessionBasePath.trim()) {
+      initialPath = sessionBasePath.replace(/\\/g, "/").trim().replace(/\/+$/, "");
+    }
     navigateTo(initialPath);
     el("editor-pane").classList.add("hidden");
     document.addEventListener("click", hideContextMenu);
@@ -1434,6 +2205,50 @@
     if (!sessionBlock && !workspace) return;
 
     landing && landing.classList.add("hidden");
+
+    var applyBtn = el("editor-apply-btn");
+    if (applyBtn) applyBtn.addEventListener("click", doApply);
+    initFindBar();
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && findState) {
+        e.preventDefault();
+        closeFind();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === "f") {
+        var cm = getActiveEditor();
+        if (cm && cm.hasFocus()) {
+          e.preventDefault();
+          openFind("find");
+          return;
+        }
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === "h") {
+        var cm2 = getActiveEditor();
+        if (cm2 && cm2.hasFocus()) {
+          e.preventDefault();
+          openFind("replace");
+          return;
+        }
+      }
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && (e.key === "G" || e.key === "g")) {
+        var folderJumpInput = el("editor-folder-jump-input");
+        var visibleWorkspace = el("editor-workspace");
+        if (folderJumpInput && visibleWorkspace && !visibleWorkspace.classList.contains("hidden")) {
+          e.preventDefault();
+          folderJumpInput.focus();
+          folderJumpInput.select();
+          updateFolderJumpResults();
+          return;
+        }
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === "s") {
+        e.preventDefault();
+        var workspace = el("editor-workspace");
+        if (workspace && !workspace.classList.contains("hidden")) doApply();
+      }
+    });
+
     if (isDemo) {
       sessionBlock && sessionBlock.classList.add("hidden");
       loadDemoManifest().then(function () {
@@ -1462,27 +2277,6 @@
         if (tokenEl) tokenEl.textContent = token;
         var help = sessionBlock.querySelector(".help-text:not(.hidden)");
         if (help) help.innerHTML = "Session invalid or expired. Run <code>/sm editor</code> in-game to get a new link. <br><small>" + escapeHtml(err.message) + "</small>";
-      }
-    });
-
-    var applyBtn = el("editor-apply-btn");
-    if (applyBtn) applyBtn.addEventListener("click", doApply);
-    document.addEventListener("keydown", function (e) {
-      if ((e.metaKey || e.ctrlKey) && e.shiftKey && (e.key === "G" || e.key === "g")) {
-        var folderJumpInput = el("editor-folder-jump-input");
-        var visibleWorkspace = el("editor-workspace");
-        if (folderJumpInput && visibleWorkspace && !visibleWorkspace.classList.contains("hidden")) {
-          e.preventDefault();
-          folderJumpInput.focus();
-          folderJumpInput.select();
-          updateFolderJumpResults();
-          return;
-        }
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key === "s") {
-        e.preventDefault();
-        var workspace = el("editor-workspace");
-        if (workspace && !workspace.classList.contains("hidden")) doApply();
       }
     });
   }

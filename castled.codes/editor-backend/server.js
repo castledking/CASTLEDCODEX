@@ -357,8 +357,17 @@ app.get("/api/editor/session", async (req, res) => {
   
   // Check if plugin is connected
   if (plugins.has(token)) {
-    // We could ask plugin for base path, but let's assume valid
-    res.json({ valid: true, trusted: true, basePath: "" });
+    let basePath = "";
+    let rootPath = "";
+    try {
+      const resp = await sendToPlugin(token, "SESSION_INFO", {});
+      basePath = (resp && resp.basePath) || "";
+      rootPath = (resp && resp.rootPath) || "";
+    } catch (e) {
+      // Plugin connected but didn't answer; fall back to empty base path.
+      console.error("Session info error:", e.message);
+    }
+    res.json({ valid: true, trusted: true, basePath, rootPath });
   } else {
     res.json({ valid: false });
   }
@@ -400,7 +409,7 @@ app.get("/api/editor/file", async (req, res) => {
 // ——— Apply edits (browser -> plugin)
 app.post("/api/editor/apply", async (req, res) => {
   const token = req.query.token;
-  if (!token) return res.status(400).json({ success: false, message: "Missing token" });
+  if (!token) return res.json({ success: false, message: "Missing token" });
 
   const edits = req.body && req.body.edits;
   if (!Array.isArray(edits) || edits.length === 0) {
@@ -424,6 +433,101 @@ app.post("/api/editor/apply", async (req, res) => {
   } catch (e) {
     console.error("Apply edits error:", e.message);
     res.status(502).json({ success: false, message: "Save failed: " + e.message });
+  }
+});
+
+// ——— File operations (browser -> plugin)
+app.post("/api/editor/rename", async (req, res) => {
+  const token = req.query.token;
+  if (!token) return res.status(400).json({ success: false, error: "Missing token" });
+  const { path, newPath, overwrite } = req.body || {};
+  if (!path || !newPath) return res.status(400).json({ success: false, error: "Missing path or newPath" });
+  try {
+    const response = await sendToPlugin(token, "RENAME_FILE", { path, newPath, overwrite: !!overwrite });
+    res.json(response || { success: false, error: "No response from plugin" });
+  } catch (e) {
+    res.status(502).json({ success: false, error: e.message });
+  }
+});
+
+app.post("/api/editor/delete", async (req, res) => {
+  const token = req.query.token;
+  if (!token) return res.status(400).json({ success: false, error: "Missing token" });
+  const paths = req.body && req.body.paths;
+  if (!Array.isArray(paths) || paths.length === 0) return res.status(400).json({ success: false, error: "No paths" });
+  try {
+    const response = await sendToPlugin(token, "DELETE_FILES", { paths });
+    res.json(response || { success: false, error: "No response from plugin" });
+  } catch (e) {
+    res.status(502).json({ success: false, error: e.message });
+  }
+});
+
+app.post("/api/editor/duplicate", async (req, res) => {
+  const token = req.query.token;
+  if (!token) return res.status(400).json({ success: false, error: "Missing token" });
+  const paths = req.body && req.body.paths;
+  if (!Array.isArray(paths) || paths.length === 0) return res.status(400).json({ success: false, error: "No paths" });
+  try {
+    const response = await sendToPlugin(token, "DUPLICATE_FILES", { paths });
+    res.json(response || { success: false, error: "No response from plugin" });
+  } catch (e) {
+    res.status(502).json({ success: false, error: e.message });
+  }
+});
+
+app.post("/api/editor/archive", async (req, res) => {
+  const token = req.query.token;
+  if (!token) return res.status(400).json({ success: false, error: "Missing token" });
+  const { paths, destination } = req.body || {};
+  if (!Array.isArray(paths) || paths.length === 0) return res.status(400).json({ success: false, error: "No paths" });
+  try {
+    const response = await sendToPlugin(token, "ARCHIVE_FILES", {
+      paths,
+      destination: destination || (paths[0].includes("/") ? paths[0].slice(0, paths[0].lastIndexOf("/")) + "/archive.tar.gz" : "archive.tar.gz")
+    });
+    res.json(response || { success: false, error: "No response from plugin" });
+  } catch (e) {
+    res.status(502).json({ success: false, error: e.message });
+  }
+});
+
+app.post("/api/editor/unarchive", async (req, res) => {
+  const token = req.query.token;
+  if (!token) return res.status(400).json({ success: false, error: "Missing token" });
+  const { path } = req.body || {};
+  if (!path) return res.status(400).json({ success: false, error: "Missing path" });
+  try {
+    const response = await sendToPlugin(token, "UNARCHIVE_FILE", { path });
+    res.json(response || { success: false, error: "No response from plugin" });
+  } catch (e) {
+    res.status(502).json({ success: false, error: e.message });
+  }
+});
+
+app.post("/api/editor/download", async (req, res) => {
+  const token = req.query.token;
+  if (!token) return res.status(400).json({ success: false, error: "Missing token" });
+  const paths = req.body && req.body.paths;
+  if (!Array.isArray(paths) || paths.length === 0) return res.status(400).json({ success: false, error: "No paths" });
+  try {
+    const response = await sendToPlugin(token, "DOWNLOAD_FILES", { paths });
+    res.json(response || { success: false, error: "No response from plugin" });
+  } catch (e) {
+    res.status(502).json({ success: false, error: e.message });
+  }
+});
+
+app.post("/api/editor/upload", async (req, res) => {
+  const token = req.query.token;
+  if (!token) return res.status(400).json({ success: false, error: "Missing token" });
+  const { dir, files } = req.body || {};
+  if (!Array.isArray(files) || files.length === 0) return res.status(400).json({ success: false, error: "No files" });
+  try {
+    const response = await sendToPlugin(token, "UPLOAD_FILES", { dir: dir || "", files });
+    res.json(response || { success: false, error: "No response from plugin" });
+  } catch (e) {
+    res.status(502).json({ success: false, error: e.message });
   }
 });
 
