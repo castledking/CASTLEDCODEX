@@ -26,7 +26,7 @@ test('GriefPrevention3D defines separate Bukkit and experimental Fabric Modrinth
   assert.equal(fabric.project_id, bukkit.project_id);
   assert.deepEqual(fabric.game_versions, ['1.21.11']);
   assert.deepEqual(fabric.loaders, ['fabric']);
-  assert.equal(fabric.environment, 'server_only');
+  assert.equal(fabric.environment, 'dedicated_server_only');
   assert.equal(fabric.version_type, 'alpha');
   assert.equal(fabric.version_number, '{version}-fabric-1.21.11');
   assert.match(fabric.name, /experimental/i);

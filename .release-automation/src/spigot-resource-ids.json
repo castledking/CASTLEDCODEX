@@ -20,7 +20,7 @@
         "project_id": "pqVXF7b5",
         "game_versions": ["1.21.11"],
         "loaders": ["fabric"],
-        "environment": "server_only",
+        "environment": "dedicated_server_only",
         "version_type": "alpha",
         "version_number": "{version}-fabric-1.21.11",
         "name": "GriefPrevention3D v{version} (Fabric 1.21.11 experimental)",
