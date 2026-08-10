@@ -839,10 +839,6 @@
     return (ta && ta.CodeMirror) ? ta.CodeMirror : null;
   }
 
-  function escapeFindQuery(q) {
-    return q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  }
-
   function openFind(mode) {
     var cm = getActiveEditor();
     if (!cm) return;
@@ -922,7 +918,7 @@
       return;
     }
     var doc = cm.getDoc();
-    var cursor = doc.getSearchCursor(escapeFindQuery(query), null, !findState.caseSensitive);
+    var cursor = doc.getSearchCursor(query, null, !findState.caseSensitive);
     var matches = [];
     while (cursor.findNext()) {
       matches.push({ from: cursor.from(), to: cursor.to() });
@@ -1019,7 +1015,7 @@
     if (!cm || !findState || !findState.query) return;
     var repl = el("editor-replace-input");
     var text = repl ? repl.value : "";
-    var cursor = cm.getDoc().getSearchCursor(escapeFindQuery(findState.query), null, !findState.caseSensitive);
+    var cursor = cm.getDoc().getSearchCursor(findState.query, null, !findState.caseSensitive);
     var count = 0;
     while (cursor.findNext()) {
       cursor.replace(text);
@@ -1581,7 +1577,10 @@
           var state = openFiles[currentOpen];
           if (state) showEditorContent(currentOpen, state.content);
         }
-        showToast(trusted ? "Changes applied." : "Edits queued. Run /sm applyedits in-game to apply (or /sm trusteditor to auto-apply).");
+        // The plugin decides whether the write landed or is waiting on approval, so
+        // prefer its message over the session's `trusted` flag, which may be stale.
+        if (res.staged) showToast(res.message || "Edits queued. Run /sm applyedits in-game to apply (or /sm trusteditor to auto-apply).");
+        else showToast(res.message || "Changes applied.");
       } else {
         showToast("Error: " + (res.message || "Unknown"));
       }

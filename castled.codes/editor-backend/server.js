@@ -359,15 +359,19 @@ app.get("/api/editor/session", async (req, res) => {
   if (plugins.has(token)) {
     let basePath = "";
     let rootPath = "";
+    let trusted = false;
     try {
       const resp = await sendToPlugin(token, "SESSION_INFO", {});
       basePath = (resp && resp.basePath) || "";
       rootPath = (resp && resp.rootPath) || "";
+      // Untrusted sessions queue their changes for /sm applyedits, so the editor
+      // needs to know in order to show the trust banner.
+      trusted = !!(resp && resp.trusted);
     } catch (e) {
       // Plugin connected but didn't answer; fall back to empty base path.
       console.error("Session info error:", e.message);
     }
-    res.json({ valid: true, trusted: true, basePath, rootPath });
+    res.json({ valid: true, trusted, basePath, rootPath });
   } else {
     res.json({ valid: false });
   }
@@ -417,18 +421,36 @@ app.post("/api/editor/apply", async (req, res) => {
   }
 
   try {
-    // Send each edit or batch? Let's send batch.
-    // Protocol: WRITE_FILE expects { path, content }
-    // If multiple edits, we can send multiple requests or a batch request.
-    // Let's implement batch on plugin side or just loop here.
-    // Looping here is easier for now to reuse WRITE_FILE type.
-    
+    // Protocol: WRITE_FILE expects { path, content }. One request per edit so the
+    // plugin can audit each file separately.
+    const staged = [];
+    const failed = [];
+
     for (const edit of edits) {
-      if (edit.path) {
-        await sendToPlugin(token, "WRITE_FILE", { path: edit.path, content: edit.content || "" });
-      }
+      if (!edit.path) continue;
+      const result = await sendToPlugin(token, "WRITE_FILE", { path: edit.path, content: edit.content || "" });
+      // An untrusted session queues the write for in-game approval instead of applying it.
+      if (result && result.staged) staged.push({ path: edit.path, message: result.message });
+      else if (result && result.success === false) failed.push({ path: edit.path, error: result.error || "Write failed" });
     }
-    
+
+    if (failed.length > 0) {
+      return res.json({
+        success: false,
+        message: "Save failed: " + failed.map((f) => `${f.path} (${f.error})`).join(", "),
+        failed
+      });
+    }
+
+    if (staged.length > 0) {
+      return res.json({
+        success: true,
+        staged: true,
+        message: staged[0].message || "Queued for in-game approval.",
+        pending: staged.map((s) => s.path)
+      });
+    }
+
     res.json({ success: true, message: "Saved successfully." });
   } catch (e) {
     console.error("Apply edits error:", e.message);

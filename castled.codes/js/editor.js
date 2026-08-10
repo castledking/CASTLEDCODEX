@@ -242,7 +242,9 @@
           modifiedPaths.delete(e.path);
         });
         updateApplyButton();
-        showToast(res.pendingApproval ? "Edits queued. Run /sm applyedits in-game to apply." : "Changes applied.");
+        // The plugin decides whether the write landed or is waiting on approval.
+        if (res.staged || res.pendingApproval) showToast(res.message || "Edits queued. Run /sm applyedits in-game to apply.");
+        else showToast(res.message || "Changes applied.");
       } else {
         showToast("Error: " + (res.message || "Unknown"));
       }
