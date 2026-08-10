@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'fs';
+import { pathToFileURL } from 'url';
 
 const API_BASE = 'https://minecraft.curseforge.com/api';
 
@@ -74,10 +75,11 @@ async function fetchGameVersions(token) {
 }
 
 function gameVersionTypeId(version) {
-  return version.gameVersionTypeID ?? version.gameVersionTypeId ?? version.gameVersionTypeID;
+  return version.gameVersionTypeID ?? version.gameVersionTypeId;
 }
 
-function resolveGameVersionIds(availableVersions, configuredVersions) {
+export function resolveGameVersionIds(availableVersions, configuredVersions, allowedTypeIds = []) {
+  const allowedTypes = new Set(allowedTypeIds.map(Number));
   const selections = [];
   const missing = [];
   for (const versionName of configuredVersions) {
@@ -86,6 +88,7 @@ function resolveGameVersionIds(availableVersions, configuredVersions) {
     const candidates = availableVersions.filter(version =>
       version &&
       version.id !== undefined &&
+      (!allowedTypes.size || allowedTypes.has(Number(gameVersionTypeId(version)))) &&
       (
         (version.name && normalizeVersionKey(version.name) === key) ||
         (version.slug && normalizeVersionKey(version.slug) === slug)
@@ -104,7 +107,10 @@ function resolveGameVersionIds(availableVersions, configuredVersions) {
   }
 
   if (missing.length) {
-    throw new Error(`Could not resolve CurseForge game version IDs for: ${missing.join(', ')}`);
+    const typeSuffix = allowedTypes.size
+      ? ` with configured game version type IDs: ${[...allowedTypes].join(', ')}`
+      : '';
+    throw new Error(`Could not resolve CurseForge game version IDs for: ${missing.join(', ')}${typeSuffix}`);
   }
 
   return selectedGameVersionState(selections);
@@ -274,8 +280,13 @@ async function main() {
 
   const projectId = env('CURSEFORGE_PROJECT_ID', String(curseforge.project_id));
   const configuredVersions = curseforge.game_versions || [];
+  const gameVersionTypeIds = curseforge.game_version_type_ids || [];
   const availableVersions = await fetchGameVersions(token);
-  const resolvedGameVersions = resolveGameVersionIds(availableVersions, configuredVersions);
+  const resolvedGameVersions = resolveGameVersionIds(
+    availableVersions,
+    configuredVersions,
+    gameVersionTypeIds,
+  );
   const gameVersions = resolvedGameVersions.ids;
   const displayVersion = version.startsWith('v') ? version : `v${version}`;
   const metadata = {
@@ -294,6 +305,9 @@ async function main() {
     metadata.relations = curseforge.relations;
   }
 
+  if (gameVersionTypeIds.length) {
+    log(`Restricted game versions to CurseForge type IDs: ${gameVersionTypeIds.join(', ')}`);
+  }
   log(`Resolved ${gameVersions.length} CurseForge game version IDs`);
   log(`Resolved versions: ${resolvedGameVersions.resolved.join(', ')}`);
   log(`Release type: ${metadata.releaseType}`);
@@ -310,4 +324,6 @@ async function main() {
   log(`CurseForge upload complete: file id ${result.id}`);
 }
 
-main().catch(err => die(err.message));
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch(err => die(err.message));
+}

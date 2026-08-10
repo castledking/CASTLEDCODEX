@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { resolveGameVersionIds } from '../src/curseforge-release.js';
+
+const config = JSON.parse(readFileSync(new URL('../src/spigot-resource-ids.json', import.meta.url)));
+
+test('CurseForge version resolution selects only project-compatible version types', () => {
+  const availableVersions = [
+    { id: 6580, gameVersionTypeID: 628, name: '1.12', slug: '1-12' },
+    { id: 6588, gameVersionTypeID: 1, name: '1.12', slug: '1-12' },
+    { id: 14406, gameVersionTypeID: 77784, name: '1.21.11', slug: '1-21-11' },
+    { id: 14417, gameVersionTypeID: 1, name: '1.21.11', slug: '1-21-11' },
+  ];
+
+  const resolved = resolveGameVersionIds(availableVersions, ['1.12', '1.21.11'], [1]);
+
+  assert.deepEqual(resolved.ids, [6588, 14417]);
+  assert.deepEqual(resolved.resolved, [
+    '1.12=6588:1:1/1',
+    '1.21.11=14417:1:1/1',
+  ]);
+});
+
+test('GriefPrevention3D declares the Bukkit version type and omits unavailable labels', () => {
+  const curseforge = config.GriefPrevention3D.curseforge;
+
+  assert.deepEqual(curseforge.game_version_type_ids, [1]);
+  assert.ok(!curseforge.game_versions.includes('1.17.1'));
+});
+
+test('CurseForge version resolution rejects names found only in incompatible types', () => {
+  const availableVersions = [
+    { id: 8516, gameVersionTypeID: 73242, name: '1.17.1', slug: '1-17-1' },
+  ];
+
+  assert.throws(
+    () => resolveGameVersionIds(availableVersions, ['1.17.1'], [1]),
+    /1\.17\.1.*type IDs: 1/,
+  );
+});

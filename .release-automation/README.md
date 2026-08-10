@@ -35,6 +35,10 @@ both `plugin.yml` and `fabric.mod.json`, then stages that artifact as
 consume that canonical staged file. The SpigotMC listing keeps its existing external
 download link to the Modrinth project.
 
+CurseForge version resolution is restricted to the configured Bukkit game-version type
+IDs. This avoids selecting identically named Minecraft versions from incompatible project
+types and repeatedly uploading the JAR while probing alternate IDs.
+
 When `publish_modrinth` is selected, the same Modrinth project receives two versions:
 
 - `<version>` is the normal release for the existing Bukkit-family loaders and complete
