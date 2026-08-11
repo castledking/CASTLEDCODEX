@@ -306,8 +306,31 @@
     return apiGet("/api/editor/file?" + q).then(function (r) { return r.text(); });
   }
 
+  function loadDiskState(path) {
+    if (isDemo) return Promise.resolve({ exists: true, content: getDemoFileContent(path) });
+    var q = "path=" + encodeURIComponent(path);
+    return apiGet("/api/editor/file-state?" + q).then(function (r) { return r.json(); });
+  }
+
+  function verifyNoExternalChanges(edits) {
+    if (isDemo) return Promise.resolve();
+    return Promise.all(edits.map(function (edit) {
+      var state = openFiles[edit.path];
+      if (!state) return null;
+      return loadDiskState(edit.path).then(function (disk) {
+        var changed = window.CastledEditorState.hasExternalChange(state.baseline, disk);
+        if (changed) {
+          state.externalConflict = true;
+          throw new Error(edit.path + " changed outside this editor. Reload/reopen it and merge your changes before applying.");
+        }
+      });
+    }));
+  }
+
   function applyEdits(edits) {
-    return apiPost("/api/editor/apply", { edits: edits });
+    return verifyNoExternalChanges(edits).then(function () {
+      return apiPost("/api/editor/apply", { edits: edits });
+    });
   }
 
   function normalizeFolderPath(path) {
@@ -478,6 +501,7 @@
     input.dataset.bound = "1";
     input.addEventListener("focus", function () {
       updateFolderJumpResults();
+      buildFolderIndex();
     });
     input.addEventListener("input", function () {
       updateFolderJumpResults();
@@ -720,10 +744,11 @@
   function openFile(relPath) {
     closeFind();
     if (openFiles[relPath]) {
-            showEditorContent(relPath, openFiles[relPath].content);
+      showEditorContent(relPath, openFiles[relPath].content);
       el("editor-path").textContent = relPath;
       el("editor-pane").classList.remove("hidden");
       el("editor-workspace").classList.remove("hidden");
+      refreshOpenFile(relPath, true);
       return;
     }
     el("editor-path").textContent = relPath;
@@ -731,7 +756,7 @@
     el("editor-pane").classList.remove("hidden");
     el("editor-workspace").classList.remove("hidden");
     loadFile(relPath).then(function (content) {
-      openFiles[relPath] = { content: content, dirty: false };
+      openFiles[relPath] = { content: content, baseline: content, dirty: false, pending: false, externalConflict: false };
       showEditorContent(relPath, content);
     }).catch(function (err) {
       el("editor-content").value = "# Error loading file\n" + err.message;
@@ -790,8 +815,9 @@
     return text;
   }
 
-  function showEditorContent(relPath, content) {
+  function showEditorContent(relPath, content, preserveView) {
     var ta = el("editor-content");
+    var previousPath = ta.dataset.path || "";
     ta.value = content;
     ta.dataset.path = relPath;
     
@@ -806,23 +832,90 @@
         indentWithTabs: false,
         matchBrackets: true,
         autoCloseBrackets: true,
+        extraKeys: {
+          "Shift-Tab": outdentSelection
+        },
         gutters: ["CodeMirror-linenumbers"]
       });
       ta.CodeMirror = editor;
-      editor.on('change', function() {
-        if (!openFiles[relPath]) return;
-        openFiles[relPath].dirty = true;
-        openFiles[relPath].content = editor.getValue();
-        modifiedPaths.add(relPath);
-        updateApplyButton();
+      editor.on('change', function(instance, change) {
+        var activePath = ta.dataset.path || "";
+        if (window.CastledEditorState.recordChange(
+          openFiles,
+          modifiedPaths,
+          activePath,
+          instance.getValue(),
+          change && change.origin
+        )) updateApplyButton();
       });
     } else {
       // Update existing CodeMirror instance
       var editor = ta.CodeMirror;
+      var selections = preserveView && previousPath === relPath ? editor.listSelections() : null;
+      var scroll = preserveView && previousPath === relPath ? editor.getScrollInfo() : null;
       editor.setValue(content);
+      if (selections) editor.setSelections(selections);
+      if (scroll) editor.scrollTo(scroll.left, scroll.top);
     }
     
     updateApplyButton();
+  }
+
+  function outdentSelection(cm) {
+    var lines = {};
+    cm.listSelections().forEach(function (selection) {
+      var from = selection.anchor.line < selection.head.line ||
+        (selection.anchor.line === selection.head.line && selection.anchor.ch <= selection.head.ch)
+        ? selection.anchor : selection.head;
+      var to = from === selection.anchor ? selection.head : selection.anchor;
+      var lastLine = to.line;
+      // A selection ending at column zero does not include that final line.
+      if (to.ch === 0 && lastLine > from.line) lastLine--;
+      for (var line = from.line; line <= lastLine; line++) lines[line] = true;
+    });
+
+    cm.operation(function () {
+      Object.keys(lines).map(Number).sort(function (a, b) { return b - a; }).forEach(function (lineNo) {
+        var line = cm.getLine(lineNo) || "";
+        var width = window.CastledEditorState.outdentWidth(line, cm.getOption("indentUnit"));
+        if (width > 0) cm.replaceRange("", { line: lineNo, ch: 0 }, { line: lineNo, ch: width }, "+input");
+      });
+    });
+  }
+
+  function refreshOpenFile(path, notify) {
+    var state = openFiles[path];
+    if (!state) return Promise.resolve(false);
+    if (state.refreshPromise) return state.refreshPromise;
+    state.refreshPromise = loadDiskState(path).then(function (disk) {
+      var changed = window.CastledEditorState.hasExternalChange(state.baseline, disk);
+      if (!changed) return false;
+
+      if (state.dirty || state.pending) {
+        state.externalConflict = true;
+        if (notify) showToast(path + " changed outside this editor. Your local/pending version was kept; reopen after resolving it.");
+        return false;
+      }
+
+      state.content = disk.content || "";
+      state.baseline = disk.exists ? state.content : null;
+      state.externalConflict = false;
+      if (getCurrentOpenFilePath() === path) showEditorContent(path, state.content, true);
+      if (notify) showToast("Reloaded external changes to " + path + ".");
+      return true;
+    }).catch(function (err) {
+      if (notify) showToast("Could not check " + path + " for external changes: " + err.message);
+      return false;
+    }).finally(function () {
+      state.refreshPromise = null;
+    });
+    return state.refreshPromise;
+  }
+
+  function refreshCurrentFile(notify) {
+    var path = getCurrentOpenFilePath();
+    if (!path || nodeEditorActive) return;
+    refreshOpenFile(path, notify);
   }
 
   function updateApplyButton() {
@@ -1483,7 +1576,8 @@
         if (errors) parts.push(errors + " failed");
         showToast("Upload done – " + parts.join(", ") + ".");
         renderFileTree(currentPath, el("file-tree-list"));
-        buildFolderIndex();
+        // The visible directory has already been refreshed. Defer the recursive
+        // autocomplete index until the folder-jump control is actually used.
       } else {
         showToast((res && res.error) || "Upload failed.");
       }
@@ -1541,7 +1635,7 @@
     });
     if (nodeEditorActive && nodeSkriptPath && modifiedPaths.has(nodeSkriptPath)) {
       var generated = nodeGraphToSkriptText();
-      if (!openFiles[nodeSkriptPath]) openFiles[nodeSkriptPath] = { content: "", dirty: false };
+      if (!openFiles[nodeSkriptPath]) openFiles[nodeSkriptPath] = { content: "", baseline: null, dirty: false, pending: false, externalConflict: false };
       openFiles[nodeSkriptPath].content = generated;
       var idx = edits.findIndex(function (e) { return e.path === nodeSkriptPath; });
       if (idx >= 0) edits[idx].content = generated;
@@ -1550,15 +1644,12 @@
     if (edits.length === 0) return;
     if (isDemo) {
       edits.forEach(function (e) {
-        openFiles[e.path] = { content: e.content, dirty: false };
+        openFiles[e.path] = { content: e.content, baseline: e.content, dirty: false, pending: false, externalConflict: false };
         modifiedPaths.delete(e.path);
       });
       updateApplyButton();
-      var currentOpen = getCurrentOpenFilePath();
-      if (currentOpen && edits.some(function (e) { return e.path === currentOpen; })) {
-        var state = openFiles[currentOpen];
-        if (state) showEditorContent(currentOpen, state.content);
-      }
+      // The active CodeMirror document already contains the saved text. Replacing
+      // it with setValue() here would reset the cursor and scroll position.
       showToast("Changes applied (demo – not saved to server).");
       return;
     }
@@ -1568,15 +1659,17 @@
       if (res.success) {
         edits.forEach(function (e) {
           var s = openFiles[e.path];
-          if (s) s.dirty = false;
+          if (s) {
+            s.dirty = false;
+            s.pending = !!res.staged;
+            s.externalConflict = false;
+            if (!res.staged) s.baseline = e.content;
+          }
           modifiedPaths.delete(e.path);
         });
         updateApplyButton();
-        var currentOpen = getCurrentOpenFilePath();
-        if (currentOpen && edits.some(function (e) { return e.path === currentOpen; })) {
-          var state = openFiles[currentOpen];
-          if (state) showEditorContent(currentOpen, state.content);
-        }
+        // Keep the active CodeMirror document untouched so Ctrl+S / Apply Changes
+        // preserves the user's cursor, selection, and viewport.
         // The plugin decides whether the write landed or is waiting on approval, so
         // prefer its message over the session's `trusted` flag, which may be stale.
         if (res.staged) showToast(res.message || "Edits queued. Run /sm applyedits in-game to apply (or /sm trusteditor to auto-apply).");
@@ -1616,7 +1709,7 @@
         if (!filenameNoExt) return;
         var newPath = "Skript/scripts/" + filenameNoExt + ".sk";
         var defaultContent = "# " + filenameNoExt + "\n# Built with node editor\n\non load:\n    \n";
-        openFiles[newPath] = { content: defaultContent, dirty: true };
+        openFiles[newPath] = { content: defaultContent, baseline: null, dirty: true, pending: false, externalConflict: false };
         modifiedPaths.add(newPath);
         switchToNodeEditor(newPath);
         updateApplyButton();
@@ -1632,7 +1725,7 @@
       if (!filenameNoExt) return;
       var newPath = filenameNoExt + ".sk";
       var defaultContent = "# " + filenameNoExt + "\n# Built with node editor\n\non load:\n    \n";
-      openFiles[newPath] = { content: defaultContent, dirty: true };
+      openFiles[newPath] = { content: defaultContent, baseline: null, dirty: true, pending: false, externalConflict: false };
       modifiedPaths.add(newPath);
       switchToNodeEditor(newPath);
       updateApplyButton();
@@ -2154,7 +2247,7 @@
     var snapshotNote = el("editor-snapshot-note");
     if (snapshotNote) {
       if (sessionOpenPath) {
-        snapshotNote.textContent = "Session is a snapshot. To see changes made outside the editor, get a new link (/sm loc editor or /sm editor).";
+        snapshotNote.textContent = "This session opened a specific file. Clean files automatically reload changes made outside the editor; local edits are protected from being overwritten.";
         snapshotNote.classList.remove("hidden");
       } else {
         snapshotNote.classList.add("hidden");
@@ -2167,7 +2260,6 @@
       updateNodeToggleVisibility();
     }
     initFolderJump();
-    buildFolderIndex();
     initSelectionToolbar();
     initDropUpload();
 
@@ -2246,6 +2338,10 @@
         var workspace = el("editor-workspace");
         if (workspace && !workspace.classList.contains("hidden")) doApply();
       }
+    });
+    window.addEventListener("focus", function () { refreshCurrentFile(true); });
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) refreshCurrentFile(true);
     });
 
     if (isDemo) {

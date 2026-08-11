@@ -17,6 +17,8 @@ const LICENSE_BOT_SECRET = process.env.LICENSE_BOT_SECRET || "";
 const AUTHORIZED_LICENSES_PATH = path.resolve(process.env.AUTHORIZED_LICENSES_PATH || path.join(__dirname, "data", "authorized_licenses.json"));
 const REDIS_URL = process.env.REDIS_URL || "redis://127.0.0.1:6379";
 const SESSION_TTL_SEC = parseInt(process.env.SESSION_TTL_SEC || "7200", 10); // 2h
+const WS_HEARTBEAT_INTERVAL_MS = parseInt(process.env.WS_HEARTBEAT_INTERVAL_MS || "30000", 10);
+const WS_RECONNECT_GRACE_MS = parseInt(process.env.WS_RECONNECT_GRACE_MS || "10000", 10);
 const ADMIN_LOGIN_EMAIL = (process.env.ADMIN_LOGIN_EMAIL || "").trim().toLowerCase();
 const ADMIN_LOGIN_PASSWORD = process.env.ADMIN_LOGIN_PASSWORD || "";
 const ADMIN_PASSWORD_HASH = (process.env.ADMIN_PASSWORD_HASH || "").trim();
@@ -57,6 +59,10 @@ wss.on("connection", (ws, req) => {
   }
 
   console.log(`Plugin connected for session: ${token}`);
+  ws.isAlive = true;
+  ws.on("pong", () => {
+    ws.isAlive = true;
+  });
   
   // Store connection
   plugins.set(token, { ws });
@@ -80,17 +86,46 @@ wss.on("connection", (ws, req) => {
 
   ws.on("close", () => {
     console.log(`Plugin disconnected: ${token}`);
-    plugins.delete(token);
+    // A reconnect may already have replaced this socket. Never let the stale
+    // socket's delayed close event remove the new tunnel.
+    if (plugins.get(token)?.ws === ws) plugins.delete(token);
   });
 });
 
-// Helper to send request to plugin and wait for response
-function sendToPlugin(token, type, payload, timeoutMs = 10000) {
-  return new Promise((resolve, reject) => {
-    const plugin = plugins.get(token);
-    if (!plugin || !plugin.ws || plugin.ws.readyState !== WebSocket.OPEN) {
-      return reject(new Error("Plugin not connected"));
+// Keep otherwise-idle tunnels alive through reverse proxies/NAT, and promptly
+// discard half-open sockets so the plugin can reconnect the same token.
+const heartbeat = setInterval(() => {
+  for (const { ws } of plugins.values()) {
+    if (ws.isAlive === false) {
+      ws.terminate();
+      continue;
     }
+    ws.isAlive = false;
+    ws.ping();
+  }
+}, WS_HEARTBEAT_INTERVAL_MS);
+heartbeat.unref();
+
+function getConnectedPlugin(token) {
+  const plugin = plugins.get(token);
+  return plugin?.ws?.readyState === WebSocket.OPEN ? plugin : null;
+}
+
+async function waitForPlugin(token, timeoutMs) {
+  const deadline = Date.now() + timeoutMs;
+  do {
+    const plugin = getConnectedPlugin(token);
+    if (plugin) return plugin;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  } while (Date.now() < deadline);
+  throw new Error("Plugin not connected");
+}
+
+// Helper to send request to plugin and wait for response. Brief disconnects are
+// hidden from the browser while the plugin reconnects with the same token.
+async function sendToPlugin(token, type, payload, timeoutMs = 10000) {
+  const plugin = getConnectedPlugin(token) || await waitForPlugin(token, WS_RECONNECT_GRACE_MS);
+  return new Promise((resolve, reject) => {
 
     const reqId = Math.random().toString(36).substring(2, 15);
     const timeout = setTimeout(() => {
@@ -356,7 +391,7 @@ app.get("/api/editor/session", async (req, res) => {
   if (!token) return res.status(400).json({ valid: false });
   
   // Check if plugin is connected
-  if (plugins.has(token)) {
+  if (getConnectedPlugin(token)) {
     let basePath = "";
     let rootPath = "";
     let trusted = false;
@@ -410,6 +445,22 @@ app.get("/api/editor/file", async (req, res) => {
   }
 });
 
+// Current disk state, deliberately bypassing content staged by this editor
+// session. Used for external-change refresh and optimistic concurrency checks.
+app.get("/api/editor/file-state", async (req, res) => {
+  const token = req.query.token;
+  const path = (req.query.path || "").trim();
+  if (!token || !path) return res.status(400).json({ error: "Missing token or path" });
+
+  try {
+    const content = await sendToPlugin(token, "READ_FILE", { path, diskOnly: true });
+    res.json({ exists: content !== null, content: content === null ? null : String(content) });
+  } catch (e) {
+    console.error("Read file state error:", e.message);
+    res.status(502).json({ error: "Error reading file state: " + e.message });
+  }
+});
+
 // ——— Apply edits (browser -> plugin)
 app.post("/api/editor/apply", async (req, res) => {
   const token = req.query.token;
@@ -428,7 +479,9 @@ app.post("/api/editor/apply", async (req, res) => {
 
     for (const edit of edits) {
       if (!edit.path) continue;
-      const result = await sendToPlugin(token, "WRITE_FILE", { path: edit.path, content: edit.content || "" });
+      // Diffing and atomically replacing a large config can legitimately take
+      // longer than ordinary metadata requests. Keep this budget local to writes.
+      const result = await sendToPlugin(token, "WRITE_FILE", { path: edit.path, content: edit.content || "" }, 30000);
       // An untrusted session queues the write for in-game approval instead of applying it.
       if (result && result.staged) staged.push({ path: edit.path, message: result.message });
       else if (result && result.success === false) failed.push({ path: edit.path, error: result.error || "Write failed" });

@@ -507,14 +507,16 @@ img.logo-icon {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  flex-wrap: wrap;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  align-content: flex-start;
   margin-bottom: 0.5rem;
 }
 .editor-toolbar-main {
   display: flex;
   align-items: center;
   gap: 1rem;
-  flex: 1 1 480px;
+  flex: 1 1 0;
   min-width: 0;
 }
 .editor-breadcrumb {
@@ -677,13 +679,22 @@ img.logo-icon {
   cursor: not-allowed;
 }
 @media (max-width: 900px) {
-  .editor-toolbar-main {
-    flex-direction: column;
-    align-items: stretch;
-  }
   .editor-folder-jump {
     max-width: none;
     width: 100%;
+  }
+}
+@media (max-width: 560px) {
+  .editor-toolbar {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .editor-toolbar-main {
+    flex: 1 0 100%;
+  }
+  .editor-toolbar-actions {
+    width: 100%;
+    justify-content: flex-end;
   }
 }
 .editor-node-badge {
