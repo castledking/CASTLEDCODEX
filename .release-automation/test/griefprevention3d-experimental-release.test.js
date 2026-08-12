@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import {
   filterJarPaths,
+  readChangelogBody,
   resolveProjectReleaseMetadata,
 } from '../src/modrinth-release.js';
 
@@ -31,6 +34,33 @@ test('GriefPrevention3D defines separate Bukkit and experimental Fabric Modrinth
   assert.equal(fabric.version_number, '{version}-fabric-1.21.11');
   assert.match(fabric.name, /experimental/i);
   assert.notEqual(fabric.asset_pattern, bukkit.asset_pattern);
+});
+
+test('the experimental Fabric listing reads its own changelog file', () => {
+  const [bukkit, fabric] = config.GriefPrevention3D.modrinth_releases;
+
+  assert.equal(fabric.notes_suffix, '-fabric');
+  assert.equal(bukkit.notes_suffix, undefined);
+
+  assert.match(workflow, /docs_dir="\$TARGET_DIR\/\.\.\/docs\//);
+  assert.match(workflow, /for variant_notes in "\$docs_dir\/v\$\{VERSION\}"-\*\.md; do/);
+});
+
+test('changelog bodies drop the title line and are absent rather than shared', () => {
+  const notesDir = mkdtempSync(join(tmpdir(), 'gp3d-notes-'));
+  writeFileSync(join(notesDir, 'v18.3.2.md'), 'v18.3.2: bukkit title\n# Heading\n\nBukkit body.\n');
+  writeFileSync(
+    join(notesDir, 'v18.3.2-fabric.md'),
+    'v18.3.2 (Fabric): fabric title\n# Heading\n\nFabric body.\n',
+  );
+
+  assert.equal(readChangelogBody(notesDir, '18.3.2'), '# Heading\n\nBukkit body.');
+  assert.equal(readChangelogBody(notesDir, '18.3.2', '-fabric'), '# Heading\n\nFabric body.');
+
+  // A missing loader-specific file must fail the listing instead of silently
+  // publishing the Bukkit changelog on the Fabric version.
+  assert.equal(readChangelogBody(notesDir, '18.3.2', '-neoforge'), null);
+  assert.equal(readChangelogBody(notesDir, '99.0.0'), null);
 });
 
 test('manual workflow exposes an experimental-Fabric-only checkbox', () => {
@@ -72,7 +102,7 @@ test('experimental release resolves to Modrinth v3 alpha metadata', () => {
     gameVersions: ['1.21.11'],
     loaders: ['fabric'],
     dependencies: [{ project_id: 'P7dR8mSH', dependency_type: 'required' }],
-    environment: 'server_only',
+    environment: 'dedicated_server_only',
     versionType: 'alpha',
     featured: false,
     status: 'listed',

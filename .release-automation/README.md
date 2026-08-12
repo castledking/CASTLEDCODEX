@@ -48,6 +48,12 @@ When `publish_modrinth` is selected, the same Modrinth project receives two vers
   so Modrinth sees a distinct file hash. Its downloaded filename remains
   `GriefPrevention3D.jar`.
 
+The two versions publish **separate changelogs**. The Fabric listing sets `notes_suffix` in
+`src/spigot-resource-ids.json` and reads `docs/GP3D/v<version>-fabric.md`; everything else reads
+`docs/GP3D/v<version>.md`. A listing with a `notes_suffix` never falls back to the shared notes —
+if its file is missing, that listing fails with a clear error instead of publishing the Bukkit
+changelog on the Fabric version.
+
 Select `experimental_fabric_only` to build GP3D and publish only the second Modrinth
 version. This is intended for backfilling or retrying the experimental listing after the
 normal release already exists; it overrides the GitHub, Bukkit Modrinth, SpigotMC,
@@ -59,11 +65,16 @@ Release notes live in this controller repository at:
 
 ```text
 docs/<project>/v<version>.md
+docs/<project>/v<version>-<loader>.md   # optional, per-listing
 ```
 
 For example, Axion `0.2.9` reads `docs/Axion/v0.2.9.md`. Axion releases fail
 when their matching notes file is missing; other projects retain the existing
 fallback note behavior.
+
+The workflow stages `v<version>.md` plus every `v<version>-*.md` variant it finds, so a
+marketplace listing configured with `notes_suffix` can publish its own changelog. The GitHub
+release, SpigotMC, CurseForge, Hangar, and Discord notification always use `v<version>.md`.
 
 ## Required Secrets
 

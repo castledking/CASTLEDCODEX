@@ -396,8 +396,18 @@ jobs:
           notes_dir="$RUNNER_TEMP/release-notes"
           mkdir -p "$notes_dir"
 
-          source_notes="$TARGET_DIR/../docs/${{ steps.config.outputs.docs_name }}/v${VERSION}.md"
+          docs_dir="$TARGET_DIR/../docs/${{ steps.config.outputs.docs_name }}"
+          source_notes="$docs_dir/v${VERSION}.md"
           notes_path="$notes_dir/v${VERSION}.md"
+
+          # Loader-specific listings read their own notes file (for example the experimental
+          # Fabric Modrinth version reads v<version>-fabric.md). Stage every variant so the
+          # publishers can pick the one their config asks for.
+          for variant_notes in "$docs_dir/v${VERSION}"-*.md; do
+            [ -f "$variant_notes" ] || continue
+            cp "$variant_notes" "$notes_dir/$(basename "$variant_notes")"
+            echo "Staged loader-specific release notes: $(basename "$variant_notes")"
+          done
 
           if [ -f "$source_notes" ]; then
             cp "$source_notes" "$notes_path"

@@ -86,6 +86,21 @@ function formatReleaseField(value, replacements) {
   );
 }
 
+/**
+ * Reads the body of a controller-owned release notes file, dropping its first line (the
+ * release title). Returns null when the file is absent or has no body.
+ *
+ * A project may set `notes_suffix` to read `v<version><suffix>.md` instead, which keeps
+ * separate listings — such as the experimental Fabric version — off the Bukkit changelog.
+ */
+export function readChangelogBody(notesDir, version, suffix = '') {
+  const notesPath = `${notesDir}/v${version}${suffix}.md`;
+  if (!existsSync(notesPath)) return null;
+
+  const content = readFileSync(notesPath, 'utf-8').replace(/\r\n/g, '\n');
+  return content.split('\n').slice(1).join('\n').trim() || null;
+}
+
 export function resolveProjectReleaseMetadata({ repoName, version, project, repoConfig, docsDependencies }) {
   const releaseVersion = formatReleaseField(project.version_number, { version, repoName }) || version;
   const releaseName = formatReleaseField(project.name, { version, releaseVersion, repoName }) ||
@@ -120,13 +135,7 @@ async function main() {
   }
 
   const notesDir = process.env.RELEASE_NOTES_DIR || '/tmp/release-notes';
-  const notesPath = `${notesDir}/v${version}.md`;
-  let changelogMd = `Version ${version}`;
-  if (existsSync(notesPath)) {
-    const content = readFileSync(notesPath, 'utf-8').replace(/\r\n/g, '\n');
-    const lines = content.split('\n');
-    changelogMd = lines.slice(1).join('\n').trim() || changelogMd;
-  }
+  const defaultChangelogMd = readChangelogBody(notesDir, version) || `Version ${version}`;
 
   const allErrors = [];
 
@@ -156,6 +165,19 @@ async function main() {
         allErrors.push(`${projectLabel}: no matching JARs were found`);
         continue;
       }
+
+      // A listing with its own notes file must never fall back to the shared changelog.
+      const notesSuffix = project.notes_suffix || '';
+      const changelogMd = notesSuffix
+        ? readChangelogBody(notesDir, version, notesSuffix)
+        : defaultChangelogMd;
+      if (changelogMd === null) {
+        allErrors.push(
+          `${projectLabel}: missing release notes v${version}${notesSuffix}.md in ${notesDir}`,
+        );
+        continue;
+      }
+
       try {
         const metadata = resolveProjectReleaseMetadata({
           repoName,
@@ -186,7 +208,7 @@ async function main() {
       const result = await releaseToModrinth({
         token, projectId, version,
         name: `${repoName} v${version}`,
-        changelogMd,
+        changelogMd: defaultChangelogMd,
         gameVersions: repoConfig.game_versions || [],
         loaders: repoConfig.loaders || ['paper'],
         jarPath, dependencies: loadDocsDependencies(repoName) || repoConfig.dependencies || [],

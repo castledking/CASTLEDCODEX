@@ -25,6 +25,7 @@
         "version_number": "{version}-fabric-1.21.11",
         "name": "GriefPrevention3D v{version} (Fabric 1.21.11 experimental)",
         "asset_pattern": "*/modrinth-fabric-experimental/GriefPrevention3D.jar",
+        "notes_suffix": "-fabric",
         "dependencies": [
           {"dependency_type": "required", "project_id": "P7dR8mSH"}
         ]
