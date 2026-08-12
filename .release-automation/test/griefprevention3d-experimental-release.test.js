@@ -46,21 +46,22 @@ test('the experimental Fabric listing reads its own changelog file', () => {
   assert.match(workflow, /for variant_notes in "\$docs_dir\/v\$\{VERSION\}"-\*\.md; do/);
 });
 
-test('changelog bodies drop the title line and are absent rather than shared', () => {
+test('loader changelogs override the base and fall back to it when absent', () => {
   const notesDir = mkdtempSync(join(tmpdir(), 'gp3d-notes-'));
   writeFileSync(join(notesDir, 'v18.3.2.md'), 'v18.3.2: bukkit title\n# Heading\n\nBukkit body.\n');
   writeFileSync(
     join(notesDir, 'v18.3.2-fabric.md'),
     'v18.3.2 (Fabric): fabric title\n# Heading\n\nFabric body.\n',
   );
+  writeFileSync(join(notesDir, 'v18.3.2-empty.md'), 'v18.3.2: empty variant\n');
 
   assert.equal(readChangelogBody(notesDir, '18.3.2'), '# Heading\n\nBukkit body.');
   assert.equal(readChangelogBody(notesDir, '18.3.2', '-fabric'), '# Heading\n\nFabric body.');
 
-  // A missing loader-specific file must fail the listing instead of silently
-  // publishing the Bukkit changelog on the Fabric version.
-  assert.equal(readChangelogBody(notesDir, '18.3.2', '-neoforge'), null);
+  assert.equal(readChangelogBody(notesDir, '18.3.2', '-neoforge'), '# Heading\n\nBukkit body.');
+  assert.equal(readChangelogBody(notesDir, '18.3.2', '-empty'), null);
   assert.equal(readChangelogBody(notesDir, '99.0.0'), null);
+  assert.equal(readChangelogBody(notesDir, '99.0.0', '-fabric'), null);
 });
 
 test('manual workflow exposes an experimental-Fabric-only checkbox', () => {

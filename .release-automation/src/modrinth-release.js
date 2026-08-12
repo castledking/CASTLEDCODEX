@@ -88,14 +88,17 @@ function formatReleaseField(value, replacements) {
 
 /**
  * Reads the body of a controller-owned release notes file, dropping its first line (the
- * release title). Returns null when the file is absent or has no body.
+ * release title). Returns null when the base file is absent or the selected file has no body.
  *
- * A project may set `notes_suffix` to read `v<version><suffix>.md` instead, which keeps
- * separate listings — such as the experimental Fabric version — off the Bukkit changelog.
+ * A project may set `notes_suffix` to prefer `v<version><suffix>.md`, which keeps separate
+ * listings — such as the experimental Fabric version — off the Bukkit changelog. When that
+ * optional variant is absent, the base `v<version>.md` file is used instead.
  */
 export function readChangelogBody(notesDir, version, suffix = '') {
   const notesPath = `${notesDir}/v${version}${suffix}.md`;
-  if (!existsSync(notesPath)) return null;
+  if (!existsSync(notesPath)) {
+    return suffix ? readChangelogBody(notesDir, version) : null;
+  }
 
   const content = readFileSync(notesPath, 'utf-8').replace(/\r\n/g, '\n');
   return content.split('\n').slice(1).join('\n').trim() || null;
@@ -166,7 +169,8 @@ async function main() {
         continue;
       }
 
-      // A listing with its own notes file must never fall back to the shared changelog.
+      // Prefer a listing-specific notes file, falling back to the base changelog when
+      // the optional variant was not supplied for this release.
       const notesSuffix = project.notes_suffix || '';
       const changelogMd = notesSuffix
         ? readChangelogBody(notesDir, version, notesSuffix)

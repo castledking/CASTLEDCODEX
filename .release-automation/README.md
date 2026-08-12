@@ -48,11 +48,10 @@ When `publish_modrinth` is selected, the same Modrinth project receives two vers
   so Modrinth sees a distinct file hash. Its downloaded filename remains
   `GriefPrevention3D.jar`.
 
-The two versions publish **separate changelogs**. The Fabric listing sets `notes_suffix` in
-`src/spigot-resource-ids.json` and reads `docs/GP3D/v<version>-fabric.md`; everything else reads
-`docs/GP3D/v<version>.md`. A listing with a `notes_suffix` never falls back to the shared notes —
-if its file is missing, that listing fails with a clear error instead of publishing the Bukkit
-changelog on the Fabric version.
+The two versions may publish **separate changelogs**. The Fabric listing sets `notes_suffix` in
+`src/spigot-resource-ids.json` and prefers `docs/GP3D/v<version>-fabric.md`; everything else reads
+`docs/GP3D/v<version>.md`. When the optional Fabric-specific file is absent, the Fabric listing
+uses the base changelog instead. An explicit loader-specific file still takes precedence.
 
 Select `experimental_fabric_only` to build GP3D and publish only the second Modrinth
 version. This is intended for backfilling or retrying the experimental listing after the
