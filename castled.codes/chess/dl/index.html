@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Downloads — Chess</title>
+        <meta
+            name="description"
+            content="Download the Chess plugin and its resource pack — a native Paper dialog chess board for Minecraft servers, with Folia and ResourcePackManager support."
+        />
+        <link rel="icon" href="/assets/logo.ico" />
+        <link rel="stylesheet" href="/css/style.css?v=22" />
+        <style>
+            .chess-dl {
+                max-width: 760px;
+                margin: 0 auto;
+                padding: 2.5rem 1.5rem 4rem;
+            }
+            .chess-dl__back {
+                display: inline-block;
+                margin-bottom: 1.5rem;
+                font-size: 0.85rem;
+                color: var(--text-muted);
+            }
+            .chess-dl__hero {
+                display: flex;
+                align-items: center;
+                gap: 1.25rem;
+                margin-bottom: 2rem;
+            }
+            .chess-dl__hero img {
+                width: 90px;
+                height: 90px;
+                object-fit: cover;
+                border-radius: 12px;
+                border: 1px solid var(--border);
+                flex-shrink: 0;
+            }
+            .chess-dl__hero h1 {
+                margin: 0 0 0.25rem;
+                font-size: 2rem;
+                letter-spacing: -0.03em;
+            }
+            .chess-dl__hero p {
+                margin: 0;
+                color: var(--text-muted);
+            }
+            .chess-dl__row {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 1rem;
+                flex-wrap: wrap;
+            }
+            .chess-dl__row h2 {
+                display: flex;
+                align-items: center;
+                gap: 0.6rem;
+            }
+            .btn-download[aria-disabled="true"] {
+                opacity: 0.55;
+                cursor: not-allowed;
+                pointer-events: none;
+            }
+            .chess-dl code {
+                font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                font-size: 0.8rem;
+                background: var(--bg-hover);
+                border: 1px solid var(--border);
+                border-radius: 6px;
+                padding: 0.1rem 0.4rem;
+                word-break: break-all;
+            }
+        </style>
+    </head>
+    <body>
+        <main class="chess-dl">
+            <a class="chess-dl__back" href="/">&larr; CASTLED CODEX</a>
+
+            <div class="chess-dl__hero">
+                <img src="/assets/chess.png" alt="Chess" />
+                <div>
+                    <h1>Chess</h1>
+                    <p>A native Paper dialog chess board — Folia &amp; ResourcePackManager ready.</p>
+                </div>
+            </div>
+
+            <!-- Plugin (not yet released) -->
+            <section class="content-card">
+                <div class="chess-dl__row">
+                    <h2>
+                        Plugin
+                        <span class="plugin-beta-tag">Soon</span>
+                    </h2>
+                    <div class="download-block">
+                        <a class="btn-download" aria-disabled="true" href="#">Coming soon</a>
+                        <div class="download-meta">Not yet released — check back shortly.</div>
+                    </div>
+                </div>
+                <p style="color: var(--text-muted); margin: 1rem 0 0;">
+                    The plugin renders the whole game as a Paper dialog (no inventory GUI),
+                    supports Folia, and hands its pack to ResourcePackManager automatically when
+                    installed.
+                </p>
+            </section>
+
+            <!-- Resource pack -->
+            <section class="content-card" id="resourcepack">
+                <div class="chess-dl__row">
+                    <h2>Resource Pack</h2>
+                    <div class="download-block">
+                        <a
+                            class="btn-download"
+                            href="/chess/dl/Chess-Resource-Pack.zip"
+                            download
+                        >
+                            Download pack
+                        </a>
+                        <div class="download-meta">ZIP &middot; ~220&nbsp;KB</div>
+                    </div>
+                </div>
+                <p style="color: var(--text-muted); margin: 1rem 0 0.75rem;">
+                    Supplies the board and piece glyphs the dialog renders with. If you run
+                    <strong>ResourcePackManager</strong>, the plugin registers this pack for you and
+                    you don't need this download. Grab it here to merge it into another pack manager,
+                    or to host it yourself for the direct-send path.
+                </p>
+                <p style="color: var(--text-muted); margin: 0;">
+                    Direct-send hosting: point <code>resource-pack.url</code> in
+                    <code>settings.yml</code> at your hosted copy of this exact file. The plugin
+                    computes the SHA-1 automatically. This build's SHA-1 is
+                    <code>1bb8c3b8422bc53ac72586c632d3786991e609d4</code>.
+                </p>
+            </section>
+        </main>
+    </body>
+</html>
