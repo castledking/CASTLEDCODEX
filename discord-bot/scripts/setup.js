@@ -1,27 +1,6 @@
 import 'dotenv/config';
 import { REST, Routes } from 'discord.js';
-
-const commands = [
-  {
-    name: 'release',
-    description: 'Test the release notification system',
-    default_member_permissions: '32', // Administrator
-    options: [
-      {
-        name: 'project',
-        description: 'Project ID',
-        type: 3, // STRING
-        required: true,
-      },
-      {
-        name: 'version',
-        description: 'Version string',
-        type: 3,
-        required: true,
-      },
-    ],
-  },
-];
+import { commands } from '../src/command-definitions.js';
 
 async function setup() {
   const token = process.env.DISCORD_TOKEN;

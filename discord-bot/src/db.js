@@ -109,6 +109,13 @@ const stmts = {
     SELECT project_id FROM user_subscriptions WHERE user_id = ?
   `),
 
+  getSubscriptionsByUser: db.prepare(`
+    SELECT user_id, GROUP_CONCAT(project_id, ',') AS project_ids
+    FROM user_subscriptions
+    GROUP BY user_id
+    ORDER BY user_id
+  `),
+
   subscribeProject: db.prepare(`
     INSERT OR IGNORE INTO user_subscriptions (user_id, project_id) VALUES (?, ?)
   `),

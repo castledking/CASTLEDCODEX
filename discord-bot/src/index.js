@@ -6,8 +6,8 @@ import { startServer, syncRoleSubscribers } from './server.js';
 import { handleInteraction } from './interactions.js';
 import { startDmWorker } from './dm-worker.js';
 import { updateGlobalMessage } from './release-message.js';
+import { handleSubsCommand } from './subs-command.js';
 
-const SUBSCRIBE_ROLE_ID = '1400394882727673906';
 const VIP_ROLE_ID = process.env.VIP_ROLE_ID?.trim();
 const RESTRICTED_CHANNELS = (process.env.RESTRICTED_CHANNELS || '')
   .split(',')
@@ -22,8 +22,6 @@ const client = new Client({
     GatewayIntentBits.MessageContent,
   ],
 });
-
-export { SUBSCRIBE_ROLE_ID };
 
 client.once('ready', async () => {
   console.log(`[Bot] Logged in as ${client.user.tag} (${client.user.id})`);
@@ -75,9 +73,21 @@ client.on(Events.MessageCreate, async (message) => {
 });
 
 client.on('interactionCreate', (interaction) => {
-  handleInteraction(interaction).catch(err => {
-    console.error('[Bot] Interaction handler error:', err);
-  });
+  Promise.resolve()
+    .then(async () => {
+      if (await handleSubsCommand(interaction)) return;
+      await handleInteraction(interaction);
+    })
+    .catch(async err => {
+      console.error('[Bot] Interaction handler error:', err);
+      const response = { content: 'The command failed. Check the bot logs for details.', flags: MessageFlags.Ephemeral };
+      try {
+        if (interaction.deferred) await interaction.editReply({ content: response.content });
+        else if (!interaction.replied) await interaction.reply(response);
+      } catch (replyErr) {
+        console.error('[Bot] Could not report interaction failure:', replyErr.message);
+      }
+    });
 });
 
 function syncProjects() {

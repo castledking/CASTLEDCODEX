@@ -5,8 +5,27 @@ import { readChangelogBody } from '../src/modrinth-release.js';
 
 const config = JSON.parse(readFileSync(new URL('../src/spigot-resource-ids.json', import.meta.url)));
 const dependencies = JSON.parse(readFileSync(new URL('../../docs/dependencies.json', import.meta.url)));
+const discordProjects = JSON.parse(
+  readFileSync(new URL('../../discord-bot/projects.json', import.meta.url)),
+);
 const workflow = readFileSync(
   new URL('../../.github/workflows/plugin-release.yml', import.meta.url),
+  'utf8',
+);
+const discordServer = readFileSync(
+  new URL('../../discord-bot/src/server.js', import.meta.url),
+  'utf8',
+);
+const discordReleaseMessage = readFileSync(
+  new URL('../../discord-bot/src/release-message.js', import.meta.url),
+  'utf8',
+);
+const discordDmWorker = readFileSync(
+  new URL('../../discord-bot/src/dm-worker.js', import.meta.url),
+  'utf8',
+);
+const discordSubsCommand = readFileSync(
+  new URL('../../discord-bot/src/subs-command.js', import.meta.url),
   'utf8',
 );
 
@@ -74,4 +93,25 @@ test('Chess reaches GitHub, Modrinth, SpigotMC, and Hangar but not CurseForge', 
   );
   assert.doesNotMatch(workflow, /Publish to CurseForge[^\n]*Chess/);
   assert.match(workflow, /Create or update public GitHub release/);
+});
+
+test('Chess Discord notifications use canonical Modrinth links', () => {
+  const chess = discordProjects.projects.chess;
+
+  assert.equal(chess.notes_url, 'https://modrinth.com/plugin/chess-plugin/version/{version}');
+  assert.equal(
+    chess.download_links.find(link => link.label === 'Modrinth')?.url,
+    'https://modrinth.com/plugin/chess-plugin',
+  );
+  assert.match(workflow, /release_url="https:\/\/modrinth\.com\/plugin\/chess-plugin\/version\/\$\{VERSION\}"/);
+  assert.match(workflow, /download_url="https:\/\/modrinth\.com\/plugin\/chess-plugin"/);
+  assert.match(workflow, /downloadUrl:\$download/);
+  assert.match(
+    discordServer,
+    /await syncRoleSubscribers\(client, p\.projectId\);\n\s*stmts\.enqueueProjectSubscribers/,
+  );
+  assert.match(discordReleaseMessage, /if \(!message\.pinned\) \{[\s\S]*await message\.pin\(\)/);
+  assert.match(discordDmWorker, /release\.project_id === 'chess'[\s\S]*CHESS_DM_COLOR/);
+  assert.match(discordDmWorker, /const CHESS_DM_COLOR = 0x241F31/);
+  assert.match(discordSubsCommand, /interaction\.user\.id !== SUBS_OWNER_ID/);
 });

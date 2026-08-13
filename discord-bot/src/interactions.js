@@ -3,7 +3,7 @@ import {
 } from 'discord.js';
 import { stmts } from './db.js';
 import { projects } from './config.js';
-import { SUBSCRIBE_ROLE_ID } from './index.js';
+import { SUBSCRIBE_ROLE_ID } from './constants.js';
 
 const pendingSelections = new Map();
 

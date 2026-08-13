@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { stmts } from './db.js';
 import { projects } from './config.js';
 import { updateGlobalMessage } from './release-message.js';
-import { SUBSCRIBE_ROLE_ID } from './index.js';
+import { SUBSCRIBE_ROLE_ID } from './constants.js';
 
 const releaseSchema = z.object({
   eventId: z.string().min(1).max(200),
@@ -66,7 +66,11 @@ async function syncRoleSubscribers(client, projectId) {
 
       const existing = stmts.getUserSubscriptions.all(userId);
       const subscribedProjects = new Set(existing.map(r => r.project_id));
-      const missing = allProjectIds.filter(id => !subscribedProjects.has(id));
+      // The role seeds new members with every project once. After they have an explicit
+      // selection, preserve it so picker choices and /subs remove are not silently undone.
+      const missing = existing.length === 0
+        ? allProjectIds.filter(id => !subscribedProjects.has(id))
+        : [];
 
       if (missing.length > 0) {
         for (const pid of missing) {
@@ -118,11 +122,10 @@ export function startServer(client) {
       return res.status(200).json({ accepted: false, duplicate: true, eventId: p.eventId });
     }
 
+    // A newly configured project may not exist in members' saved selections yet. Sync the
+    // Updates role before enqueueing so its first release reaches those subscribers too.
+    await syncRoleSubscribers(client, p.projectId);
     stmts.enqueueProjectSubscribers.run(p.eventId, p.projectId);
-
-    syncRoleSubscribers(client, p.projectId).catch(err => {
-      console.error(`[Release] Failed to sync role subscribers:`, err.message);
-    });
 
     res.status(202).json({ accepted: true, eventId: p.eventId });
 

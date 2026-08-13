@@ -652,6 +652,11 @@ jobs:
           title="$NOTES_TITLE"
           body=$(tail -n +2 "$notes_path" | head -c 4000)
           release_url="https://github.com/${REPO_OWNER}/${REPO_NAME}/releases/tag/${RELEASE_TAG}"
+          download_url="$release_url"
+          if [ "$REPO_NAME" = "Chess" ]; then
+            release_url="https://modrinth.com/plugin/chess-plugin/version/${VERSION}"
+            download_url="https://modrinth.com/plugin/chess-plugin"
+          fi
 
           payload=$(jq -n \
             --arg eid "$event_id" \
@@ -660,8 +665,9 @@ jobs:
             --arg title "$title" \
             --arg desc "$body" \
             --arg url "$release_url" \
+            --arg download "$download_url" \
             --arg pub "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-            '{eventId:$eid, projectId:$pid, version:$ver, title:$title, description:$desc, releaseUrl:$url, downloadUrl:$url, publishedAt:$pub}')
+            '{eventId:$eid, projectId:$pid, version:$ver, title:$title, description:$desc, releaseUrl:$url, downloadUrl:$download, publishedAt:$pub}')
 
           signature=$(printf '%s' "$payload" | openssl dgst -sha256 -hmac "$RELEASE_BOT_SECRET" | awk '{print $2}')
 

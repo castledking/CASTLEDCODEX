@@ -66,6 +66,14 @@ export async function updateGlobalMessage(client) {
     try {
       message = await channel.messages.fetch(messageId);
       await message.edit({ content: ROLE_MENTION, embeds: [embed], components });
+      if (!message.pinned) {
+        try {
+          await message.pin();
+          console.log('[Release] Re-pinned global message');
+        } catch (err) {
+          console.warn('[Release] Could not re-pin global message:', err.message);
+        }
+      }
       console.log('[Release] Edited global pinned message');
       return message;
     } catch (err) {

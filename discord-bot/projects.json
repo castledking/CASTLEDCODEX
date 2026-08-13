@@ -41,11 +41,11 @@
       "name": "Chess",
       "channel_id": "1528335612526985296",
       "github_repo": "Chess",
-      "avatar_url": "https://castled.codes/assets/chess.png",
+      "avatar_url": "https://castled.codes/assets/chess2.png",
       "color": 14264110,
-      "notes_url": "https://modrinth.com/project/sAaLzYDy/version/{version}",
+      "notes_url": "https://modrinth.com/plugin/chess-plugin/version/{version}",
       "download_links": [
-        { "label": "Modrinth", "url": "https://modrinth.com/project/sAaLzYDy" },
+        { "label": "Modrinth", "url": "https://modrinth.com/plugin/chess-plugin" },
         { "label": "SpigotMC", "url": "https://www.spigotmc.org/resources/chess.137914/" },
         { "label": "Hangar", "url": "https://hangar.papermc.io/castledking/Chess" },
         { "label": "GitHub", "url": "https://github.com/castledking/Chess/releases" }

@@ -13,6 +13,8 @@ export function startDmWorker(client) {
 }
 
 let batchRunning = false;
+const DEFAULT_DM_COLOR = 0x5865F2;
+const CHESS_DM_COLOR = 0x241F31;
 
 async function processNextBatch() {
   if (!discordClient || batchRunning) return;
@@ -39,33 +41,35 @@ async function processNextBatch() {
   }
 }
 
-async function deliverDm(job) {
-  const projectConfig = projects[job.project_id];
-  const projectName = projectConfig?.name ?? job.project_id;
+export function buildReleaseDmMessage(release) {
+  const projectConfig = projects[release.project_id];
+  const projectName = projectConfig?.name ?? release.project_id;
   const avatarUrl = projectConfig?.avatar_url;
-  const color = projectConfig?.color ?? 0x5865F2;
-  const notesUrl = projectConfig?.notes_url?.replace('{version}', job.version) || job.release_url;
+  const color = release.project_id === 'chess'
+    ? CHESS_DM_COLOR
+    : (projectConfig?.color ?? DEFAULT_DM_COLOR);
+  const notesUrl = projectConfig?.notes_url?.replace('{version}', release.version) || release.release_url;
 
   const embed = new EmbedBuilder()
     .setColor(color)
     .setDescription(
       notesUrl
-        ? `**${projectName}** has updated to [v${job.version}](${notesUrl})`
-        : `**${projectName}** has updated to v${job.version}`,
+        ? `**${projectName}** has updated to [v${release.version}](${notesUrl})`
+        : `**${projectName}** has updated to v${release.version}`,
     )
-    .setTimestamp(new Date(job.published_at));
+    .setTimestamp(new Date(release.published_at));
 
   if (avatarUrl) embed.setThumbnail(avatarUrl);
 
   const components = [];
-  if (job.release_url) {
+  if (release.release_url) {
     components.push({
       type: 1,
       components: [{
         type: 2,
         label: 'View Release',
         style: 5,
-        url: job.release_url,
+        url: release.release_url,
       }],
     });
   }
@@ -88,9 +92,17 @@ async function deliverDm(job) {
     ],
   });
 
+  return { embeds: [embed], components };
+}
+
+export async function sendReleaseDm(client, userId, release) {
+  const user = await client.users.fetch(userId, { force: false });
+  await user.send(buildReleaseDmMessage(release));
+}
+
+async function deliverDm(job) {
   try {
-    const user = await discordClient.users.fetch(job.user_id, { force: false });
-    await user.send({ embeds: [embed], components });
+    await sendReleaseDm(discordClient, job.user_id, job);
     stmts.markJobSent.run(job.event_id, job.user_id);
     console.log(`[DMWorker] Sent to ${job.user_id} for ${job.project_id} v${job.version}`);
   } catch (err) {
