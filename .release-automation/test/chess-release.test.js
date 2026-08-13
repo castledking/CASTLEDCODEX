@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { readChangelogBody } from '../src/modrinth-release.js';
+
+const config = JSON.parse(readFileSync(new URL('../src/spigot-resource-ids.json', import.meta.url)));
+const dependencies = JSON.parse(readFileSync(new URL('../../docs/dependencies.json', import.meta.url)));
+const workflow = readFileSync(
+  new URL('../../.github/workflows/plugin-release.yml', import.meta.url),
+  'utf8',
+);
+
+test('Chess has the requested marketplace metadata', () => {
+  const chess = config.Chess;
+
+  assert.equal(chess.spigot, 137914);
+  assert.equal(chess.modrinth, 'sAaLzYDy');
+  assert.equal(chess.modrinth_project_id, 'sAaLzYDy');
+  assert.deepEqual(chess.hangar, { project_id: 'Chess', channel: 'Release' });
+  assert.deepEqual(chess.loaders, ['folia', 'paper', 'purpur']);
+  assert.deepEqual(chess.game_versions, [
+    '1.21.6', '1.21.7', '1.21.8', '1.21.9', '1.21.10', '1.21.11',
+    '26.1', '26.1.1', '26.1.2', '26.2',
+  ]);
+  assert.equal(chess.curseforge, undefined);
+});
+
+test('Chess records ResourcePackManager as an optional Modrinth dependency', () => {
+  const expected = [{ project_id: 'jmQaa0X3', dependency_type: 'optional' }];
+
+  assert.deepEqual(config.Chess.dependencies, expected);
+  assert.deepEqual(dependencies.Chess, expected);
+});
+
+test('Chess release notes strip the summary line from the published body', () => {
+  const notesDir = new URL('../../docs/Chess/', import.meta.url).pathname;
+  const fullNotes = readFileSync(new URL('../../docs/Chess/v1.0.1.md', import.meta.url), 'utf8');
+  const [summary, ...bodyLines] = fullNotes.replace(/\r\n/g, '\n').split('\n');
+
+  assert.match(summary, /^v1\.0\.1:/);
+  assert.equal(readChangelogBody(notesDir, '1.0.1'), bodyLines.join('\n').trim());
+  assert.doesNotMatch(readChangelogBody(notesDir, '1.0.1'), /^v1\.0\.1:/);
+});
+
+test('manual release workflow builds and validates Chess with its pinned engine', () => {
+  assert.match(workflow, /^          - Chess$/m);
+  assert.match(workflow, /^            Chess\)$/m);
+  assert.match(workflow, /docs_name=Chess/);
+  assert.match(workflow, /repository: dxzell\/PocketChess/);
+  assert.match(workflow, /ref: f7288f0431c60eb889070bd3ced80d02905169ec/);
+  assert.match(workflow, /gradle-version: "9\.5\.1"/);
+  assert.match(workflow, /^            Chess\)\n[\s\S]*gradle clean build --no-daemon/m);
+  assert.match(workflow, /build\/libs\/Chess\.jar/);
+  assert.match(workflow, /is missing its bundled resourcepack\.zip/);
+  assert.match(workflow, /Missing \$\{REPO_NAME\} release notes/);
+});
+
+test('Chess reaches GitHub, Modrinth, SpigotMC, and Hangar but not CurseForge', () => {
+  assert.match(
+    workflow,
+    /Publish to Modrinth[\s\S]*matrix\.repository != 'Axion'/,
+  );
+  assert.match(
+    workflow,
+    /Publish to SpigotMC[\s\S]*matrix\.repository != 'CrowBar'/,
+  );
+  assert.match(
+    workflow,
+    /Publish to Hangar[\s\S]*matrix\.repository != 'CrowBar'/,
+  );
+  assert.match(
+    workflow,
+    /Publish to CurseForge[\s\S]*matrix\.repository == 'GriefPrevention3D'/,
+  );
+  assert.doesNotMatch(workflow, /Publish to CurseForge[^\n]*Chess/);
+  assert.match(workflow, /Create or update public GitHub release/);
+});

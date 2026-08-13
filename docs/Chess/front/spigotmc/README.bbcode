@@ -1,0 +1,69 @@
+[CENTER][IMG]https://castled.codes/assets/chess-banner.png[/IMG][/CENTER]
+
+[CENTER][SIZE=6][B]Complete timed chess matches in Minecraft's native Paper dialog UI[/B][/SIZE][/CENTER]
+
+[CENTER][URL='https://discord.com/invite/pCKdCX6nYr'][IMG]https://img.shields.io/badge/Discord-Community-5865F2?style=for-the-badge&logo=discord&logoColor=white[/IMG][/URL] [URL='https://github.com/castledking/Chess'][IMG]https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github[/IMG][/URL] [URL='https://github.com/castledking/Chess/issues'][IMG]https://img.shields.io/badge/GitHub-Issues-181717?style=for-the-badge&logo=github[/IMG][/URL][/CENTER]
+
+Chess turns Paper's native dialog system into a live, clickable 8x8 board. Challenge another player, choose a clock, and play a complete match without chest menus or a physical board.
+
+[SIZE=5][B]Highlights[/B][/SIZE]
+
+[LIST]
+[*][B]Native dialog board:[/B] 64 individually clickable squares in a clean, live interface.
+[*][B]Complete move handling:[/B] castling, en passant, promotion, check, checkmate, and stalemate.
+[*][B]Timed games:[/B] 17 presets from one-minute bullet to five-hour games, with increment options.
+[*][B]Useful board feedback:[/B] legal moves, selection, last move, check, captures, coordinates, and both clocks can be displayed directly in the dialog.
+[*][B]Player-friendly controls:[/B] flip the board, offer or accept a draw, resign safely, close the dialog, and reopen an active game at any time.
+[*][B]Resource-pack aware:[/B] the textured board is bundled, can register itself with ResourcePackManager, and has an optional Unicode fallback.
+[*][B]Folia ready:[/B] game mutations, clocks, commands, dialog sends, and pack delivery use Folia-safe scheduling.
+[*][B]Configurable:[/B] tune sounds, expiry timers, board behavior, labels, and messages.
+[/LIST]
+
+[SIZE=5][B]See it in game[/B][/SIZE]
+
+[CENTER][IMG]https://castled.codes/assets/chess-dialog.png[/IMG][/CENTER]
+
+[SIZE=5][B]Requirements[/B][/SIZE]
+
+[LIST]
+[*][B]Java:[/B] 21
+[*][B]Server:[/B] Paper 1.21.11 or Folia based on the same API
+[*][B]Optional:[/B] ResourcePackManager
+[/LIST]
+
+[B]Important:[/B] this plugin requires Paper's native Dialog API and does not run on a standard Spigot server. It is listed here for the SpigotMC community, but the server software requirement is Paper or Folia.
+
+The chess engine and board pack are included in [ICODE]Chess.jar[/ICODE]; ResourcePackManager is not required.
+
+[SIZE=5][B]Getting started[/B][/SIZE]
+
+[LIST=1]
+[*]Put [ICODE]Chess.jar[/ICODE] in the server's [ICODE]plugins[/ICODE] folder and restart.
+[*]With ResourcePackManager installed, Chess registers its pack automatically.
+[*]Without ResourcePackManager, host [ICODE]plugins/Chess/resourcepack.zip[/ICODE] and set the public URL at [ICODE]resource-pack.url[/ICODE] in [ICODE]plugins/Chess/settings.yml[/ICODE].
+[*]Have one player run [ICODE]/chess duel <player> <time>[/ICODE] and the other run [ICODE]/chess accept <player>[/ICODE].
+[/LIST]
+
+Set [ICODE]ui.dialog.use-glyphs: false[/ICODE] for standard Unicode pieces without the custom textures. Set [ICODE]resource-pack.use-resourcepack: false[/ICODE] when another system will merge or distribute the pack.
+
+[SIZE=5][B]Commands[/B][/SIZE]
+
+[LIST]
+[*][ICODE]/chess duel <player> <time>[/ICODE] — Send a timed duel request.
+[*][ICODE]/chess accept <player>[/ICODE] — Accept a request from that player.
+[*][ICODE]/chess decline <player>[/ICODE] — Decline a request from that player.
+[*][ICODE]/chess open[/ICODE] — Reopen your active board.
+[*][ICODE]/chess help[/ICODE] — Show command help.
+[/LIST]
+
+Time modes: [ICODE]1[/ICODE], [ICODE]1|1[/ICODE], [ICODE]2|1[/ICODE], [ICODE]3[/ICODE], [ICODE]3|2[/ICODE], [ICODE]5[/ICODE], [ICODE]5|2[/ICODE], [ICODE]5|5[/ICODE], [ICODE]10[/ICODE], [ICODE]10|5[/ICODE], [ICODE]15|10[/ICODE], [ICODE]30[/ICODE], [ICODE]60[/ICODE], [ICODE]120[/ICODE], [ICODE]180[/ICODE], [ICODE]240[/ICODE], and [ICODE]300[/ICODE]. In increment modes, [ICODE]5|2[/ICODE] means five minutes plus two seconds after each move.
+
+All players can use Chess; version 1.0.0 has no permission nodes.
+
+[SIZE=5][B]Support[/B][/SIZE]
+
+[LIST]
+[*][URL='https://github.com/castledking/Chess']GitHub repository[/URL]
+[*][URL='https://github.com/castledking/Chess/issues']Issue tracker[/URL]
+[*][URL='https://discord.com/invite/pCKdCX6nYr']Discord community[/URL]
+[/LIST]

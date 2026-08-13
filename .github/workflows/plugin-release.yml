@@ -15,6 +15,7 @@ on:
           - GPExpansion
           - GPExpansion + CrowBar
           - GriefPrevention3D
+          - Chess
       version:
         description: Version without the v prefix, for example 18.0.7 (the primary plugin's version in a combined release)
         required: true
@@ -169,6 +170,12 @@ jobs:
               echo "cache=gradle" >> "$GITHUB_OUTPUT"
               echo "docs_name=GP3D" >> "$GITHUB_OUTPUT"
               ;;
+            Chess)
+              echo "default_ref=main" >> "$GITHUB_OUTPUT"
+              echo "java=21" >> "$GITHUB_OUTPUT"
+              echo "cache=gradle" >> "$GITHUB_OUTPUT"
+              echo "docs_name=Chess" >> "$GITHUB_OUTPUT"
+              ;;
             *)
               echo "::error::Unsupported repository: $REPO_NAME"
               exit 1
@@ -200,6 +207,31 @@ jobs:
           distribution: temurin
           java-version: ${{ steps.config.outputs.java }}
           cache: ${{ steps.config.outputs.cache }}
+
+      - name: Set up Gradle for Chess
+        if: ${{ matrix.repository == 'Chess' && (inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar) }}
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.5.1"
+
+      - name: Checkout PocketChess dependency
+        if: ${{ matrix.repository == 'Chess' && (inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar) }}
+        uses: actions/checkout@v4
+        with:
+          repository: dxzell/PocketChess
+          ref: f7288f0431c60eb889070bd3ced80d02905169ec
+          path: dependency/PocketChess
+
+      - name: Install PocketChess dependency
+        if: ${{ matrix.repository == 'Chess' && (inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar) }}
+        shell: bash
+        run: >-
+          mvn --batch-mode --no-transfer-progress
+          --file dependency/PocketChess/pom.xml
+          --projects pocket-chess-api,pocket-chess-common
+          --also-make
+          install
+          -DskipTests
 
       # setup-java's gradle cache covers ~/.gradle but not ~/.m2, where
       # build-axion.sh prefetches Mod Menu so mavenLocal() resolves it. Without
@@ -306,6 +338,40 @@ jobs:
               jar=$(find target -name "GPExpansion*.jar" -not -name "*-javadoc.jar" -not -name "*-sources.jar" | head -n1)
               cp "$jar" "$assets_dir/GPExpansion.jar"
               ;;
+            Chess)
+              sed -i -E 's/^version = ".*"/version = "'"$VERSION"'"/' build.gradle.kts
+              declared_version=$(sed -n -E 's/^version = "([^"]+)"/\1/p' build.gradle.kts)
+              if [ "$declared_version" != "$VERSION" ]; then
+                echo "::error::Failed to set Chess build version to v${VERSION}"
+                exit 1
+              fi
+
+              gradle clean build --no-daemon
+              jar="build/libs/Chess.jar"
+              if [ ! -f "$jar" ]; then
+                echo "::error::Chess release artifact not found: $jar"
+                exit 1
+              fi
+
+              plugin_metadata=$(unzip -p "$jar" plugin.yml) || {
+                echo "::error::$jar is missing plugin.yml"
+                exit 1
+              }
+              if ! grep -Eq "^version: ['\"]?${VERSION}['\"]?$" <<< "$plugin_metadata"; then
+                echo "::error::$jar plugin.yml does not declare v${VERSION}"
+                exit 1
+              fi
+              if ! unzip -l "$jar" | grep -q ' resourcepack.zip$'; then
+                echo "::error::$jar is missing its bundled resourcepack.zip"
+                exit 1
+              fi
+
+              resource_pack="$RUNNER_TEMP/chess-resourcepack.zip"
+              unzip -p "$jar" resourcepack.zip > "$resource_pack"
+              unzip -tqq "$resource_pack"
+              unzip -tqq "$jar"
+              cp "$jar" "$assets_dir/Chess.jar"
+              ;;
             GriefPrevention3D)
               declared_version=$(awk -F= '$1 == "version" { print $2 }' gradle.properties)
               if [ "$declared_version" != "$VERSION" ]; then
@@ -411,8 +477,8 @@ jobs:
 
           if [ -f "$source_notes" ]; then
             cp "$source_notes" "$notes_path"
-          elif [ "$REPO_NAME" = "Axion" ]; then
-            echo "::error::Missing Axion release notes: $source_notes"
+          elif [ "$REPO_NAME" = "Axion" ] || [ "$REPO_NAME" = "Chess" ]; then
+            echo "::error::Missing ${REPO_NAME} release notes: $source_notes"
             exit 1
           else
             {

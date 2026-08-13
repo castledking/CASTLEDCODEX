@@ -8,6 +8,7 @@ This directory contains the controller-side release tooling used by
 - CrowBar
 - GPExpansion
 - GriefPrevention3D
+- Chess
 
 Run the workflow manually from GitHub Actions, choose a repository and version,
 and optionally select a source ref. The workflow checks out the public repository,
@@ -58,6 +59,19 @@ version. This is intended for backfilling or retrying the experimental listing a
 normal release already exists; it overrides the GitHub, Bukkit Modrinth, SpigotMC,
 CurseForge, Hangar, and Discord selections for that workflow run.
 
+## Chess
+
+Chess releases use Java 21 and Gradle 9.5.1. The controller checks out the same pinned
+PocketChess engine revision used by Chess's build workflow, installs its API and common modules
+to Maven Local, patches `build.gradle.kts` to the requested release version, and builds
+`build/libs/Chess.jar`. Before publishing, it verifies the generated `plugin.yml` version and the
+embedded `resourcepack.zip`, then stages the artifact as `Chess.jar`.
+
+Chess publishes to GitHub, Modrinth project `sAaLzYDy`, Hangar project `Chess`, and SpigotMC.
+CurseForge remains disabled because its publishing step is restricted to GriefPrevention3D.
+Modrinth advertises Folia, Paper, and Purpur for Minecraft 1.21.6-1.21.11, 26.1-26.1.2, and
+26.2, with ResourcePackManager (`jmQaa0X3`) recorded as an optional dependency.
+
 ## Release Notes
 
 Release notes live in this controller repository at:
@@ -67,9 +81,11 @@ docs/<project>/v<version>.md
 docs/<project>/v<version>-<loader>.md   # optional, per-listing
 ```
 
-For example, Axion `0.2.9` reads `docs/Axion/v0.2.9.md`. Axion releases fail
-when their matching notes file is missing; other projects retain the existing
-fallback note behavior.
+For example, Axion `0.2.9` reads `docs/Axion/v0.2.9.md`. Axion and Chess releases fail when their
+matching notes file is missing; other projects retain the existing fallback note behavior.
+
+The first line is the release title. Every publisher strips it from the changelog body, so the
+heading is not duplicated on GitHub, Modrinth, SpigotMC, or Hangar.
 
 The workflow stages `v<version>.md` plus every `v<version>-*.md` variant it finds, so a
 marketplace listing configured with `notes_suffix` can publish its own changelog. The GitHub

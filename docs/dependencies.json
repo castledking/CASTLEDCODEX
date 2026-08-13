@@ -1,4 +1,10 @@
 {
+  "Chess": [
+    {
+      "project_id": "jmQaa0X3",
+      "dependency_type": "optional"
+    }
+  ],
   "GriefPrevention3D": [
     {
       "project_id": "ayRaM8J7",
