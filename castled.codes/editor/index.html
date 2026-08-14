@@ -265,15 +265,22 @@
         <div id="editor-drop-overlay-sub" class="editor-drop-overlay-sub">Drop into <span id="editor-drop-target"></span></div>
       </div>
     </div>
-    <div id="editor-select-toolbar" class="editor-select-toolbar hidden" role="toolbar" aria-label="Selection actions">
-      <span id="editor-select-count" class="editor-select-count">0 selected</span>
-      <span class="editor-select-sep"></span>
-      <button type="button" id="editor-toolbar-archive" class="editor-tool-btn" title="Archive selected into archive.tar.gz">Archive</button>
-      <button type="button" id="editor-toolbar-download" class="editor-tool-btn" title="Download selected">Download</button>
-      <button type="button" id="editor-toolbar-move" class="editor-tool-btn" title="Move selected to a folder">Move</button>
-      <button type="button" id="editor-toolbar-rename" class="editor-tool-btn" title="Rename (single selection)">Rename</button>
-      <button type="button" id="editor-toolbar-duplicate" class="editor-tool-btn" title="Duplicate selected">Duplicate</button>
-      <button type="button" id="editor-toolbar-delete" class="editor-tool-btn editor-tool-danger" title="Delete selected">Delete</button>
+    <div id="editor-select-toolbar" class="editor-select-toolbar" role="toolbar" aria-label="File and selection actions">
+      <div id="editor-create-actions" class="editor-toolbar-action-group">
+        <button type="button" id="editor-toolbar-new-file" class="editor-tool-btn" title="Create a new unsaved file">New file</button>
+        <button type="button" id="editor-toolbar-new-folder" class="editor-tool-btn" title="Create an empty folder">New folder</button>
+      </div>
+      <div id="editor-selection-actions" class="editor-toolbar-action-group hidden">
+        <span id="editor-select-count" class="editor-select-count">0 selected</span>
+        <span class="editor-select-sep"></span>
+        <button type="button" id="editor-toolbar-new-folder-with-items" class="editor-tool-btn" title="Create a folder containing the selected items">New folder with (0) items</button>
+        <button type="button" id="editor-toolbar-archive" class="editor-tool-btn" title="Archive selected into archive.tar.gz">Archive</button>
+        <button type="button" id="editor-toolbar-download" class="editor-tool-btn" title="Download selected">Download</button>
+        <button type="button" id="editor-toolbar-move" class="editor-tool-btn" title="Move selected to a folder">Move</button>
+        <button type="button" id="editor-toolbar-rename" class="editor-tool-btn" title="Rename (single selection)">Rename</button>
+        <button type="button" id="editor-toolbar-duplicate" class="editor-tool-btn" title="Duplicate selected">Duplicate</button>
+        <button type="button" id="editor-toolbar-delete" class="editor-tool-btn editor-tool-danger" title="Delete selected">Delete</button>
+      </div>
     </div>
     <div id="editor-context-menu" class="editor-context-menu hidden" role="menu"></div>
   </div>
@@ -284,8 +291,8 @@
   </footer>
 
   <script src="/js/main.js"></script>
-  <script src="/editor/editor-state.js?v=20260817"></script>
-  <script src="/editor/editor.js?v=20260817"></script>
+  <script src="/editor/editor-state.js?v=20260818"></script>
+  <script src="/editor/editor.js?v=20260818"></script>
   <script>
     (function () {
       var editorLanding = document.getElementById("editor-landing");

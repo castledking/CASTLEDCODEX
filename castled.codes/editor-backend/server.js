@@ -525,6 +525,18 @@ app.post("/api/editor/rename", async (req, res) => {
   }
 });
 
+app.post("/api/editor/folder", async (req, res) => {
+  const token = req.query.token;
+  const path = (req.body?.path || "").trim();
+  if (!token || !path) return res.status(400).json({ success: false, error: "Missing token or path" });
+  try {
+    const response = await sendToPlugin(token, "CREATE_FOLDER", { path });
+    res.json(response || { success: false, error: "No response from plugin" });
+  } catch (e) {
+    res.status(502).json({ success: false, error: e.message });
+  }
+});
+
 app.post("/api/editor/delete", async (req, res) => {
   const token = req.query.token;
   if (!token) return res.status(400).json({ success: false, error: "Missing token" });

@@ -1438,6 +1438,11 @@ img.logo-icon {
   border-radius: 10px;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
 }
+.editor-toolbar-action-group {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
 .editor-select-count {
   font-size: 0.8rem;
   color: var(--text-muted);

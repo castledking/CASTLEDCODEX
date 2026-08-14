@@ -34,6 +34,7 @@
   var folderJumpMatches = [];
   var folderJumpSelectedIndex = -1;
   var findState = null;  // { query, caseSensitive, allMatches, currentIndex, markers, currentMarker } for the find/replace widget
+  var untitledCounter = 0;
 
   var NODE_PRESETS = {
     trigger: ["on load:", "on join:", "on quit:", "on break:", "on place:", "on chat:", "every 1 second:", "command /<text>:"],
@@ -289,6 +290,9 @@
   }
 
   function getCurrentOpenFilePath() {
+    var pane = el("editor-pane");
+    var ta = el("editor-content");
+    if (pane && !pane.classList.contains("hidden") && ta && ta.dataset.path) return ta.dataset.path;
     var pathEl = el("editor-path");
     if (!pathEl || !pathEl.textContent) return null;
     return pathEl.textContent.trim() || null;
@@ -635,10 +639,16 @@
 
   function updateSelectionUI() {
     var toolbar = el("editor-select-toolbar");
+    var createActions = el("editor-create-actions");
+    var selectionActions = el("editor-selection-actions");
     var count = el("editor-select-count");
     var n = selectedPaths.size;
-    if (toolbar) toolbar.classList.toggle("hidden", n === 0);
+    if (toolbar) toolbar.classList.remove("hidden");
+    if (createActions) createActions.classList.toggle("hidden", n > 0);
+    if (selectionActions) selectionActions.classList.toggle("hidden", n === 0);
     if (count) count.textContent = n + " selected";
+    var folderWithItems = el("editor-toolbar-new-folder-with-items");
+    if (folderWithItems) folderWithItems.textContent = "New folder with (" + n + ") items";
     var renameBtn = el("editor-toolbar-rename");
     if (renameBtn) renameBtn.disabled = n !== 1;
     updateSelectAllState();
@@ -1247,6 +1257,133 @@
     return i >= 0 ? rel.slice(0, i) : "";
   }
 
+  function validEntryName(value) {
+    var name = String(value || "").trim();
+    if (!name || name === "." || name === ".." || /[\\/\0]/.test(name)) return null;
+    return name;
+  }
+
+  function newUntitledFile() {
+    var temporaryPath = "__untitled__" + (++untitledCounter);
+    openFiles[temporaryPath] = {
+      content: "",
+      baseline: null,
+      dirty: true,
+      pending: false,
+      externalConflict: false,
+      untitled: true,
+      directory: currentPath
+    };
+    modifiedPaths.add(temporaryPath);
+    el("editor-path").textContent = "Untitled";
+    el("editor-pane").classList.remove("hidden");
+    el("editor-workspace").classList.remove("hidden");
+    showEditorContent(temporaryPath, "");
+    getActiveEditor()?.focus();
+    updateApplyButton();
+  }
+
+  function createFolder() {
+    return showModal("New folder name:", "Create folder", {
+      showInput: true,
+      inputPlaceholder: "folder name"
+    }).then(function (input) {
+      if (input === false || input === undefined) return;
+      var name = validEntryName(input);
+      if (!name) return showToast("Enter a folder name without slashes.");
+      var path = currentPath ? currentPath + "/" + name : name;
+      if (isDemo) return showToast("Demo – folder creation is not available in the demo.");
+      return apiPostJson("/api/editor/folder", { path: path }).then(function (res) {
+        if (!res || !res.success) return showToast((res && res.error) || "Could not create folder.");
+        renderFileTree(currentPath, el("file-tree-list"));
+        showToast(res.staged ? (res.message || "Folder queued for approval.") : "Folder created.");
+      }).catch(function (err) {
+        showToast("Could not create folder: " + err.message);
+      });
+    });
+  }
+
+  function createFolderWithItems() {
+    var paths = getSelectedPaths();
+    if (paths.length === 0) return;
+    return showModal("New folder name for " + paths.length + " selected item(s):", "Create and move", {
+      showInput: true,
+      inputPlaceholder: "folder name"
+    }).then(function (input) {
+      if (input === false || input === undefined) return;
+      var name = validEntryName(input);
+      if (!name) return showToast("Enter a folder name without slashes.");
+      var folder = currentPath ? currentPath + "/" + name : name;
+      return doFileOp("Create folder with items", paths, function () {
+        var chain = Promise.resolve({ success: true });
+        paths.forEach(function (path) {
+          chain = chain.then(function (previous) {
+            if (!previous || !previous.success) return previous;
+            return apiPostJson("/api/editor/rename", {
+              path: path,
+              newPath: folder + "/" + baseName(path),
+              overwrite: false
+            });
+          });
+        });
+        return chain;
+      });
+    });
+  }
+
+  function nameUntitledFiles() {
+    var paths = Array.from(modifiedPaths).filter(function (path) {
+      return openFiles[path] && openFiles[path].untitled;
+    });
+    var index = 0;
+
+    function next() {
+      if (index >= paths.length) return Promise.resolve(true);
+      var temporaryPath = paths[index++];
+      var state = openFiles[temporaryPath];
+      if (!state) return next();
+      return showModal("Name this new file before applying:", "Save file", {
+        showInput: true,
+        inputValue: "untitled.yml",
+        inputPlaceholder: "filename.yml"
+      }).then(function (input) {
+        if (input === false || input === undefined) return false;
+        var name = validEntryName(input);
+        if (!name) {
+          showToast("Enter a file name without slashes.");
+          index--;
+          return next();
+        }
+        var path = state.directory ? state.directory + "/" + name : name;
+        if (openFiles[path]) {
+          showToast("That file is already open. Choose another name.");
+          index--;
+          return next();
+        }
+
+        return (isDemo ? Promise.resolve({ exists: false }) : loadDiskState(path)).then(function (disk) {
+          if (disk && disk.exists) {
+            showToast("That file already exists. Choose another name.");
+            index--;
+            return next();
+          }
+          delete openFiles[temporaryPath];
+          modifiedPaths.delete(temporaryPath);
+          state.untitled = false;
+          openFiles[path] = state;
+          modifiedPaths.add(path);
+          var ta = el("editor-content");
+          if (ta && ta.dataset.path === temporaryPath) {
+            ta.dataset.path = path;
+            el("editor-path").textContent = path;
+          }
+          return next();
+        });
+      });
+    }
+    return next();
+  }
+
   function apiPostJson(path, body) {
     return apiPost(path, body);
   }
@@ -1593,6 +1730,9 @@
       var btn = el(id);
       if (btn) btn.addEventListener("click", fn);
     }
+    wire("editor-toolbar-new-file", newUntitledFile);
+    wire("editor-toolbar-new-folder", createFolder);
+    wire("editor-toolbar-new-folder-with-items", createFolderWithItems);
     wire("editor-toolbar-archive", function () { archivePaths(); });
     wire("editor-toolbar-download", function () { downloadPaths(); });
     wire("editor-toolbar-move", function () { movePaths(); });
@@ -1628,6 +1768,14 @@
   }
 
   function doApply() {
+    nameUntitledFiles().then(function (ready) {
+      if (ready) applyNamedChanges();
+    }).catch(function (err) {
+      showToast("Could not name new file: " + err.message);
+    });
+  }
+
+  function applyNamedChanges() {
     var edits = [];
     modifiedPaths.forEach(function (path) {
       var state = openFiles[path];

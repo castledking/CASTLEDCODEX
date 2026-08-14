@@ -95,3 +95,23 @@ test("disk state reads bypass session-staged content", async () => {
   assert.deepEqual(request.payload, { path: "plugins/Test/config.yml", diskOnly: true });
   ws.close();
 });
+
+test("folder creation is forwarded to the plugin", async () => {
+  const token = "create-folder-session";
+  let request;
+  const ws = await connect(token, (incoming) => {
+    request = incoming;
+    return { success: true, path: incoming.payload.path };
+  });
+
+  const response = await fetch(`${baseUrl}/api/editor/folder?token=${token}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ path: "plugins/Test/new-folder" }),
+  });
+
+  assert.deepEqual(await response.json(), { success: true, path: "plugins/Test/new-folder" });
+  assert.equal(request.type, "CREATE_FOLDER");
+  assert.deepEqual(request.payload, { path: "plugins/Test/new-folder" });
+  ws.close();
+});
