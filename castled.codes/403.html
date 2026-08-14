@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>403 — Forbidden</title>
+        <link rel="icon" href="/assets/logo.ico" />
+        <link rel="stylesheet" href="/css/style.css?v=22" />
+        <style>
+            .error-page {
+                max-width: 600px;
+                margin: 0 auto;
+                padding: 4rem 1.5rem 2rem;
+                text-align: center;
+            }
+            .error-logo {
+                width: 80px;
+                height: 80px;
+                margin: 0 auto 1.5rem;
+                opacity: 0.7;
+            }
+            .error-page h1 {
+                margin: 0 0 0.5rem;
+                font-size: clamp(2rem, 5vw, 2.8rem);
+                color: var(--text);
+                font-weight: 600;
+            }
+            .error-page p {
+                margin: 0 auto 2rem;
+                max-width: 480px;
+                color: var(--text-muted);
+                font-size: 1.1rem;
+                line-height: 1.6;
+            }
+            .error-btn {
+                display: inline-block;
+                padding: 0.75rem 1.5rem;
+                background: var(--accent);
+                color: #fff;
+                font-weight: 600;
+                border-radius: 8px;
+                text-decoration: none;
+                transition: background 0.2s;
+            }
+            .error-btn:hover {
+                background: var(--accent-hover);
+            }
+            @media (max-width: 540px) {
+                .error-page { padding: 3rem 1rem 2rem; }
+            }
+        </style>
+    </head>
+    <body>
+        <main class="error-page">
+            <svg class="error-logo" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 8 L14 8" />
+                <circle cx="8" cy="6" r="1.5" />
+                <circle cx="8" cy="8" r="1.5" />
+                <circle cx="8" cy="10" r="1.5" />
+            </svg>
+            <h1>403 — Access Denied</h1>
+            <p>You don't have permission to access this resource. If you believe this is an error, please contact the site administrator.</p>
+            <a href="/" class="error-btn">Return Home</a>
+        </main>
+    </body>
+</html>
