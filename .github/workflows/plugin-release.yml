@@ -214,25 +214,6 @@ jobs:
         with:
           gradle-version: "9.5.1"
 
-      - name: Checkout PocketChess dependency
-        if: ${{ matrix.repository == 'Chess' && (inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar) }}
-        uses: actions/checkout@v4
-        with:
-          repository: dxzell/PocketChess
-          ref: f7288f0431c60eb889070bd3ced80d02905169ec
-          path: dependency/PocketChess
-
-      - name: Install PocketChess dependency
-        if: ${{ matrix.repository == 'Chess' && (inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar) }}
-        shell: bash
-        run: >-
-          mvn --batch-mode --no-transfer-progress
-          --file dependency/PocketChess/pom.xml
-          --projects pocket-chess-api,pocket-chess-common
-          --also-make
-          install
-          -DskipTests
-
       # setup-java's gradle cache covers ~/.gradle but not ~/.m2, where
       # build-axion.sh prefetches Mod Menu so mavenLocal() resolves it. Without
       # this, every release re-downloads all seven Mod Menu versions from

@@ -61,9 +61,9 @@ CurseForge, Hangar, and Discord selections for that workflow run.
 
 ## Chess
 
-Chess releases use Java 21 and Gradle 9.5.1. The controller checks out the same pinned
-PocketChess engine revision used by Chess's build workflow, installs its API and common modules
-to Maven Local, patches `build.gradle.kts` to the requested release version, and builds
+Chess releases use Java 21 and Gradle 9.5.1. The chess engine is vendored into the Chess
+repository under `codes.castled.chess.engine`, so there is no external engine to check out or
+install; the controller patches `build.gradle.kts` to the requested release version and builds
 `build/libs/Chess.jar`. Before publishing, it verifies the generated `plugin.yml` version and the
 embedded `resourcepack.zip`, then stages the artifact as `Chess.jar`.
 

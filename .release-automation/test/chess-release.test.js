@@ -61,12 +61,14 @@ test('Chess release notes strip the summary line from the published body', () =>
   assert.doesNotMatch(readChangelogBody(notesDir, '1.0.1'), /^v1\.0\.1:/);
 });
 
-test('manual release workflow builds and validates Chess with its pinned engine', () => {
+test('manual release workflow builds and validates Chess from its in-tree engine', () => {
   assert.match(workflow, /^          - Chess$/m);
   assert.match(workflow, /^            Chess\)$/m);
   assert.match(workflow, /docs_name=Chess/);
-  assert.match(workflow, /repository: dxzell\/PocketChess/);
-  assert.match(workflow, /ref: f7288f0431c60eb889070bd3ced80d02905169ec/);
+  // The engine was vendored into the Chess repo, so the release must not check out or
+  // install PocketChess any more; a reintroduced step would silently pin a stale engine.
+  assert.doesNotMatch(workflow, /PocketChess/);
+  assert.doesNotMatch(workflow, /pocket-chess/);
   assert.match(workflow, /gradle-version: "9\.5\.1"/);
   assert.match(workflow, /^            Chess\)\n[\s\S]*gradle clean build --no-daemon/m);
   assert.match(workflow, /build\/libs\/Chess\.jar/);
