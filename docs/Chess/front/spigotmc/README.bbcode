@@ -1,15 +1,16 @@
 [CENTER][IMG]https://castled.codes/assets/chess-banner.png[/IMG][/CENTER]
 
-[CENTER][SIZE=6][B]Complete timed chess matches in Minecraft's native Paper dialog UI[/B][/SIZE][/CENTER]
+[CENTER][SIZE=6][B]Complete timed chess matches, in a native dialog on Paper or an inventory board on Spigot[/B][/SIZE][/CENTER]
 
 [CENTER][URL='https://discord.com/invite/pCKdCX6nYr'][IMG]https://img.shields.io/badge/Discord-Community-5865F2?style=for-the-badge&logo=discord&logoColor=white[/IMG][/URL] [URL='https://github.com/castledking/Chess'][IMG]https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github[/IMG][/URL] [URL='https://github.com/castledking/Chess/issues'][IMG]https://img.shields.io/badge/GitHub-Issues-181717?style=for-the-badge&logo=github[/IMG][/URL][/CENTER]
 
-Chess turns Paper's native dialog system into a live, clickable 8x8 board. Challenge another player, choose a clock, and play a complete match without chest menus or a physical board.
+Chess gives you a live, clickable 8x8 board. Challenge another player, choose a clock, and play a complete match without a physical board. On Paper and Folia it uses the native dialog system; on Spigot it draws the same game as an inventory board.
 
 [SIZE=5][B]Highlights[/B][/SIZE]
 
 [LIST]
 [*][B]Native dialog board:[/B] 64 individually clickable squares in a clean, live interface.
+[*][B]Spigot fallback:[/B] no Dialog API, no problem — the board is drawn from inventories instead, selected automatically.
 [*][B]Complete move handling:[/B] castling, en passant, promotion, check, checkmate, and stalemate.
 [*][B]Timed games:[/B] 17 presets from one-minute bullet to five-hour games, with increment options.
 [*][B]Useful board feedback:[/B] legal moves, selection, last move, check, captures, coordinates, and both clocks can be displayed directly in the dialog.
@@ -21,17 +22,21 @@ Chess turns Paper's native dialog system into a live, clickable 8x8 board. Chall
 
 [SIZE=5][B]See it in game[/B][/SIZE]
 
+[CENTER][IMG]https://castled.codes/assets/chess-gui.png[/IMG][/CENTER]
+[CENTER][I]The inventory board, used on Spigot and anywhere else Paper's Dialog API is unavailable.[/I][/CENTER]
+
 [CENTER][IMG]https://castled.codes/assets/chess-dialog.png[/IMG][/CENTER]
+[CENTER][I]The dialog board, used on Paper and Folia.[/I][/CENTER]
 
 [SIZE=5][B]Requirements[/B][/SIZE]
 
 [LIST]
 [*][B]Java:[/B] 21
-[*][B]Server:[/B] Paper 1.21.11 or Folia based on the same API
+[*][B]Server:[/B] Spigot, Paper or Folia on 1.21.11
 [*][B]Optional:[/B] ResourcePackManager
 [/LIST]
 
-[B]Important:[/B] this plugin requires Paper's native Dialog API and does not run on a standard Spigot server. It is listed here for the SpigotMC community, but the server software requirement is Paper or Folia.
+[B]Note:[/B] Chess runs on Spigot, Paper and Folia. On Paper and Folia it uses the native Dialog API; on Spigot it automatically falls back to the inventory board, which needs no Paper API at all. The inventory board covers core chess — premoves, spectating and focus mode are dialog-board features.
 
 The chess engine and board pack are included in [ICODE]Chess.jar[/ICODE]; ResourcePackManager is not required.
 
