@@ -8,6 +8,7 @@ const redis = require("redis");
 const fs = require("fs");
 const path = require("path");
 const WebSocket = require("ws");
+const chessHub = require("./chess-hub");
 const http = require("http");
 const crypto = require("crypto");
 const net = require("net");
@@ -41,7 +42,36 @@ let client = null;
 
 // ——— WebSocket Server (attached to HTTP server)
 const server = http.createServer(app);
-const wss = new WebSocket.Server({ server, path: "/api/editor/ws" });
+// Two socket endpoints share this HTTP server, so both are created with noServer and the
+// upgrade is routed by path below. Giving each one a `path` instead does not work: every
+// WebSocket.Server attached to the same HTTP server receives every upgrade, and the one whose
+// path does not match destroys the socket before the right one can take it.
+const wss = new WebSocket.Server({ noServer: true });
+
+// The chess cross-server hub gets its own path and its own module. It shares only the HTTP
+// server: it holds no editor state and the editor holds none of its.
+const chessWss = new WebSocket.Server({ noServer: true });
+chessHub.attach(chessWss);
+
+server.on("upgrade", (req, socket, head) => {
+  let pathname;
+  try {
+    pathname = new URL(req.url, "http://localhost").pathname;
+  } catch {
+    socket.destroy();
+    return;
+  }
+
+  const target =
+    pathname === "/api/editor/ws" ? wss : pathname === "/api/chess/ws" ? chessWss : null;
+
+  if (!target) {
+    socket.destroy();
+    return;
+  }
+
+  target.handleUpgrade(req, socket, head, (ws) => target.emit("connection", ws, req));
+});
 
 // Active plugin connections: token -> { ws, pendingRequests }
 const plugins = new Map();
@@ -88,7 +118,10 @@ wss.on("connection", (ws, req) => {
     console.log(`Plugin disconnected: ${token}`);
     // A reconnect may already have replaced this socket. Never let the stale
     // socket's delayed close event remove the new tunnel.
-    if (plugins.get(token)?.ws === ws) plugins.delete(token);
+    if (plugins.get(token)?.ws === ws) {
+      plugins.delete(token);
+      hostInfoCache.delete(token);
+    }
   });
 });
 
@@ -537,14 +570,219 @@ app.post("/api/editor/folder", async (req, res) => {
   }
 });
 
+// ——— Delete, with remediation for locked files ————————————————————————
+//
+// Windows refuses to unlink a file while another process holds a handle to it, and a
+// running Minecraft server keeps every loaded plugin JAR open for the lifetime of the
+// process. So "delete this plugin" can never succeed mid-session on Windows, no matter
+// what the plugin-side code does. OneDrive adds transient locks of its own while it
+// syncs a file, and those *do* clear on their own.
+//
+// This all runs against the existing plugin protocol so no plugin update is required:
+// retry for the transient case, then offer to rename the file out of the way, which is
+// the outcome the admin actually wants (the server stops loading it next boot).
+
+const DELETE_ATTEMPTS = 3;
+const DELETE_RETRY_BASE_MS = 400;
+const DISABLED_SUFFIX = ".disabled";
+
+// SESSION_INFO is stable for the life of a tunnel, so remember what kind of host we
+// are talking to instead of asking again on every failure.
+const hostInfoCache = new Map();
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function getHostInfo(token) {
+  if (hostInfoCache.has(token)) return hostInfoCache.get(token);
+  let rootPath = "";
+  try {
+    const resp = await sendToPlugin(token, "SESSION_INFO", {});
+    rootPath = (resp && resp.rootPath) || "";
+  } catch (e) {
+    // Diagnostics only; a missing answer just means a less specific hint.
+  }
+  const info = {
+    rootPath,
+    windows: /^[A-Za-z]:/.test(rootPath),
+    oneDrive: /onedrive/i.test(rootPath)
+  };
+  hostInfoCache.set(token, info);
+  return info;
+}
+
+function isNotFound(message) {
+  return /not found/i.test(String(message || ""));
+}
+
+function isPluginJar(p) {
+  return /\.jar$/i.test(p) && /(^|\/)plugins\//i.test("/" + p);
+}
+
+function isPapiExpansion(p) {
+  return /placeholderapi\/expansions\//i.test("/" + p);
+}
+
+/** A human explanation of why a delete did not go through. */
+function explainDeleteFailure(p, host) {
+  const reasons = [];
+  if (isPluginJar(p)) {
+    reasons.push("the server is running and keeps loaded plugin JARs open");
+  }
+  if (host.windows) {
+    reasons.push("Windows will not delete or rename a file that another process has open");
+  }
+  if (host.oneDrive) {
+    reasons.push("OneDrive can also hold the file while it syncs");
+  }
+  if (reasons.length === 0) {
+    reasons.push("the file is locked or permission was denied");
+  }
+  return reasons.join("; ") + ".";
+}
+
+/**
+ * Concrete things the admin can do. A JAR held open by the running JVM cannot be
+ * removed or renamed from here at all — on Windows that is enforced by the OS, so the
+ * only honest advice is to take the lock away first.
+ */
+function deleteNextSteps(p, host) {
+  const steps = [];
+  if (isPapiExpansion(p)) {
+    steps.push("Run /papi unregister <expansion> (or /papi reload) — PlaceholderAPI may release the file without a restart.");
+  }
+  if (isPluginJar(p)) {
+    steps.push("Stop the server, delete the file, then start it again. This always works.");
+  }
+  if (host.oneDrive) {
+    steps.push("Pause OneDrive syncing (tray icon → Pause) and try again — OneDrive holds files briefly while uploading.");
+  }
+  if (host.windows) {
+    steps.push("If it still refuses while the server is stopped, check the file is not marked read-only.");
+  }
+  if (steps.length === 0) {
+    steps.push("Check file permissions and that no other process has the file open.");
+  }
+  return steps;
+}
+
+/**
+ * Deletes each path, retrying the ones that fail. Returns the paths that never went
+ * away along with the plugin's last error for each.
+ */
+async function deleteWithRetry(token, paths) {
+  let remaining = paths.slice();
+  const lastError = new Map();
+  let deleted = 0;
+
+  for (let attempt = 0; attempt < DELETE_ATTEMPTS && remaining.length > 0; attempt++) {
+    if (attempt > 0) await sleep(DELETE_RETRY_BASE_MS * attempt);
+
+    const response = await sendToPlugin(token, "DELETE_FILES", { paths: remaining });
+    deleted += (response && Number(response.deleted)) || 0;
+
+    const errors = (response && response.errors) || [];
+    const failedPaths = [];
+    for (const entry of errors) {
+      if (!entry || !entry.path) continue;
+      lastError.set(entry.path, entry.error || "Delete failed");
+      // A missing file is already in the desired state; retrying cannot help.
+      if (!isNotFound(entry.error)) failedPaths.push(entry.path);
+    }
+    remaining = failedPaths;
+  }
+
+  return { deleted, remaining, lastError };
+}
+
+async function pathExists(token, p) {
+  const slash = p.lastIndexOf("/");
+  const dir = slash === -1 ? "" : p.slice(0, slash);
+  const name = slash === -1 ? p : p.slice(slash + 1);
+  try {
+    const listing = await sendToPlugin(token, "LIST_FILES", { path: dir });
+    const files = (listing && listing.files) || [];
+    const folders = (listing && listing.folders) || [];
+    return files.includes(name) || folders.includes(name);
+  } catch (e) {
+    return false;
+  }
+}
+
+/**
+ * Renames a file out of the way so the server stops loading it. Returns the new path,
+ * or null when the file is locked hard enough that even a rename is refused.
+ */
+async function disableByRename(token, p) {
+  let target = p + DISABLED_SUFFIX;
+  if (await pathExists(token, target)) {
+    target = `${p}.${Date.now()}${DISABLED_SUFFIX}`;
+  }
+  try {
+    const response = await sendToPlugin(token, "RENAME_FILE", { path: p, newPath: target, overwrite: false });
+    if (response && response.success) return target;
+    return null;
+  } catch (e) {
+    return null;
+  }
+}
+
 app.post("/api/editor/delete", async (req, res) => {
   const token = req.query.token;
   if (!token) return res.status(400).json({ success: false, error: "Missing token" });
   const paths = req.body && req.body.paths;
   if (!Array.isArray(paths) || paths.length === 0) return res.status(400).json({ success: false, error: "No paths" });
+
+  // "disable" is the follow-up the browser sends after we report a locked file.
+  const disableInstead = req.body && req.body.mode === "disable";
+
   try {
-    const response = await sendToPlugin(token, "DELETE_FILES", { paths });
-    res.json(response || { success: false, error: "No response from plugin" });
+    const host = await getHostInfo(token);
+
+    if (disableInstead) {
+      const disabled = [];
+      const failed = [];
+      for (const p of paths) {
+        const target = await disableByRename(token, p);
+        if (target) disabled.push({ path: p, to: target });
+        else failed.push({ path: p, error: "Rename refused", hint: explainDeleteFailure(p, host) });
+      }
+      return res.json({
+        success: disabled.length > 0,
+        disabled,
+        failed,
+        nextSteps: failed.length === 0 ? [] : deleteNextSteps(failed[0].path, host),
+        error: failed.length === 0 ? undefined :
+          `Could not rename ${failed.map((f) => f.path).join(", ")} either — ${failed[0].hint}`
+      });
+    }
+
+    const { deleted, remaining, lastError } = await deleteWithRetry(token, paths);
+
+    if (remaining.length === 0) {
+      // Anything reported as "not found" was already gone, so the request is satisfied.
+      return res.json({ success: true, deleted, errors: [] });
+    }
+
+    const failed = remaining.map((p) => ({
+      path: p,
+      error: lastError.get(p) || "Delete failed",
+      hint: explainDeleteFailure(p, host)
+    }));
+    const names = remaining.join(", ");
+
+    res.json({
+      success: false,
+      deleted,
+      errors: failed,
+      failed,
+      // Renaming works when the lock is OneDrive's or the JAR is not loaded. When the
+      // running JVM holds it, Windows refuses the rename too — hence nextSteps.
+      canDisable: remaining,
+      nextSteps: deleteNextSteps(remaining[0], host),
+      error: `Could not delete ${names} — ${failed[0].hint}`
+    });
   } catch (e) {
     res.status(502).json({ success: false, error: e.message });
   }

@@ -1562,12 +1562,83 @@
   function deletePaths(explicit) {
     var paths = effectivePaths(explicit);
     if (paths.length === 0) return;
+    if (isDemo) {
+      showToast("Demo – Delete is not available in the demo.");
+      return Promise.resolve();
+    }
     return showModal("Delete " + paths.length + " item(s)? This cannot be undone.", "Delete").then(function (ok) {
       if (!ok) return;
-      doFileOp("Delete", paths, function () {
-        return apiPostJson("/api/editor/delete", { paths: paths });
+      hideContextMenu();
+      return apiPostJson("/api/editor/delete", { paths: paths }).then(function (res) {
+        if (res && res.success) {
+          afterFileOp(paths, "Delete done.");
+          return;
+        }
+        // Some items may still have been removed before the failure.
+        refreshAfterPartialDelete(paths, res);
+
+        var locked = (res && res.canDisable) || [];
+        if (locked.length === 0) {
+          showToast((res && res.error) || "Delete failed.");
+          return;
+        }
+        return offerDisable(locked, res);
+      });
+    }).catch(function (err) {
+      showToast("Delete failed: " + err.message);
+    });
+  }
+
+  /**
+   * Renaming a locked file to .disabled stops the server loading it next start, which
+   * is usually the real goal. It only works when the lock is OneDrive's or the JAR is
+   * not loaded — a JAR held open by the running JVM refuses the rename too, so lead
+   * with the steps that always work and offer the rename as a long shot.
+   */
+  function offerDisable(locked, res) {
+    var names = locked.join(", ");
+    var message = ((res && res.error) || "The file is locked.") + "\n\n" +
+      formatSteps(res && res.nextSteps) +
+      "\nYou can also try renaming it to .disabled now — that works if the lock is OneDrive's " +
+      "rather than the server's.";
+
+    return showModal(message, "Try rename").then(function (ok) {
+      if (!ok) return;
+      return apiPostJson("/api/editor/delete", { paths: locked, mode: "disable" }).then(function (out) {
+        if (out && out.success) {
+          var renamed = (out.disabled || []).map(function (d) { return d.to; }).join(", ");
+          afterFileOp(locked, "Disabled: " + (renamed || names) + " — delete it after the next restart.");
+        } else {
+          showModal(
+            ((out && out.error) || "Could not rename the file either.") + "\n\n" + formatSteps(out && out.nextSteps),
+            "OK"
+          );
+        }
       });
     });
+  }
+
+  function formatSteps(steps) {
+    if (!steps || steps.length === 0) return "";
+    return steps.map(function (s, i) { return (i + 1) + ". " + s; }).join("\n") + "\n";
+  }
+
+  function afterFileOp(paths, message) {
+    clearSelection();
+    renderFileTree(currentPath, el("file-tree-list"));
+    invalidateOpenPaths(paths);
+    showToast(message);
+  }
+
+  function refreshAfterPartialDelete(requested, res) {
+    if (!res || !res.deleted) return;
+    var stillThere = {};
+    (res.canDisable || []).forEach(function (p) { stillThere[p] = true; });
+    var gone = requested.filter(function (p) { return !stillThere[p]; });
+    if (gone.length === 0) return;
+    clearSelection();
+    renderFileTree(currentPath, el("file-tree-list"));
+    invalidateOpenPaths(gone);
   }
 
   function duplicatePaths(explicit) {
