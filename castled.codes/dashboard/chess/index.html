@@ -71,6 +71,18 @@
       </section>
     </main>
 
+    <div class="chess-modal" id="chess-board-modal" hidden>
+      <div class="chess-modal-card chess-board-card" role="dialog" aria-modal="true" aria-labelledby="chess-board-title">
+        <h2 id="chess-board-title">Board</h2>
+        <p class="chess-modal-copy" id="chess-board-players">&nbsp;</p>
+        <div id="chess-board" class="chess-board-mount"></div>
+        <p class="chess-board-note" id="chess-board-note"></p>
+        <div class="chess-modal-actions">
+          <button type="button" class="chess-btn-secondary" id="chess-board-close">Close</button>
+        </div>
+      </div>
+    </div>
+
     <div class="chess-modal" id="chess-modal" hidden>
       <div class="chess-modal-card" role="dialog" aria-modal="true" aria-labelledby="chess-modal-title">
         <h2 id="chess-modal-title">Send a challenge?</h2>
@@ -197,6 +209,7 @@
   <script src="/js/dashboard.js?v=8"></script>
   <script src="/js/dashboard-home.js?v=11"></script>
   <script src="/js/media-player.js?v=1"></script>
+    <script src="/js/chess-board.js" defer></script>
     <script src="/js/dashboard-chess.js" defer></script>
   </body>
 </html>

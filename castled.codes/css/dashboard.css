@@ -145,3 +145,16 @@
 .chess-btn-primary { background: #3d7d4f; border-color: #3d7d4f; color: #fff; }
 .chess-btn-secondary { background: transparent; color: inherit; }
 .chess-btn-primary[disabled] { opacity: 0.6; cursor: default; }
+
+.chess-board-card { width: min(520px, calc(100vw - 2rem)); }
+.chess-board-mount { width: 100%; aspect-ratio: 1; margin: 0.5rem 0; }
+.chess-board-note { font-size: 0.8rem; opacity: 0.7; min-height: 1.2em; margin: 0.25rem 0 0; }
+.chess-game-card { cursor: pointer; }
+.chess-game-card:hover { border-color: rgba(255, 255, 255, 0.22); }
+
+.cb-grid { display: grid; grid-template-columns: repeat(8, 1fr); width: 100%; aspect-ratio: 1; border-radius: 8px; overflow: hidden; }
+.cb-square { display: grid; place-items: center; cursor: pointer; user-select: none; }
+.cb-light { background: #ebecd0; }
+.cb-dark { background: #779556; }
+.cb-selected { box-shadow: inset 0 0 0 3px rgba(255, 214, 92, 0.9); }
+.cb-piece { font-size: clamp(18px, 5.2vw, 34px); line-height: 1; color: #111; text-shadow: 0 1px 0 rgba(255,255,255,0.35); }

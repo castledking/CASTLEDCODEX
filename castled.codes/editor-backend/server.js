@@ -877,6 +877,21 @@ app.get("/api/chess/players", (req, res) => {
   res.json({ players: chessHub.rosterFrame().players });
 });
 
+app.post("/api/chess/move", (req, res) => {
+  if (!requireAdmin(req, res)) return;
+
+  const { gameId, move } = req.body || {};
+  if (!gameId || !move) {
+    return res.status(400).json({ error: "Missing gameId or move" });
+  }
+
+  // Relayed as-is: legality belongs to the server running the game, not here.
+  if (!chessHub.sendMove(String(gameId), String(move))) {
+    return res.status(404).json({ error: "That game is no longer running" });
+  }
+  res.json({ sent: true });
+});
+
 app.post("/api/chess/challenge", (req, res) => {
   if (!requireAdmin(req, res)) return;
 

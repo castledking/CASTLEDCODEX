@@ -138,6 +138,7 @@ function handleGame(serverId, message) {
     whiteMillis: Number(message.whiteMillis) || 0,
     blackMillis: Number(message.blackMillis) || 0,
     turn: message.turn === "black" ? "black" : "white",
+    fen: typeof message.fen === "string" ? message.fen : null,
     updatedAt: Date.now(),
   });
 }
@@ -193,6 +194,28 @@ function sendChallenge(uuid, challenger, timeMode) {
     return true;
   }
   return false;
+}
+
+/**
+ * Relays a move from the dashboard to the server running that game.
+ *
+ * The move is not checked here. The hub has no rules and no board; the server that owns the game
+ * validates it and simply ignores anything illegal, which is the only place that can be decided
+ * correctly.
+ *
+ * @param {string} gameId the game to move in
+ * @param {string} move the move in UCI notation
+ * @returns {boolean} whether a server was found running that game
+ */
+function sendMove(gameId, move) {
+  const game = games.get(gameId);
+  if (!game) return false;
+
+  const server = servers.get(game.serverId);
+  if (!server) return false;
+
+  send(server.ws, { type: "WEB_MOVE", gameId, move });
+  return true;
 }
 
 /** @returns {Array} every live game, newest update first, for the dashboard */
@@ -287,6 +310,7 @@ module.exports = {
   rosterFrame,
   isUsableKey,
   sendChallenge,
+  sendMove,
   liveGames,
   servers,
   games,
