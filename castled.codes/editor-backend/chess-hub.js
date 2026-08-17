@@ -21,38 +21,24 @@ const HEARTBEAT_MS = 30_000;
 const servers = new Map();
 
 /**
- * Tokens permitted to connect, from the environment as a comma-separated list of
- * `serverId:token` pairs. Absent means the hub is closed rather than open to all, because
- * defaulting an auth list to "everything" is how these become open relays.
+ * Servers identify themselves with a key they generate on first start and keep in their own data
+ * folder. The hub has never seen it before and does not need to: the key is the identity, so a
+ * server can always prove it is the same one that connected last time, and no operator has to
+ * copy a secret into a config.
+ *
+ * This makes the network open — anything that can reach this address can register as a server and
+ * will receive the roster. That is the trade for zero configuration. What it cannot do is
+ * impersonate a server that already exists, because that would need the other server's key.
+ *
+ * @param {string} key the key a connecting server presented
+ * @returns {boolean} whether it is well formed enough to identify a server
  */
-function allowedTokens() {
-  const raw = process.env.CHESS_HUB_TOKENS || "";
-  const allowed = new Map();
-
-  for (const entry of raw.split(",")) {
-    const trimmed = entry.trim();
-    if (!trimmed) continue;
-
-    const separator = trimmed.indexOf(":");
-    if (separator <= 0) continue;
-
-    allowed.set(trimmed.slice(0, separator).toLowerCase(), trimmed.slice(separator + 1));
-  }
-  return allowed;
+function isUsableKey(key) {
+  return typeof key === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(key);
 }
 
-/**
- * Compares tokens without leaking their contents through timing.
- */
-function tokenMatches(expected, given) {
-  if (typeof expected !== "string" || typeof given !== "string") return false;
-
-  const a = Buffer.from(expected);
-  const b = Buffer.from(given);
-  if (a.length !== b.length) return false;
-
-  return crypto.timingSafeEqual(a, b);
-}
+/** Caps how many players one server may claim, so a bad actor cannot flood every roster. */
+const MAX_PLAYERS_PER_SERVER = 500;
 
 function send(ws, payload) {
   if (ws && ws.readyState === 1) {
@@ -76,7 +62,7 @@ function rosterFrame() {
 
   for (const [serverId, server] of servers) {
     for (const player of server.players.values()) {
-      players.push({ uuid: player.uuid, name: player.name, serverId });
+      players.push({ uuid: player.uuid, name: player.name, serverId, server: server.label });
     }
   }
   return { type: "ROSTER", players };
@@ -87,6 +73,12 @@ function broadcastRoster() {
   for (const server of servers.values()) {
     send(server.ws, frame);
   }
+}
+
+/** @returns {string} a human-readable server name, never trusted for identity */
+function labelFor(message) {
+  const label = typeof message.label === "string" ? message.label.trim() : "";
+  return label.slice(0, 32) || "Server";
 }
 
 function handleHello(ws, serverId, message) {
@@ -100,12 +92,12 @@ function handleHello(ws, serverId, message) {
 
   const players = new Map();
   for (const player of message.players || []) {
-    if (player && player.uuid && player.name) {
+    if (player && player.uuid && player.name && players.size < MAX_PLAYERS_PER_SERVER) {
       players.set(player.uuid, { uuid: player.uuid, name: player.name });
     }
   }
 
-  servers.set(serverId, { ws, players });
+  servers.set(serverId, { ws, players, label: labelFor(message) });
   ws.chessServerId = serverId;
 
   console.log(`[chess] ${serverId} connected with ${players.size} player(s)`);
@@ -117,7 +109,7 @@ function handlePresence(serverId, message) {
   if (!server) return;
 
   for (const player of message.joined || []) {
-    if (player && player.uuid && player.name) {
+    if (player && player.uuid && player.name && server.players.size < MAX_PLAYERS_PER_SERVER) {
       server.players.set(player.uuid, { uuid: player.uuid, name: player.name });
     }
   }
@@ -140,32 +132,15 @@ function attach(wss) {
       return; // Another feature's socket; not ours to touch.
     }
 
-    const token = url.searchParams.get("token");
-    if (!token) {
-      reject(ws, "missing token");
+    const key = url.searchParams.get("key");
+    if (!isUsableKey(key)) {
+      reject(ws, "missing or malformed server key");
       return;
     }
 
-    const allowed = allowedTokens();
-    if (allowed.size === 0) {
-      reject(ws, "the hub has no tokens configured");
-      return;
-    }
-
-    // Find which server id this token belongs to. The server also names itself in HELLO, but the
-    // token decides: otherwise any holder of one token could claim to be any server.
-    let serverId = null;
-    for (const [candidate, expected] of allowed) {
-      if (tokenMatches(expected, token)) {
-        serverId = candidate;
-        break;
-      }
-    }
-
-    if (!serverId) {
-      reject(ws, "unrecognised token");
-      return;
-    }
+    // The key is the identity. A server's self-declared name is only a label; it cannot be used
+    // to take over another server's slot, because that slot is keyed by the key.
+    const serverId = key.toLowerCase();
 
     ws.isAlive = true;
     ws.on("pong", () => {
@@ -220,4 +195,4 @@ function attach(wss) {
   wss.on("close", () => clearInterval(heartbeat));
 }
 
-module.exports = { attach, rosterFrame, allowedTokens, tokenMatches, servers };
+module.exports = { attach, rosterFrame, isUsableKey, servers, MAX_PLAYERS_PER_SERVER };

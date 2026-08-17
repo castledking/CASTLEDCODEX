@@ -12,40 +12,27 @@ const hub = require('../chess-hub.js');
  * who cannot be seen or, worse, one server's token letting it impersonate another.
  */
 
-test('the token list is parsed from serverId:token pairs', () => {
-  process.env.CHESS_HUB_TOKENS = 'survival:abc123, creative:def456 ,broken';
+test('a well-formed server key is accepted and anything else is refused', () => {
+  assert.equal(hub.isUsableKey('3f2504e0-4f89-11d3-9a0c-0305e82c3301'), true);
+  assert.equal(hub.isUsableKey('3F2504E0-4F89-11D3-9A0C-0305E82C3301'), true, 'case insensitive');
 
-  const allowed = hub.allowedTokens();
-
-  assert.equal(allowed.get('survival'), 'abc123');
-  assert.equal(allowed.get('creative'), 'def456');
-  assert.equal(allowed.size, 2, 'an entry with no colon is not a pair and is skipped');
-});
-
-test('an unset token list yields no tokens rather than allowing everything', () => {
-  delete process.env.CHESS_HUB_TOKENS;
-
-  assert.equal(hub.allowedTokens().size, 0);
-});
-
-test('server ids are matched case-insensitively', () => {
-  process.env.CHESS_HUB_TOKENS = 'SurvivaL:abc123';
-
-  assert.equal(hub.allowedTokens().get('survival'), 'abc123');
-});
-
-test('token comparison rejects mismatches without throwing on differing lengths', () => {
-  assert.equal(hub.tokenMatches('abc123', 'abc123'), true);
-  assert.equal(hub.tokenMatches('abc123', 'abc124'), false);
-  assert.equal(hub.tokenMatches('abc123', 'short'), false, 'differing lengths must not throw');
-  assert.equal(hub.tokenMatches('abc123', undefined), false);
-  assert.equal(hub.tokenMatches(undefined, 'abc123'), false);
+  assert.equal(hub.isUsableKey(''), false);
+  assert.equal(hub.isUsableKey('not-a-key'), false);
+  assert.equal(hub.isUsableKey(undefined), false);
+  assert.equal(hub.isUsableKey(null), false);
+  assert.equal(hub.isUsableKey(12345), false);
+  assert.equal(
+    hub.isUsableKey('3f2504e0-4f89-11d3-9a0c-0305e82c3301x'),
+    false,
+    'trailing junk must not slip through',
+  );
 });
 
 test('the roster names every player and the server they are on', () => {
   hub.servers.clear();
   hub.servers.set('survival', {
     ws: null,
+    label: 'Survival',
     players: new Map([
       ['uuid-1', { uuid: 'uuid-1', name: 'Alice' }],
       ['uuid-2', { uuid: 'uuid-2', name: 'Bob' }],
@@ -53,6 +40,7 @@ test('the roster names every player and the server they are on', () => {
   });
   hub.servers.set('creative', {
     ws: null,
+    label: 'Creative',
     players: new Map([['uuid-3', { uuid: 'uuid-3', name: 'Carol' }]]),
   });
 
@@ -62,7 +50,7 @@ test('the roster names every player and the server they are on', () => {
   assert.equal(frame.players.length, 3);
   assert.deepEqual(
     frame.players.find((p) => p.name === 'Carol'),
-    { uuid: 'uuid-3', name: 'Carol', serverId: 'creative' },
+    { uuid: 'uuid-3', name: 'Carol', serverId: 'creative', server: 'Creative' },
   );
 
   hub.servers.clear();
