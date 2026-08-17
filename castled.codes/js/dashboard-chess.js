@@ -23,6 +23,7 @@
   var modalChallengerEl = document.getElementById("chess-modal-challenger");
 
   var pending = null;
+  var latestGames = [];
 
   /** Turns milliseconds into m:ss, which is how a chess clock is read. */
   function formatClock(millis) {
@@ -45,6 +46,18 @@
     });
   }
 
+  /**
+   * Servers publish a game when it starts and after each move, not every second, so the moving
+   * side's clock is counted down here from when the frame was received. Polling for clock ticks
+   * would be far more traffic for the same picture.
+   */
+  function withElapsed(game) {
+    var elapsed = Date.now() - (game.receivedAt || Date.now());
+    var white = game.whiteMillis - (game.turn === "white" ? elapsed : 0);
+    var black = game.blackMillis - (game.turn === "black" ? elapsed : 0);
+    return { white: white, black: black };
+  }
+
   function renderGames(games) {
     if (!games.length) {
       gamesEl.innerHTML = '<p class="chess-empty">No games are being played right now.</p>';
@@ -54,6 +67,7 @@
     gamesEl.innerHTML = games
       .map(function (game) {
         var whiteTurn = game.turn === "white";
+        var clocks = withElapsed(game);
         return (
           '<article class="chess-game-card">' +
           '<header class="chess-game-server">' +
@@ -65,7 +79,7 @@
           '"><span class="chess-dot chess-dot-white"></span>' +
           escapeHtml(game.white) +
           '<time>' +
-          formatClock(game.whiteMillis) +
+          formatClock(clocks.white) +
           "</time></span>" +
           '<span class="chess-versus">vs</span>' +
           '<span class="chess-side' +
@@ -73,7 +87,7 @@
           '"><span class="chess-dot chess-dot-black"></span>' +
           escapeHtml(game.black) +
           '<time>' +
-          formatClock(game.blackMillis) +
+          formatClock(clocks.black) +
           "</time></span>" +
           "</div>" +
           "</article>"
@@ -117,7 +131,12 @@
         return;
       }
 
-      var games = (await responses[0].json()).games || [];
+      var games = ((await responses[0].json()).games || []).map(function (game) {
+        // Stamp arrival so the running clock can be extrapolated between polls.
+        game.receivedAt = Date.now();
+        return game;
+      });
+      latestGames = games;
       var players = (await responses[1].json()).players || [];
 
       renderGames(games);
@@ -182,4 +201,8 @@
 
   load();
   setInterval(load, REFRESH_MS);
+  // Redraw between polls so the running clock ticks rather than jumping every few seconds.
+  setInterval(function () {
+    if (latestGames.length) renderGames(latestGames);
+  }, 1000);
 })();
