@@ -123,6 +123,36 @@
       .join("");
   }
 
+  /**
+   * Reads a JSON response, distinguishing the ways this can fail.
+   *
+   * A 404 means the backend is running without the chess routes, and a proxy that does not
+   * forward /api/chess looks identical from here. Both used to be reported as "hub unreachable",
+   * which sent you looking at the Minecraft server when the problem was the deployment.
+   *
+   * @param {Response} response the fetch response
+   * @param {string} what the endpoint being read, for the message
+   * @returns {Promise<object>} the parsed body
+   */
+  async function readJson(response, what) {
+    if (response.status === 401 || response.status === 403) {
+      throw new Error("Not signed in");
+    }
+    if (response.status === 404) {
+      throw new Error(what + " returned 404 — the backend has no chess routes, or the proxy is not forwarding /api/chess");
+    }
+    if (!response.ok) {
+      throw new Error(what + " returned " + response.status);
+    }
+
+    var text = await response.text();
+    try {
+      return JSON.parse(text);
+    } catch (error) {
+      throw new Error(what + " did not return JSON — something else is answering that path");
+    }
+  }
+
   async function load() {
     try {
       var responses = await Promise.all([
@@ -130,18 +160,16 @@
         fetch("/api/chess/players", { credentials: "same-origin" }),
       ]);
 
-      if (responses.some(function (response) { return response.status === 401; })) {
-        hubStateEl.textContent = "Not signed in";
-        return;
-      }
+      var gamesBody = await readJson(responses[0], "/api/chess/games");
+      var playersBody = await readJson(responses[1], "/api/chess/players");
 
-      var games = ((await responses[0].json()).games || []).map(function (game) {
+      var games = (gamesBody.games || []).map(function (game) {
         // Stamp arrival so the running clock can be extrapolated between polls.
         game.receivedAt = Date.now();
         return game;
       });
       latestGames = games;
-      var players = (await responses[1].json()).players || [];
+      var players = playersBody.players || [];
 
       renderGames(games);
       renderPlayers(players);
@@ -155,57 +183,15 @@
           openGameId = null;
         }
       }
+
       hubStateEl.textContent =
         players.length + " online, " + games.length + " game" + (games.length === 1 ? "" : "s");
     } catch (error) {
-      hubStateEl.textContent = "Hub unreachable";
+      // Say which failure this is, rather than one message for all of them.
+      hubStateEl.textContent = error.message || "Could not reach the chess API";
+      gamesEl.innerHTML = '<p class="chess-empty">' + escapeHtml(error.message) + "</p>";
     }
   }
-
-  /** Opens the board for a game and keeps it following that game's position. */
-  function openBoard(gameId) {
-    var game = latestGames.find(function (candidate) { return candidate.gameId === gameId; });
-    if (!game) return;
-
-    openGameId = gameId;
-    document.getElementById("chess-board-players").textContent =
-      game.white + " vs " + game.black + " on " + game.server;
-    document.getElementById("chess-board-modal").hidden = false;
-
-    if (!board) {
-      board = new ChessBoard(document.getElementById("chess-board"), sendMove);
-    }
-    board.render(game.fen);
-  }
-
-  /**
-   * Sends an attempted move. Nothing is validated here: the server owns the rules and simply
-   * ignores an illegal move, after which the next poll redraws the real position.
-   */
-  async function sendMove(move) {
-    var note = document.getElementById("chess-board-note");
-    try {
-      var response = await fetch("/api/chess/move", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ gameId: openGameId, move: move }),
-      });
-      note.textContent = response.ok ? "Sent " + move : "That game is no longer running";
-    } catch (error) {
-      note.textContent = "Could not reach the hub";
-    }
-  }
-
-  gamesEl.addEventListener("click", function (event) {
-    var card = event.target.closest(".chess-game-card");
-    if (card) openBoard(card.dataset.gameId);
-  });
-
-  document.getElementById("chess-board-close").addEventListener("click", function () {
-    document.getElementById("chess-board-modal").hidden = true;
-    openGameId = null;
-  });
 
   playerListEl.addEventListener("click", function (event) {
     var button = event.target.closest(".chess-player");
