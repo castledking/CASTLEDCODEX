@@ -61,3 +61,39 @@ test('an empty network produces an empty roster rather than failing', () => {
 
   assert.deepEqual(hub.rosterFrame(), { type: 'ROSTER', players: [] });
 });
+
+test('live games are listed newest first', () => {
+  hub.games.clear();
+  hub.games.set('older', { gameId: 'older', updatedAt: 100, serverId: 's' });
+  hub.games.set('newer', { gameId: 'newer', updatedAt: 200, serverId: 's' });
+
+  assert.deepEqual(
+    hub.liveGames().map((game) => game.gameId),
+    ['newer', 'older'],
+  );
+
+  hub.games.clear();
+});
+
+test('a challenge is routed to whichever server holds the player', () => {
+  const sent = [];
+  hub.servers.clear();
+  hub.servers.set('survival', {
+    ws: { readyState: 1, send: (raw) => sent.push(JSON.parse(raw)) },
+    label: 'Survival',
+    players: new Map([['uuid-1', { uuid: 'uuid-1', name: 'Alice' }]]),
+  });
+
+  assert.equal(hub.sendChallenge('uuid-1', 'castledking', 'TEN'), true);
+  assert.deepEqual(sent, [
+    { type: 'WEB_CHALLENGE', uuid: 'uuid-1', challenger: 'castledking', timeMode: 'TEN' },
+  ]);
+
+  hub.servers.clear();
+});
+
+test('challenging someone nobody is hosting reports failure rather than silently dropping', () => {
+  hub.servers.clear();
+
+  assert.equal(hub.sendChallenge('nobody', 'castledking', 'TEN'), false);
+});

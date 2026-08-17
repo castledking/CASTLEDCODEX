@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chess — castled.codes Dashboard - Home</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/logo.svg" />
+  <link rel="stylesheet" href="/css/style.css?v=21" />
+</head>
+<body class="dashboard-page" data-dashboard-route="home">
+  <div class="dashboard-shell">
+    <aside class="dashboard-sidebar">
+      <a href="/" class="dashboard-brand">
+        <span class="logo-icon-wrap"><img src="/assets/logo.svg" alt="" class="logo-icon" width="40" height="40" /></span>
+        <span>
+          <strong>castled.codes</strong>
+          <small>Admin dashboard</small>
+        </span>
+      </a>
+
+      <div class="dashboard-sidebar-block">
+        <span class="dashboard-sidebar-label">Signed in as</span>
+        <strong class="dashboard-sidebar-email" id="dashboard-email">Checking session...</strong>
+      </div>
+
+      <nav class="dashboard-nav" aria-label="Dashboard features">
+        <a class="dashboard-tab" data-route-link="home" href="/dashboard/home/">Home</a>
+        <a class="dashboard-tab" data-route-link="embed" href="/dashboard/embed/">Embed Generator</a>
+        <a class="dashboard-tab" data-route-link="converter" href="/dashboard/converter/">Converter</a>
+        <a class="dashboard-tab" data-route-link="audio" href="/dashboard/audio/">Audio Replacer</a>
+        <a class="dashboard-tab" data-route-link="video" href="/dashboard/video/">Video Transformer</a>
+        <a class="dashboard-tab" data-route-link="bannercraft" href="/dashboard/bannercraft/">Banner Craft</a>
+        <a class="dashboard-tab" data-route-link="wiki" href="/dashboard/wiki/">Wiki Editor</a>
+        <a class="dashboard-tab" data-route-link="cheatsheet" href="/dashboard/cheatsheet/">Cheatsheet</a>
+        <a class="dashboard-tab" data-route-link="media" href="/dashboard/media/">Media</a>
+        <a class="dashboard-tab" data-route-link="chess" href="/dashboard/chess/">Chess</a>
+      </nav>
+
+      <div class="dashboard-sidebar-spacer"></div>
+
+      <div class="dashboard-sidebar-actions">
+        <a href="/editor" class="dashboard-sidebar-link">Open web editor</a>
+        <button type="button" class="dashboard-logout-btn" id="dashboard-logout-btn">Sign out</button>
+      </div>
+    </aside>
+
+    <main class="dashboard-workspace">
+      <div class="dashboard-alert" id="dashboard-alert" hidden></div>
+
+      <section class="dashboard-panel">
+        <div class="dashboard-home-topbar">
+          <div class="dashboard-home-intro">
+            <p class="dashboard-panel-kicker">Chess</p>
+            <h1>Live games</h1>
+            <p class="dashboard-panel-copy">Every game being played on servers connected to the hub, and everyone online across them. Click a player to challenge them.</p>
+          </div>
+          <div class="chess-hub-state" id="chess-hub-state">Connecting...</div>
+        </div>
+
+        <div class="chess-layout">
+          <div class="chess-games" id="chess-games">
+            <p class="chess-empty">Loading games...</p>
+          </div>
+
+          <aside class="chess-players">
+            <h2 class="chess-players-title">Online <span id="chess-online-count">0</span></h2>
+            <ul class="chess-player-list" id="chess-player-list"></ul>
+            <p class="chess-empty" id="chess-players-empty" hidden>Nobody is online on the network.</p>
+          </aside>
+        </div>
+      </section>
+    </main>
+
+    <div class="chess-modal" id="chess-modal" hidden>
+      <div class="chess-modal-card" role="dialog" aria-modal="true" aria-labelledby="chess-modal-title">
+        <h2 id="chess-modal-title">Send a challenge?</h2>
+        <p class="chess-modal-copy">
+          Challenge <strong id="chess-modal-name">someone</strong> on <strong id="chess-modal-server">a server</strong>?
+          They will get a normal duel request in game.
+        </p>
+        <label class="chess-modal-field">
+          Time control
+          <select id="chess-modal-time">
+            <option value="ONE">1 minute</option>
+            <option value="FIVE">5 minutes</option>
+            <option value="TEN" selected>10 minutes</option>
+            <option value="THIRTY">30 minutes</option>
+          </select>
+        </label>
+        <label class="chess-modal-field">
+          Shown as
+          <input id="chess-modal-challenger" type="text" maxlength="48" value="castledking (Developer of Chess)" />
+        </label>
+        <div class="chess-modal-actions">
+          <button type="button" class="chess-btn-secondary" id="chess-modal-cancel">Cancel</button>
+          <button type="button" class="chess-btn-primary" id="chess-modal-send">Send challenge</button>
+        </div>
+      </div>
+    </div>
+
+    </main>
+  </div>
+
+  <div class="background-media-player" id="background-media-player"></div>
+  
+  <button type="button" class="media-mute-btn" id="media-mute-btn" aria-label="Toggle mute">
+    <svg id="mute-icon-on" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+    </svg>
+    <svg id="mute-icon-off" viewBox="0 0 24 24" fill="currentColor" hidden>
+      <path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>
+    </svg>
+  </button>
+
+  <div class="dashboard-context-menu" id="dashboard-link-menu" hidden>
+    <button type="button" class="dashboard-context-menu-item" data-link-action="edit">Edit link</button>
+    <button type="button" class="dashboard-context-menu-item is-danger" data-link-action="delete">Delete link</button>
+  </div>
+
+  <div class="dashboard-context-menu" id="dashboard-group-menu" hidden>
+    <button type="button" class="dashboard-context-menu-item" data-group-action="add-link">Add link</button>
+    <button type="button" class="dashboard-context-menu-item" data-group-action="edit">Edit group</button>
+    <button type="button" class="dashboard-context-menu-item is-danger" data-group-action="delete">Delete group</button>
+  </div>
+
+  <div class="dashboard-home-modal" id="dashboard-home-modal" hidden>
+    <div class="dashboard-home-modal-backdrop" data-home-modal-close></div>
+    <section class="dashboard-home-modal-card" role="dialog" aria-modal="true" aria-labelledby="dashboard-home-modal-title">
+      <button type="button" class="dashboard-home-modal-close" data-home-modal-close aria-label="Close">×</button>
+      <p class="dashboard-panel-kicker" id="dashboard-home-modal-kicker">Edit</p>
+      <h2 class="dashboard-home-modal-title" id="dashboard-home-modal-title">Edit item</h2>
+
+      <form class="dashboard-home-form" id="dashboard-home-form">
+        <input type="hidden" id="dashboard-home-form-mode" />
+        <input type="hidden" id="dashboard-home-form-group-id" />
+        <input type="hidden" id="dashboard-home-form-link-id" />
+
+        <div class="dashboard-home-form-section" id="dashboard-home-group-fields">
+          <label class="dashboard-home-field">
+            <span>Group name</span>
+            <input type="text" id="dashboard-home-group-name" maxlength="48" placeholder="Example: Workbench" required />
+          </label>
+
+          <div class="dashboard-home-form-grid">
+            <label class="dashboard-home-field">
+              <span>Background color</span>
+              <input type="color" id="dashboard-home-group-color" value="#183a55" />
+            </label>
+
+            <label class="dashboard-home-field">
+              <span>Transparency</span>
+              <input type="range" id="dashboard-home-group-opacity" min="0.2" max="1" step="0.05" value="0.82" />
+              <small id="dashboard-home-group-opacity-value">82%</small>
+            </label>
+          </div>
+
+          <label class="dashboard-home-field">
+            <span>Background image URL</span>
+            <input type="url" id="dashboard-home-group-image" placeholder="Optional image URL" />
+          </label>
+        </div>
+
+        <div class="dashboard-home-form-section" id="dashboard-home-link-fields" hidden>
+          <label class="dashboard-home-field">
+            <span>Link name</span>
+            <input type="text" id="dashboard-home-link-name" maxlength="48" placeholder="Example: GitHub" required />
+          </label>
+
+          <label class="dashboard-home-field">
+            <span>Link URL</span>
+            <input type="url" id="dashboard-home-link-url" placeholder="https://example.com" required />
+          </label>
+
+          <div class="dashboard-home-link-icon-editor">
+            <div class="dashboard-home-link-icon-preview" id="dashboard-home-link-icon-preview">
+              <span class="dashboard-home-link-icon-preview-fallback" id="dashboard-home-link-icon-fallback">GO</span>
+              <img src="" alt="" id="dashboard-home-link-icon-image" hidden />
+            </div>
+
+            <div class="dashboard-home-link-icon-actions">
+              <label class="dashboard-panel-link dashboard-panel-link--button dashboard-home-file-label" for="dashboard-home-link-icon-file">Choose local icon</label>
+              <input type="file" id="dashboard-home-link-icon-file" accept="image/*" hidden />
+              <button type="button" class="dashboard-panel-link dashboard-panel-link--button" id="dashboard-home-link-icon-remove-btn">Remove icon</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="dashboard-home-form-actions">
+          <button type="button" class="dashboard-panel-link dashboard-panel-link--button" id="dashboard-home-cancel-btn">Cancel</button>
+          <button type="submit" class="dashboard-tool-btn" id="dashboard-home-save-btn">Save</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <script src="/js/main.js?v=1"></script>
+  <script src="/js/dashboard.js?v=8"></script>
+  <script src="/js/dashboard-home.js?v=11"></script>
+  <script src="/js/media-player.js?v=1"></script>
+    <script src="/js/dashboard-chess.js" defer></script>
+  </body>
+</html>

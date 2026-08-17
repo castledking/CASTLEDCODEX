@@ -1,0 +1,185 @@
+/**
+ * Chess dashboard: live games across the hub, who is online, and challenging them from the web.
+ *
+ * Read-only apart from the challenge button. The hub holds no authority over any game — a game
+ * belongs to the server running it — so this shows a copy that servers push, and a challenge is
+ * a request that server may still refuse.
+ */
+(function () {
+  "use strict";
+
+  var REFRESH_MS = 3000;
+
+  var gamesEl = document.getElementById("chess-games");
+  var playerListEl = document.getElementById("chess-player-list");
+  var playersEmptyEl = document.getElementById("chess-players-empty");
+  var onlineCountEl = document.getElementById("chess-online-count");
+  var hubStateEl = document.getElementById("chess-hub-state");
+
+  var modalEl = document.getElementById("chess-modal");
+  var modalNameEl = document.getElementById("chess-modal-name");
+  var modalServerEl = document.getElementById("chess-modal-server");
+  var modalTimeEl = document.getElementById("chess-modal-time");
+  var modalChallengerEl = document.getElementById("chess-modal-challenger");
+
+  var pending = null;
+
+  /** Turns milliseconds into m:ss, which is how a chess clock is read. */
+  function formatClock(millis) {
+    var total = Math.max(0, Math.floor(millis / 1000));
+    var minutes = Math.floor(total / 60);
+    var seconds = total % 60;
+    return minutes + ":" + String(seconds).padStart(2, "0");
+  }
+
+  /** Escapes text taken from a game server, which is not a trusted source of HTML. */
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, function (character) {
+      return {
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      }[character];
+    });
+  }
+
+  function renderGames(games) {
+    if (!games.length) {
+      gamesEl.innerHTML = '<p class="chess-empty">No games are being played right now.</p>';
+      return;
+    }
+
+    gamesEl.innerHTML = games
+      .map(function (game) {
+        var whiteTurn = game.turn === "white";
+        return (
+          '<article class="chess-game-card">' +
+          '<header class="chess-game-server">' +
+          escapeHtml(game.server) +
+          "</header>" +
+          '<div class="chess-game-players">' +
+          '<span class="chess-side' +
+          (whiteTurn ? " is-turn" : "") +
+          '"><span class="chess-dot chess-dot-white"></span>' +
+          escapeHtml(game.white) +
+          '<time>' +
+          formatClock(game.whiteMillis) +
+          "</time></span>" +
+          '<span class="chess-versus">vs</span>' +
+          '<span class="chess-side' +
+          (whiteTurn ? "" : " is-turn") +
+          '"><span class="chess-dot chess-dot-black"></span>' +
+          escapeHtml(game.black) +
+          '<time>' +
+          formatClock(game.blackMillis) +
+          "</time></span>" +
+          "</div>" +
+          "</article>"
+        );
+      })
+      .join("");
+  }
+
+  function renderPlayers(players) {
+    onlineCountEl.textContent = players.length;
+    playersEmptyEl.hidden = players.length > 0;
+
+    playerListEl.innerHTML = players
+      .map(function (player) {
+        return (
+          '<li><button type="button" class="chess-player" data-uuid="' +
+          escapeHtml(player.uuid) +
+          '" data-name="' +
+          escapeHtml(player.name) +
+          '" data-server="' +
+          escapeHtml(player.server || player.serverId) +
+          '"><span class="chess-player-name">' +
+          escapeHtml(player.name) +
+          '</span><span class="chess-player-server">' +
+          escapeHtml(player.server || player.serverId) +
+          "</span></button></li>"
+        );
+      })
+      .join("");
+  }
+
+  async function load() {
+    try {
+      var responses = await Promise.all([
+        fetch("/api/chess/games", { credentials: "same-origin" }),
+        fetch("/api/chess/players", { credentials: "same-origin" }),
+      ]);
+
+      if (responses.some(function (response) { return response.status === 401; })) {
+        hubStateEl.textContent = "Not signed in";
+        return;
+      }
+
+      var games = (await responses[0].json()).games || [];
+      var players = (await responses[1].json()).players || [];
+
+      renderGames(games);
+      renderPlayers(players);
+      hubStateEl.textContent =
+        players.length + " online, " + games.length + " game" + (games.length === 1 ? "" : "s");
+    } catch (error) {
+      hubStateEl.textContent = "Hub unreachable";
+    }
+  }
+
+  playerListEl.addEventListener("click", function (event) {
+    var button = event.target.closest(".chess-player");
+    if (!button) return;
+
+    pending = {
+      uuid: button.dataset.uuid,
+      name: button.dataset.name,
+      server: button.dataset.server,
+    };
+
+    modalNameEl.textContent = pending.name;
+    modalServerEl.textContent = pending.server;
+    modalEl.hidden = false;
+  });
+
+  document.getElementById("chess-modal-cancel").addEventListener("click", function () {
+    modalEl.hidden = true;
+    pending = null;
+  });
+
+  document.getElementById("chess-modal-send").addEventListener("click", async function () {
+    if (!pending) return;
+
+    var button = this;
+    button.disabled = true;
+
+    try {
+      var response = await fetch("/api/chess/challenge", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          uuid: pending.uuid,
+          timeMode: modalTimeEl.value,
+          challenger: modalChallengerEl.value,
+        }),
+      });
+
+      var body = await response.json();
+      hubStateEl.textContent = response.ok
+        ? "Challenge sent to " + pending.name
+        : body.error || "Could not send that challenge";
+    } catch (error) {
+      hubStateEl.textContent = "Could not reach the hub";
+    } finally {
+      button.disabled = false;
+      modalEl.hidden = true;
+      pending = null;
+    }
+  });
+
+  load();
+  setInterval(load, REFRESH_MS);
+})();

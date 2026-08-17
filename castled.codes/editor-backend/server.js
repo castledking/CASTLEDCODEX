@@ -856,6 +856,45 @@ app.post("/api/editor/upload", async (req, res) => {
   }
 });
 
+
+// ——— Chess dashboard API (owner only, behind the same admin session as the rest)
+function requireAdmin(req, res) {
+  const state = buildAdminState(req);
+  if (!state.body.authenticated) {
+    res.status(state.status === 200 ? 401 : state.status).json({ error: "Not signed in" });
+    return false;
+  }
+  return true;
+}
+
+app.get("/api/chess/games", (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  res.json({ games: chessHub.liveGames() });
+});
+
+app.get("/api/chess/players", (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  res.json({ players: chessHub.rosterFrame().players });
+});
+
+app.post("/api/chess/challenge", (req, res) => {
+  if (!requireAdmin(req, res)) return;
+
+  const { uuid, timeMode, challenger } = req.body || {};
+  if (!uuid) {
+    return res.status(400).json({ error: "Missing uuid" });
+  }
+
+  // The challenger label is shown verbatim in game, so it is bounded here rather than trusted.
+  const label = String(challenger || "castled.codes").slice(0, 48);
+  const delivered = chessHub.sendChallenge(uuid, label, String(timeMode || "TEN"));
+
+  if (!delivered) {
+    return res.status(404).json({ error: "That player is no longer on the network" });
+  }
+  res.json({ sent: true });
+});
+
 app.get("/api/admin/session", (req, res) => {
   const state = buildAdminState(req);
   if (!state.body.authenticated) {

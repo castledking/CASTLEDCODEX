@@ -1,0 +1,147 @@
+
+/* ——— Chess dashboard ——————————————————————————————————————————————— */
+
+.chess-hub-state {
+  align-self: center;
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+
+.chess-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .chess-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+.chess-games {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0.75rem;
+}
+
+.chess-game-card {
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 10px;
+  padding: 0.85rem 1rem;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.chess-game-server {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.6;
+  margin-bottom: 0.5rem;
+}
+
+.chess-game-players { display: grid; gap: 0.35rem; }
+
+.chess-side {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.4rem;
+  border-radius: 6px;
+}
+
+/* The side to move is the one thing worth reading at a glance. */
+.chess-side.is-turn { background: rgba(120, 200, 140, 0.14); }
+.chess-side time { margin-left: auto; font-variant-numeric: tabular-nums; opacity: 0.85; }
+
+.chess-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  flex: none;
+}
+.chess-dot-white { background: #f2f2f2; }
+.chess-dot-black { background: #1e1e1e; }
+
+.chess-versus { font-size: 0.7rem; opacity: 0.45; text-align: center; }
+
+.chess-players {
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 10px;
+  padding: 0.85rem;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.chess-players-title {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  opacity: 0.7;
+  margin: 0 0 0.6rem;
+}
+
+.chess-player-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
+
+.chess-player {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  padding: 0.45rem 0.55rem;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.chess-player:hover { background: rgba(255, 255, 255, 0.07); }
+.chess-player-name { font-weight: 600; }
+.chess-player-server { font-size: 0.72rem; opacity: 0.55; }
+
+.chess-empty { opacity: 0.6; font-size: 0.88rem; }
+
+.chess-modal {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 50;
+}
+.chess-modal[hidden] { display: none; }
+
+.chess-modal-card {
+  width: min(420px, calc(100vw - 2rem));
+  border-radius: 12px;
+  padding: 1.25rem;
+  background: #16181d;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.chess-modal-card h2 { margin: 0 0 0.5rem; font-size: 1.05rem; }
+.chess-modal-copy { margin: 0 0 1rem; opacity: 0.8; font-size: 0.9rem; }
+
+.chess-modal-field { display: grid; gap: 0.3rem; margin-bottom: 0.75rem; font-size: 0.8rem; opacity: 0.85; }
+.chess-modal-field select,
+.chess-modal-field input {
+  padding: 0.45rem 0.55rem;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.05);
+  color: inherit;
+  font: inherit;
+}
+
+.chess-modal-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 0.5rem; }
+.chess-btn-primary,
+.chess-btn-secondary {
+  padding: 0.45rem 0.9rem;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  cursor: pointer;
+  font: inherit;
+}
+.chess-btn-primary { background: #3d7d4f; border-color: #3d7d4f; color: #fff; }
+.chess-btn-secondary { background: transparent; color: inherit; }
+.chess-btn-primary[disabled] { opacity: 0.6; cursor: default; }

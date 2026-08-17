@@ -40,6 +40,18 @@ function isUsableKey(key) {
 /** Caps how many players one server may claim, so a bad actor cannot flood every roster. */
 const MAX_PLAYERS_PER_SERVER = 500;
 
+/** Caps live games per server for the same reason. */
+const MAX_GAMES_PER_SERVER = 200;
+
+/**
+ * Live games, keyed by the game's own id. Held only so the dashboard can list what is being
+ * played; the authority for any game is the server running it, and this is a copy that server
+ * pushes. If the hub restarts, servers republish on reconnect.
+ *
+ * gameId -> { gameId, serverId, server, white, black, whiteMillis, blackMillis, turn, updatedAt }
+ */
+const games = new Map();
+
 function send(ws, payload) {
   if (ws && ws.readyState === 1) {
     ws.send(JSON.stringify(payload));
@@ -104,6 +116,46 @@ function handleHello(ws, serverId, message) {
   broadcastRoster();
 }
 
+/**
+ * Records or refreshes a game a server is running.
+ *
+ * The server is trusted only for its own games: the record is stamped with the serverId the key
+ * resolved to, never one the message claims.
+ */
+function handleGame(serverId, message) {
+  const server = servers.get(serverId);
+  if (!server || typeof message.gameId !== "string") return;
+
+  const mine = [...games.values()].filter((game) => game.serverId === serverId);
+  if (!games.has(message.gameId) && mine.length >= MAX_GAMES_PER_SERVER) return;
+
+  games.set(message.gameId, {
+    gameId: message.gameId,
+    serverId,
+    server: server.label,
+    white: String(message.white || "?").slice(0, 32),
+    black: String(message.black || "?").slice(0, 32),
+    whiteMillis: Number(message.whiteMillis) || 0,
+    blackMillis: Number(message.blackMillis) || 0,
+    turn: message.turn === "black" ? "black" : "white",
+    updatedAt: Date.now(),
+  });
+}
+
+function handleGameEnded(serverId, message) {
+  const game = games.get(message.gameId);
+  if (game && game.serverId === serverId) {
+    games.delete(message.gameId);
+  }
+}
+
+/** Forgets every game a server was running, for when it disconnects. */
+function dropGamesOf(serverId) {
+  for (const [gameId, game] of games) {
+    if (game.serverId === serverId) games.delete(gameId);
+  }
+}
+
 function handlePresence(serverId, message) {
   const server = servers.get(serverId);
   if (!server) return;
@@ -118,6 +170,34 @@ function handlePresence(serverId, message) {
   }
 
   broadcastRoster();
+}
+
+/**
+ * Asks the server a player is on to raise a duel request for them.
+ *
+ * @param {string} uuid the player to challenge
+ * @param {string} challenger the name to show as the challenger
+ * @param {string} timeMode the time control
+ * @returns {boolean} whether a server was found holding that player
+ */
+function sendChallenge(uuid, challenger, timeMode) {
+  for (const server of servers.values()) {
+    if (!server.players.has(uuid)) continue;
+
+    send(server.ws, {
+      type: "WEB_CHALLENGE",
+      uuid,
+      challenger,
+      timeMode,
+    });
+    return true;
+  }
+  return false;
+}
+
+/** @returns {Array} every live game, newest update first, for the dashboard */
+function liveGames() {
+  return [...games.values()].sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
 /**
@@ -163,6 +243,12 @@ function attach(wss) {
         case "PRESENCE":
           handlePresence(serverId, message);
           break;
+        case "GAME":
+          handleGame(serverId, message);
+          break;
+        case "GAME_ENDED":
+          handleGameEnded(serverId, message);
+          break;
         default:
           console.warn(`[chess] ${serverId} sent unknown frame '${message.type}'`);
       }
@@ -172,6 +258,7 @@ function attach(wss) {
       const server = servers.get(serverId);
       if (server && server.ws === ws) {
         servers.delete(serverId);
+        dropGamesOf(serverId);
         console.log(`[chess] ${serverId} disconnected`);
         broadcastRoster();
       }
@@ -195,4 +282,14 @@ function attach(wss) {
   wss.on("close", () => clearInterval(heartbeat));
 }
 
-module.exports = { attach, rosterFrame, isUsableKey, servers, MAX_PLAYERS_PER_SERVER };
+module.exports = {
+  attach,
+  rosterFrame,
+  isUsableKey,
+  sendChallenge,
+  liveGames,
+  servers,
+  games,
+  MAX_PLAYERS_PER_SERVER,
+  MAX_GAMES_PER_SERVER,
+};
