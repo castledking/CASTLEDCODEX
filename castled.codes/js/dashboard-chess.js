@@ -193,6 +193,51 @@
     }
   }
 
+  /** Opens the board for a game and keeps it following that game's position. */
+  function openBoard(gameId) {
+    var game = latestGames.find(function (candidate) { return candidate.gameId === gameId; });
+    if (!game) return;
+
+    openGameId = gameId;
+    document.getElementById("chess-board-players").textContent =
+      game.white + " vs " + game.black + " on " + game.server;
+    document.getElementById("chess-board-modal").hidden = false;
+
+    if (!board) {
+      board = new ChessBoard(document.getElementById("chess-board"), sendMove);
+    }
+    board.render(game.fen);
+  }
+
+  /**
+   * Sends an attempted move. Nothing is validated here: the server owns the rules and simply
+   * ignores an illegal move, after which the next poll redraws the real position.
+   */
+  async function sendMove(move) {
+    var note = document.getElementById("chess-board-note");
+    try {
+      var response = await fetch("/api/chess/move", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ gameId: openGameId, move: move }),
+      });
+      note.textContent = response.ok ? "Sent " + move : "That game is no longer running";
+    } catch (error) {
+      note.textContent = "Could not reach the hub";
+    }
+  }
+
+  gamesEl.addEventListener("click", function (event) {
+    var card = event.target.closest(".chess-game-card");
+    if (card) openBoard(card.dataset.gameId);
+  });
+
+  document.getElementById("chess-board-close").addEventListener("click", function () {
+    document.getElementById("chess-board-modal").hidden = true;
+    openGameId = null;
+  });
+
   playerListEl.addEventListener("click", function (event) {
     var button = event.target.closest(".chess-player");
     if (!button) return;
