@@ -5,6 +5,8 @@
  * belongs to the server running it — so this shows a copy that servers push, and a challenge is
  * a request that server may still refuse.
  */
+import { DashboardBoard } from "/js/chess-board.js";
+
 (function () {
   "use strict";
 
@@ -26,6 +28,7 @@
   var latestGames = [];
   var board = null;
   var openGameId = null;
+  var playingAs = null;
   var awaitingGameFor = null; // name of the player we just challenged; auto-open their game
 
   /** Turns milliseconds into m:ss, which is how a chess clock is read. */
@@ -189,7 +192,7 @@
       if (openGameId && board) {
         var open = games.find(function (game) { return game.gameId === openGameId; });
         if (open) {
-          board.render(open.fen);
+          board.render(open.fen, playingAs);
         } else {
           document.getElementById("chess-board-modal").hidden = true;
           openGameId = null;
@@ -216,9 +219,13 @@
     document.getElementById("chess-board-modal").hidden = false;
 
     if (!board) {
-      board = new ChessBoard(document.getElementById("chess-board"), sendMove);
+      board = new DashboardBoard(document.getElementById("chess-board"), sendMove);
     }
-    board.render(game.fen);
+
+    // The dashboard player is whichever side is not a real player on the server. The challenger
+    // takes white, so that is the side to offer unless the names say otherwise.
+    playingAs = "white";
+    board.render(game.fen, playingAs);
   }
 
   /**
@@ -234,7 +241,15 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ gameId: openGameId, move: move }),
       });
-      note.textContent = response.ok ? "Sent " + move : "That game is no longer running";
+      note.textContent = response.ok ? "" : "That game is no longer running";
+
+      // Poll straight away rather than waiting out the interval. The board already shows the
+      // move, so this is only about how soon the server's own position confirms it — a few
+      // hundred milliseconds instead of up to a full poll period.
+      if (response.ok) {
+        setTimeout(load, 250);
+        setTimeout(load, 900);
+      }
     } catch (error) {
       note.textContent = "Could not reach the hub";
     }

@@ -1,141 +1,116 @@
 /**
- * A minimal chess board for the dashboard.
+ * The dashboard's chess board, built on chessground with chess.js for move hints.
  *
- * Renders a position from a FEN and reports attempted moves as UCI notation. It knows nothing
- * about the rules on purpose: the plugin owns them, and it rejects anything illegal. Deciding
- * legality here as well would mean two implementations that can disagree, and the browser's would
- * be the one an attacker controls.
+ * Two jobs, deliberately kept apart from authority:
  *
- * Drawn with Unicode pieces and CSS rather than a library, so the dashboard keeps its no-build,
- * no-dependency setup. If richer behaviour is wanted later — drag and drop, legal-move dots,
- * animations — cm-chessboard (MIT) plus chess.js (BSD) drops in behind this same interface.
+ * - chessground draws the position and handles dragging. It has no rules of its own.
+ * - chess.js supplies legal destinations so pieces snap and illegal drags are refused before
+ *   they leave the browser, and it applies the move locally so the board answers immediately.
+ *
+ * Neither decides anything. The plugin owns the rules and rejects whatever it disagrees with, and
+ * the authoritative FEN that comes back overwrites whatever was drawn here. The local application
+ * exists only so the board does not sit still for a round trip; if the server disagrees, the next
+ * update corrects it.
+ *
+ * Vendored rather than loaded from a CDN so an admin page pulls no third-party script at runtime.
+ * chessground is GPL-3.0; chess.js is BSD-2-Clause.
  */
-(function (global) {
-  "use strict";
+import { Chessground } from "/js/vendor/chessground/chessground.js";
+import { Chess } from "/js/vendor/chessjs/chess.js";
 
-  var GLYPHS = {
-    P: "♙", N: "♘", B: "♗", R: "♖", Q: "♕", K: "♔",
-    p: "♟", n: "♞", b: "♝", r: "♜", q: "♛", k: "♚",
-  };
+/** @returns {Map<string, string[]>} legal destinations per origin square, as chessground wants */
+function destinations(chess) {
+  var dests = new Map();
 
+  chess.moves({ verbose: true }).forEach(function (move) {
+    if (!dests.has(move.from)) dests.set(move.from, []);
+    dests.get(move.from).push(move.to);
+  });
+
+  return dests;
+}
+
+export class DashboardBoard {
   /**
-   * Expands a FEN's placement field into 64 squares, rank 8 first.
-   *
-   * @param {string} fen a full FEN
-   * @returns {Array<string|null>} the pieces, index 0 being a8
+   * @param {HTMLElement} element where to mount the board
+   * @param {function(string):void} onMove called with a UCI move once one is played
    */
-  function squaresOf(fen) {
-    var placement = String(fen || "").split(" ")[0];
-    var squares = [];
-
-    placement.split("/").forEach(function (rank) {
-      rank.split("").forEach(function (character) {
-        if (/\d/.test(character)) {
-          for (var empty = 0; empty < Number(character); empty++) squares.push(null);
-        } else {
-          squares.push(character);
-        }
-      });
-    });
-
-    return squares;
-  }
-
-  /** @returns {string} the algebraic name of a square, given its index from a8 and the flip */
-  function nameOf(index, flipped) {
-    var position = flipped ? 63 - index : index;
-    var file = String.fromCharCode(97 + (position % 8));
-    var rank = 8 - Math.floor(position / 8);
-    return file + rank;
-  }
-
-  /**
-   * Mounts a board.
-   *
-   * @param {HTMLElement} element where to draw it
-   * @param {function(string):void} onMove called with a UCI move when two squares are picked
-   */
-  function ChessBoard(element, onMove) {
-    this.element = element;
+  constructor(element, onMove) {
     this.onMove = onMove;
-    this.flipped = false;
-    this.selected = null;
-    this.fen = null;
+    this.chess = new Chess();
+    this.orientation = "white";
 
-    var board = this;
-    element.addEventListener("click", function (event) {
-      var cell = event.target.closest("[data-square]");
-      if (!cell) return;
-      board.pick(cell.dataset.square);
+    this.ground = Chessground(element, {
+      movable: { free: false, color: "white", dests: new Map(), showDests: true },
+      draggable: { showGhost: true },
+      animation: { enabled: true, duration: 150 },
+      highlight: { lastMove: true, check: true },
+      events: { move: (from, to) => this.handleMove(from, to) },
     });
   }
 
-  /** Picks a square: the first names the origin, the second completes the move. */
-  ChessBoard.prototype.pick = function (square) {
-    if (!this.selected) {
-      this.selected = square;
-      this.render(this.fen);
-      return;
+  /**
+   * Draws a position.
+   *
+   * @param {string} fen the authoritative position
+   * @param {string} playAs which colour this viewer may move, or null to watch only
+   */
+  render(fen, playAs) {
+    if (!fen) return;
+
+    try {
+      this.chess.load(fen);
+    } catch (error) {
+      return; // A position we cannot read is not one we should draw over a good one.
     }
 
-    if (this.selected === square) {
-      this.selected = null;
-      this.render(this.fen);
-      return;
+    var turn = this.chess.turn() === "w" ? "white" : "black";
+    var mayMove = playAs === turn;
+
+    this.ground.set({
+      fen: fen.split(" ")[0],
+      turnColor: turn,
+      check: this.chess.inCheck(),
+      orientation: playAs === "black" ? "black" : "white",
+      movable: {
+        free: false,
+        color: mayMove ? turn : undefined,
+        dests: mayMove ? destinations(this.chess) : new Map(),
+        showDests: true,
+      },
+    });
+  }
+
+  /**
+   * Handles a piece being dropped, applying it locally so the board answers at once.
+   *
+   * chess.js has already vouched for the move being legal in this position, so applying it here
+   * is a prediction rather than a guess — and the server's next update replaces it regardless.
+   */
+  handleMove(from, to) {
+    var move = null;
+
+    try {
+      // Always a queen: offering the choice needs a picker the panel does not have, and a queen
+      // is right in all but a handful of studies.
+      move = this.chess.move({ from: from, to: to, promotion: "q" });
+    } catch (error) {
+      move = null;
     }
 
-    var move = this.selected + square;
-    this.selected = null;
-
-    // A pawn reaching the last rank always promotes to a queen here. Offering the choice needs
-    // more of a UI than this board has, and a queen is right in all but a handful of studies.
-    var moving = this.pieceAt(move.slice(0, 2));
-    if (moving && moving.toLowerCase() === "p" && /[18]$/.test(square)) {
-      move += "q";
+    if (!move) {
+      return; // Not legal here; chessground will be corrected by the next authoritative render.
     }
 
-    this.render(this.fen);
-    this.onMove(move);
-  };
+    // Show the position the move produces straight away, including the rook of a castle and the
+    // captured pawn of an en passant, which moving one piece would not.
+    this.ground.set({
+      fen: this.chess.fen().split(" ")[0],
+      turnColor: this.chess.turn() === "w" ? "white" : "black",
+      check: this.chess.inCheck(),
+      movable: { dests: new Map() },
+    });
 
-  /** @returns {string|null} the piece letter on a square in the current position */
-  ChessBoard.prototype.pieceAt = function (square) {
-    var squares = squaresOf(this.fen);
-    for (var index = 0; index < 64; index++) {
-      if (nameOf(index, false) === square) return squares[index];
-    }
-    return null;
-  };
-
-  ChessBoard.prototype.setFlipped = function (flipped) {
-    this.flipped = flipped;
-    this.render(this.fen);
-  };
-
-  ChessBoard.prototype.render = function (fen) {
-    this.fen = fen;
-    var squares = squaresOf(fen);
-    var order = this.flipped ? squares.slice().reverse() : squares;
-    var html = '<div class="cb-grid">';
-
-    for (var index = 0; index < 64; index++) {
-      var name = nameOf(index, this.flipped);
-      var dark = (Math.floor(index / 8) + (index % 8)) % 2 === 1;
-      var piece = order[index];
-
-      html +=
-        '<div class="cb-square' +
-        (dark ? " cb-dark" : " cb-light") +
-        (this.selected === name ? " cb-selected" : "") +
-        '" data-square="' +
-        name +
-        '">' +
-        (piece ? '<span class="cb-piece">' + GLYPHS[piece] + "</span>" : "") +
-        "</div>";
-    }
-
-    this.element.innerHTML = html + "</div>";
-  };
-
-  global.ChessBoard = ChessBoard;
-})(window);
+    this.onMove(move.from + move.to + (move.promotion || ""));
+  }
+}
