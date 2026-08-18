@@ -26,6 +26,7 @@
   var latestGames = [];
   var board = null;
   var openGameId = null;
+  var awaitingGameFor = null; // name of the player we just challenged; auto-open their game
 
   /** Turns milliseconds into m:ss, which is how a chess clock is read. */
   function formatClock(millis) {
@@ -174,6 +175,17 @@
       renderGames(games);
       renderPlayers(players);
 
+      // Auto-open the board when the game we challenged for appears.
+      if (awaitingGameFor && !openGameId) {
+        var match = games.find(function (g) {
+          return g.white === awaitingGameFor || g.black === awaitingGameFor;
+        });
+        if (match) {
+          awaitingGameFor = null;
+          openBoard(match.gameId);
+        }
+      }
+
       if (openGameId && board) {
         var open = games.find(function (game) { return game.gameId === openGameId; });
         if (open) {
@@ -280,6 +292,9 @@
       hubStateEl.textContent = response.ok
         ? "Challenge sent to " + pending.name
         : body.error || "Could not send that challenge";
+      if (response.ok) {
+        awaitingGameFor = pending.name;
+      }
     } catch (error) {
       hubStateEl.textContent = "Could not reach the hub";
     } finally {
