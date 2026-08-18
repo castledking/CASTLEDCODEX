@@ -3493,9 +3493,15 @@ body.auth-open {
   display: grid;
   place-items: center;
   background: rgba(0, 0, 0, 0.6);
-  z-index: 50;
+  /* Above everything else on the page: this stylesheet already stacks things up to 1100, and a
+     dialog that lands underneath one of them is invisible with no clue why. The dashboard's own
+     modal sits at 260 for the same reason. */
+  z-index: 1200;
 }
-.chess-modal[hidden] { display: none; }
+
+/* !important because the rule above sets display, and a modal that fails to hide is worse than
+   one that fails to show — it would sit over the page permanently. */
+.chess-modal[hidden] { display: none !important; }
 
 .chess-modal-card {
   width: min(420px, calc(100vw - 2rem));
