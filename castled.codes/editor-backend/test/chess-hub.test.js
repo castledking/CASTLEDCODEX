@@ -97,3 +97,49 @@ test('challenging someone nobody is hosting reports failure rather than silently
 
   assert.equal(hub.sendChallenge('nobody', 'castledking', 'TEN'), false);
 });
+
+test('a watcher is sent the current games and roster as soon as it connects', () => {
+  const sent = [];
+  hub.watchers.clear();
+  hub.games.clear();
+  hub.servers.clear();
+  hub.games.set('g1', { gameId: 'g1', updatedAt: 1, serverId: 's', white: 'A', black: 'B' });
+
+  // Stand in for the ws server handing over a connected socket.
+  const fakeWss = {
+    handlers: {},
+    on(event, fn) { this.handlers[event] = fn; },
+    connect(ws) { this.handlers.connection(ws); },
+  };
+  hub.attachWatchers(fakeWss);
+
+  const ws = {
+    readyState: 1,
+    send: (raw) => sent.push(JSON.parse(raw)),
+    on() {},
+  };
+  fakeWss.connect(ws);
+
+  assert.equal(sent.length, 2, 'a new watcher gets both the games and the roster');
+  assert.equal(sent[0].type, 'GAMES');
+  assert.equal(sent[0].games[0].gameId, 'g1');
+  assert.equal(sent[1].type, 'ROSTER');
+
+  hub.watchers.clear();
+  hub.games.clear();
+});
+
+test('a games update reaches every connected watcher', () => {
+  const received = [];
+  hub.watchers.clear();
+  hub.games.clear();
+  hub.watchers.add({ readyState: 1, send: (raw) => received.push(JSON.parse(raw)) });
+  hub.watchers.add({ readyState: 3, send: () => { throw new Error('a closed socket must be skipped'); } });
+
+  hub.broadcastGames();
+
+  assert.equal(received.length, 1);
+  assert.equal(received[0].type, 'GAMES');
+
+  hub.watchers.clear();
+});

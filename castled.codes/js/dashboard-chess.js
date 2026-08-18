@@ -10,7 +10,8 @@ import { DashboardBoard } from "/js/chess-board.js";
 (function () {
   "use strict";
 
-  var REFRESH_MS = 3000;
+  // Updates arrive over a socket, so polling is only a safety net for when it is not connected.
+  var REFRESH_MS = 15000;
 
   var gamesEl = document.getElementById("chess-games");
   var playerListEl = document.getElementById("chess-player-list");
@@ -167,40 +168,12 @@ import { DashboardBoard } from "/js/chess-board.js";
       var gamesBody = await readJson(responses[0], "/api/chess/games");
       var playersBody = await readJson(responses[1], "/api/chess/players");
 
-      var games = (gamesBody.games || []).map(function (game) {
-        // Stamp arrival so the running clock can be extrapolated between polls.
-        game.receivedAt = Date.now();
-        return game;
-      });
-      latestGames = games;
       var players = playersBody.players || [];
-
-      renderGames(games);
+      applyGames(gamesBody.games || []);
       renderPlayers(players);
 
-      // Auto-open the board when the game we challenged for appears.
-      if (awaitingGameFor && !openGameId) {
-        var match = games.find(function (g) {
-          return g.white === awaitingGameFor || g.black === awaitingGameFor;
-        });
-        if (match) {
-          awaitingGameFor = null;
-          openBoard(match.gameId);
-        }
-      }
-
-      if (openGameId && board) {
-        var open = games.find(function (game) { return game.gameId === openGameId; });
-        if (open) {
-          board.render(open.fen, playingAs);
-        } else {
-          document.getElementById("chess-board-modal").hidden = true;
-          openGameId = null;
-        }
-      }
-
       hubStateEl.textContent =
-        players.length + " online, " + games.length + " game" + (games.length === 1 ? "" : "s");
+        players.length + " online, " + latestGames.length + " game" + (latestGames.length === 1 ? "" : "s");
     } catch (error) {
       // Say which failure this is, rather than one message for all of them.
       hubStateEl.textContent = error.message || "Could not reach the chess API";
@@ -319,7 +292,81 @@ import { DashboardBoard } from "/js/chess-board.js";
     }
   });
 
+  /**
+   * Applies a games update, from either the socket or a poll.
+   *
+   * Kept in one place so a pushed update and a polled one cannot drift apart.
+   */
+  function applyGames(incoming) {
+    latestGames = incoming.map(function (game) {
+      game.receivedAt = Date.now();
+      return game;
+    });
+
+    renderGames(latestGames);
+
+    if (awaitingGameFor && !openGameId) {
+      var match = latestGames.find(function (g) {
+        return g.white === awaitingGameFor || g.black === awaitingGameFor;
+      });
+      if (match) {
+        awaitingGameFor = null;
+        openBoard(match.gameId);
+      }
+    }
+
+    if (openGameId && board) {
+      var open = latestGames.find(function (game) { return game.gameId === openGameId; });
+      if (open) {
+        board.render(open.fen, playingAs);
+      } else {
+        document.getElementById("chess-board-modal").hidden = true;
+        openGameId = null;
+      }
+    }
+  }
+
+  /**
+   * Opens the push channel.
+   *
+   * The hub learns of a move within milliseconds of it being played, so pushing means the
+   * opponent's move appears as soon as the hub knows rather than at the next poll. Polling stays
+   * as a fallback for when this is not connected.
+   */
+  function watch() {
+    var protocol = location.protocol === "https:" ? "wss:" : "ws:";
+    var socket;
+
+    try {
+      socket = new WebSocket(protocol + "//" + location.host + "/api/chess/watch");
+    } catch (error) {
+      return; // Fall back to polling.
+    }
+
+    socket.addEventListener("message", function (event) {
+      var frame;
+      try {
+        frame = JSON.parse(event.data);
+      } catch (error) {
+        return;
+      }
+
+      if (frame.type === "GAMES") {
+        applyGames(frame.games || []);
+      } else if (frame.type === "ROSTER") {
+        renderPlayers(frame.players || []);
+        onlineCountEl.textContent = (frame.players || []).length;
+      }
+    });
+
+    // Reconnect on loss, backing off a little so a restarting hub is not hammered.
+    socket.addEventListener("close", function () {
+      setTimeout(watch, 4000);
+    });
+  }
+
   load();
+  watch();
   setInterval(load, REFRESH_MS);
   // Redraw between polls so the running clock ticks rather than jumping every few seconds.
   setInterval(function () {

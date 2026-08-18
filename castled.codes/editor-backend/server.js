@@ -53,12 +53,31 @@ const wss = new WebSocket.Server({ noServer: true });
 const chessWss = new WebSocket.Server({ noServer: true });
 chessHub.attach(chessWss);
 
+// Dashboard watchers get their own socket. It carries no key: it is gated by the same admin
+// session as the rest of the dashboard, checked during the upgrade below.
+const chessWatchWss = new WebSocket.Server({ noServer: true });
+chessHub.attachWatchers(chessWatchWss);
+
 server.on("upgrade", (req, socket, head) => {
   let pathname;
   try {
     pathname = new URL(req.url, "http://localhost").pathname;
   } catch {
     socket.destroy();
+    return;
+  }
+
+  // The dashboard's watch socket is admin-only. Checking here rather than after the upgrade
+  // means an unauthenticated client never gets a WebSocket at all.
+  if (pathname === "/api/chess/watch") {
+    if (!buildAdminState(req).body.authenticated) {
+      socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n");
+      socket.destroy();
+      return;
+    }
+    chessWatchWss.handleUpgrade(req, socket, head, (ws) =>
+      chessWatchWss.emit("connection", ws, req),
+    );
     return;
   }
 

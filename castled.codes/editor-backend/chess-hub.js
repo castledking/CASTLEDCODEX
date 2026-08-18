@@ -52,6 +52,15 @@ const MAX_GAMES_PER_SERVER = 200;
  */
 const games = new Map();
 
+/**
+ * Dashboard sockets watching for updates.
+ *
+ * A browser used to poll for the position, which meant an opponent's move took until the next
+ * poll to appear however quickly the server reported it. The hub already learns of a move within
+ * milliseconds, so it pushes instead and the browser sees it as soon as the hub does.
+ */
+const watchers = new Set();
+
 function send(ws, payload) {
   if (ws && ws.readyState === 1) {
     ws.send(JSON.stringify(payload));
@@ -84,6 +93,11 @@ function broadcastRoster() {
   const frame = rosterFrame();
   for (const server of servers.values()) {
     send(server.ws, frame);
+  }
+
+  const forWatchers = JSON.stringify({ type: "ROSTER", players: frame.players });
+  for (const watcher of watchers) {
+    if (watcher.readyState === 1) watcher.send(forWatchers);
   }
 }
 
@@ -141,12 +155,15 @@ function handleGame(serverId, message) {
     fen: typeof message.fen === "string" ? message.fen : null,
     updatedAt: Date.now(),
   });
+
+  broadcastGames();
 }
 
 function handleGameEnded(serverId, message) {
   const game = games.get(message.gameId);
   if (game && game.serverId === serverId) {
     games.delete(message.gameId);
+    broadcastGames();
   }
 }
 
@@ -155,6 +172,7 @@ function dropGamesOf(serverId) {
   for (const [gameId, game] of games) {
     if (game.serverId === serverId) games.delete(gameId);
   }
+  broadcastGames();
 }
 
 function handlePresence(serverId, message) {
@@ -216,6 +234,37 @@ function sendMove(gameId, move) {
 
   send(server.ws, { type: "WEB_MOVE", gameId, move });
   return true;
+}
+
+/** Pushes the current games to every dashboard watching. */
+function broadcastGames() {
+  if (watchers.size === 0) return;
+
+  const frame = JSON.stringify({ type: "GAMES", games: liveGames() });
+  for (const watcher of watchers) {
+    if (watcher.readyState === 1) watcher.send(frame);
+  }
+}
+
+/**
+ * Attaches the dashboard's watch socket.
+ *
+ * Authentication happens before this is called — the upgrade is only routed here once the admin
+ * session has been checked, so anything arriving is already trusted.
+ *
+ * @param {import("ws").Server} wss the WebSocket server for dashboard watchers
+ */
+function attachWatchers(wss) {
+  wss.on("connection", (ws) => {
+    watchers.add(ws);
+
+    // Send the current picture at once rather than making the browser wait for the next change.
+    ws.send(JSON.stringify({ type: "GAMES", games: liveGames() }));
+    ws.send(JSON.stringify({ type: "ROSTER", players: rosterFrame().players }));
+
+    ws.on("close", () => watchers.delete(ws));
+    ws.on("error", () => watchers.delete(ws));
+  });
 }
 
 /** @returns {Array} every live game, newest update first, for the dashboard */
@@ -307,6 +356,9 @@ function attach(wss) {
 
 module.exports = {
   attach,
+  attachWatchers,
+  broadcastGames,
+  watchers,
   rosterFrame,
   isUsableKey,
   sendChallenge,
