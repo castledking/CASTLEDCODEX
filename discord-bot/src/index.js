@@ -7,6 +7,7 @@ import { handleInteraction } from './interactions.js';
 import { startDmWorker } from './dm-worker.js';
 import { updateGlobalMessage } from './release-message.js';
 import { handleSubsCommand } from './subs-command.js';
+import { handleHintCommand } from './hint-command.js';
 
 const VIP_ROLE_ID = process.env.VIP_ROLE_ID?.trim();
 const RESTRICTED_CHANNELS = (process.env.RESTRICTED_CHANNELS || '')
@@ -45,10 +46,14 @@ function hasVipRole(member) {
 }
 
 client.on(Events.MessageCreate, async (message) => {
-  if (RESTRICTED_CHANNELS.length === 0) return;
   if (!message.guild) return;
   if (message.author.bot) return;
 
+  // Hint commands (`!axion`, etc.) are public and usable by everyone. The reply
+  // is sent first so it survives the restricted-channel deletion below.
+  const wasHint = await handleHintCommand(message);
+
+  if (RESTRICTED_CHANNELS.length === 0) return;
   if (!RESTRICTED_CHANNELS.includes(message.channelId)) return;
 
   let member = message.member;
@@ -63,10 +68,13 @@ client.on(Events.MessageCreate, async (message) => {
 
   try {
     await message.delete();
-    await message.reply({
-      content: "You can't chat in this channel",
-      flags: MessageFlags.Ephemeral
-    });
+    // For a hint command the embed already answered; only nag on plain chat.
+    if (!wasHint) {
+      await message.reply({
+        content: "You can't chat in this channel",
+        flags: MessageFlags.Ephemeral
+      });
+    }
   } catch (e) {
     console.error('[ChatFilter] Error handling restricted channel message:', e);
   }

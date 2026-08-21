@@ -25,7 +25,16 @@ import { DashboardBoard } from "/js/chess-board.js";
   var modalTimeEl = document.getElementById("chess-modal-time");
   var modalChallengerEl = document.getElementById("chess-modal-challenger");
 
+  var playerMenuEl = document.getElementById("chess-player-menu");
+  var ipModalEl = document.getElementById("chess-ip-modal");
+  var ipPlayerEl = document.getElementById("chess-ip-player");
+  var ipServerEl = document.getElementById("chess-ip-server");
+  var ipValueEl = document.getElementById("chess-ip-value");
+  var ipNoteEl = document.getElementById("chess-ip-note");
+  var ipCopyBtn = document.getElementById("chess-ip-copy");
+
   var pending = null;
+  var menuTarget = null;
   var latestGames = [];
   var board = null;
   var openGameId = null;
@@ -51,6 +60,53 @@ import { DashboardBoard } from "/js/chess-board.js";
         "'": "&#39;",
       }[character];
     });
+  }
+
+  /** Shows a context menu at a page position, nudged back inside the viewport. */
+  function placeMenu(menu, x, y) {
+    if (!menu) return;
+    menu.hidden = false;
+    var width = menu.offsetWidth || 180;
+    var height = menu.offsetHeight || 60;
+    menu.style.left = Math.max(window.scrollX + 12, Math.min(x, window.scrollX + window.innerWidth - width - 16)) + "px";
+    menu.style.top = Math.max(window.scrollY + 12, Math.min(y, window.scrollY + window.innerHeight - height - 16)) + "px";
+  }
+
+  function hideMenus() {
+    menuTarget = null;
+    if (playerMenuEl) playerMenuEl.hidden = true;
+  }
+
+  /**
+   * Looks up where the player's server connects from and shows it.
+   *
+   * The address is fetched per request rather than riding along with the roster, so it is only
+   * ever sent to an admin who asked for one.
+   */
+  async function viewIp(player) {
+    ipPlayerEl.textContent = player.name;
+    ipServerEl.textContent = player.server;
+    ipValueEl.value = "";
+    ipNoteEl.textContent = "";
+    ipCopyBtn.textContent = "Copy";
+    ipModalEl.hidden = false;
+
+    try {
+      var response = await fetch("/api/chess/player-ip?uuid=" + encodeURIComponent(player.uuid), {
+        credentials: "same-origin",
+      });
+      var body = await response.json().catch(function () { return {}; });
+
+      if (!response.ok) {
+        ipNoteEl.textContent = body.error || "Could not look that up";
+        return;
+      }
+
+      ipValueEl.value = body.ip || "";
+      if (body.server) ipServerEl.textContent = body.server;
+    } catch (error) {
+      ipNoteEl.textContent = "Could not reach the hub";
+    }
   }
 
   /**
@@ -253,6 +309,33 @@ import { DashboardBoard } from "/js/chess-board.js";
     modalEl.hidden = false;
   });
 
+  // Right-click offers the read-only actions a plain click does not, like looking up where
+  // the player's server connects from. Left-click keeps opening the challenge dialog.
+  playerListEl.addEventListener("contextmenu", function (event) {
+    var button = event.target.closest(".chess-player");
+    if (!button) return;
+
+    event.preventDefault();
+    menuTarget = {
+      uuid: button.dataset.uuid,
+      name: button.dataset.name,
+      server: button.dataset.server,
+    };
+    placeMenu(playerMenuEl, event.pageX, event.pageY);
+  });
+
+  playerMenuEl.addEventListener("click", function (event) {
+    var item = event.target.closest("[data-player-action]");
+    if (!item || !menuTarget) return;
+
+    var target = menuTarget;
+    hideMenus();
+
+    if (item.dataset.playerAction === "view-ip") {
+      viewIp(target);
+    }
+  });
+
   document.getElementById("chess-modal-cancel").addEventListener("click", function () {
     modalEl.hidden = true;
     pending = null;
@@ -290,6 +373,37 @@ import { DashboardBoard } from "/js/chess-board.js";
       modalEl.hidden = true;
       pending = null;
     }
+  });
+
+  document.getElementById("chess-ip-close").addEventListener("click", function () {
+    ipModalEl.hidden = true;
+  });
+
+  ipCopyBtn.addEventListener("click", async function () {
+    if (!ipValueEl.value) return;
+
+    try {
+      await navigator.clipboard.writeText(ipValueEl.value);
+    } catch (error) {
+      // Clipboard access needs a focusable selection as a fallback, which a readonly input
+      // still supports.
+      ipValueEl.select();
+      document.execCommand("copy");
+    }
+
+    var button = this;
+    button.textContent = "Copied";
+    setTimeout(function () { button.textContent = "Copy"; }, 1500);
+  });
+
+  document.addEventListener("click", function (event) {
+    if (!event.target.closest("#chess-player-menu")) hideMenus();
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key !== "Escape") return;
+    hideMenus();
+    if (!ipModalEl.hidden) ipModalEl.hidden = true;
   });
 
   /**

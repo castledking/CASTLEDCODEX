@@ -67,6 +67,26 @@ function send(ws, payload) {
   }
 }
 
+/** Turns the socket forms of an address into the plain one, so ::ffff:-wrapped IPv4 reads cleanly. */
+function normalizeAddress(value) {
+  if (!value) return "";
+  if (value === "::1") return "127.0.0.1";
+  return value.startsWith("::ffff:") ? value.slice(7) : value;
+}
+
+/**
+ * Where a server's connection arrived from.
+ *
+ * Behind a proxy the socket only shows the proxy, so the forwarded header wins when there is
+ * one. Either way this is the address of the Minecraft server's own outbound connection — the
+ * machine hosting it — never a player's home address, which the hub never sees at all.
+ */
+function addressFor(req) {
+  const header = req.headers["x-forwarded-for"];
+  const forwarded = typeof header === "string" ? header.split(",")[0].trim() : "";
+  return normalizeAddress(forwarded || (req.socket && req.socket.remoteAddress) || "");
+}
+
 function reject(ws, reason) {
   send(ws, { type: "REJECTED", reason });
   ws.close(1008, reason);
@@ -123,7 +143,7 @@ function handleHello(ws, serverId, message) {
     }
   }
 
-  servers.set(serverId, { ws, players, label: labelFor(message) });
+  servers.set(serverId, { ws, players, label: labelFor(message), ip: ws.chessRemoteAddr || "" });
   ws.chessServerId = serverId;
 
   console.log(`[chess] ${serverId} connected with ${players.size} player(s)`);
@@ -189,6 +209,25 @@ function handlePresence(serverId, message) {
   }
 
   broadcastRoster();
+}
+
+/**
+ * Finds the server holding a player and returns where it dials in from.
+ *
+ * The address belongs to the server, not to any player on it: everyone on that machine shares
+ * it. It is deliberately kept out of the roster frames, which go to every connected server —
+ * a server has no business seeing another's address. Only the dashboard asks, and it
+ * authenticates before it can.
+ *
+ * @param {string} uuid the player to look up
+ * @returns {{ip: string, server: string}|null} the server's address and label, or null
+ */
+function serverAddressForPlayer(uuid) {
+  for (const server of servers.values()) {
+    if (!server.players.has(uuid)) continue;
+    return { ip: server.ip || "", server: server.label };
+  }
+  return null;
 }
 
 /**
@@ -294,6 +333,7 @@ function attach(wss) {
     // to take over another server's slot, because that slot is keyed by the key.
     const serverId = key.toLowerCase();
 
+    ws.chessRemoteAddr = addressFor(req);
     ws.isAlive = true;
     ws.on("pong", () => {
       ws.isAlive = true;
@@ -361,6 +401,8 @@ module.exports = {
   watchers,
   rosterFrame,
   isUsableKey,
+  addressFor,
+  serverAddressForPlayer,
   sendChallenge,
   sendMove,
   liveGames,

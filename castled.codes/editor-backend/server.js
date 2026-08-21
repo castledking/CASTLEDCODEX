@@ -896,6 +896,24 @@ app.get("/api/chess/players", (req, res) => {
   res.json({ players: chessHub.rosterFrame().players });
 });
 
+// The address a player's server dials the hub from — the Minecraft server's own IP, not the
+// player's. Resolved per request rather than pushed with the roster so addresses are only
+// ever sent to an admin who asked for one.
+app.get("/api/chess/player-ip", (req, res) => {
+  if (!requireAdmin(req, res)) return;
+
+  const uuid = String((req.query && req.query.uuid) || "");
+  if (!uuid) {
+    return res.status(400).json({ error: "Missing uuid" });
+  }
+
+  const found = chessHub.serverAddressForPlayer(uuid);
+  if (!found || !found.ip) {
+    return res.status(404).json({ error: "That player is no longer on the network" });
+  }
+  res.json({ ip: found.ip, server: found.server });
+});
+
 app.post("/api/chess/move", (req, res) => {
   if (!requireAdmin(req, res)) return;
 

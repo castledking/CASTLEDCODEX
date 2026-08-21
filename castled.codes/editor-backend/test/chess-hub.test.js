@@ -98,6 +98,56 @@ test('challenging someone nobody is hosting reports failure rather than silently
   assert.equal(hub.sendChallenge('nobody', 'castledking', 'TEN'), false);
 });
 
+test('a player resolves to the address their server dials in from', () => {
+  hub.servers.clear();
+  hub.servers.set('survival', {
+    ws: null,
+    label: 'Survival',
+    ip: '203.0.113.7',
+    players: new Map([['uuid-1', { uuid: 'uuid-1', name: 'Alice' }]]),
+  });
+
+  assert.deepEqual(hub.serverAddressForPlayer('uuid-1'), { ip: '203.0.113.7', server: 'Survival' });
+  assert.equal(hub.serverAddressForPlayer('nobody'), null);
+
+  hub.servers.clear();
+});
+
+test('the roster never carries server addresses', () => {
+  hub.servers.clear();
+  hub.servers.set('survival', {
+    ws: null,
+    label: 'Survival',
+    ip: '203.0.113.7',
+    players: new Map([['uuid-1', { uuid: 'uuid-1', name: 'Alice' }]]),
+  });
+
+  // Roster frames go to every connected server, so an address riding along would leak one
+  // server's dial-in point to all the others.
+  assert.deepEqual(hub.rosterFrame().players, [
+    { uuid: 'uuid-1', name: 'Alice', serverId: 'survival', server: 'Survival' },
+  ]);
+
+  hub.servers.clear();
+});
+
+test('a connection address prefers the forwarded header and unwraps IPv4-mapped forms', () => {
+  const base = { socket: { remoteAddress: '172.17.0.1' } };
+
+  assert.equal(hub.addressFor({ ...base, headers: {} }), '172.17.0.1');
+  assert.equal(hub.addressFor({ ...base, headers: { 'x-forwarded-for': '203.0.113.7' } }), '203.0.113.7');
+  assert.equal(
+    hub.addressFor({ ...base, headers: { 'x-forwarded-for': '203.0.113.7, 10.0.0.1' } }),
+    '203.0.113.7',
+    'only the original client is wanted, not the proxy chain',
+  );
+  assert.equal(
+    hub.addressFor({ ...base, socket: { remoteAddress: '::ffff:203.0.113.7' }, headers: {} }),
+    '203.0.113.7',
+  );
+  assert.equal(hub.addressFor({ ...base, socket: { remoteAddress: '::1' }, headers: {} }), '127.0.0.1');
+});
+
 test('a watcher is sent the current games and roster as soon as it connects', () => {
   const sent = [];
   hub.watchers.clear();

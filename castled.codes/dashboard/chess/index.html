@@ -115,6 +115,29 @@
       </div>
     </div>
 
+    <div class="chess-modal" id="chess-ip-modal" hidden>
+      <div class="chess-modal-card" role="dialog" aria-modal="true" aria-labelledby="chess-ip-title">
+        <h2 id="chess-ip-title">Server address</h2>
+        <p class="chess-modal-copy">
+          <strong id="chess-ip-player">someone</strong> plays on <strong id="chess-ip-server">a server</strong>,
+          which connects to the hub from:
+        </p>
+        <p class="chess-modal-copy">This is the Minecraft server's address — everyone on it shares it. It is not any player's home IP.</p>
+        <div class="chess-ip-row">
+          <input id="chess-ip-value" type="text" readonly spellcheck="false" />
+          <button type="button" class="chess-btn-secondary" id="chess-ip-copy">Copy</button>
+        </div>
+        <p class="chess-board-note" id="chess-ip-note"></p>
+        <div class="chess-modal-actions">
+          <button type="button" class="chess-btn-primary" id="chess-ip-close">Close</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="dashboard-context-menu" id="chess-player-menu" hidden>
+    <button type="button" class="dashboard-context-menu-item" data-player-action="view-ip">View IP</button>
   </div>
 
   <div class="background-media-player" id="background-media-player"></div>
@@ -212,6 +235,6 @@
   <script src="/js/main.js?v=1"></script>
   <script src="/js/dashboard.js?v=8"></script>
     <!-- A module, since it imports the board. Modules are deferred by definition. -->
-    <script type="module" src="/js/dashboard-chess.js?v=5"></script>
+    <script type="module" src="/js/dashboard-chess.js?v=6"></script>
   </body>
 </html>
