@@ -1,5 +1,5 @@
-import { key2pos, createEl, posToTranslate as posToTranslateFromBounds, translate } from './util.js';
-import { whitePov } from './board.js';
+import { key2pos, createEl, posToTranslate as posToTranslateFromBounds, translate } from './util.js?v=3';
+import { whitePov } from './board.js?v=3';
 // ported from https://github.com/lichess-org/lichobile/blob/master/src/chessground/render.ts
 // in case of bugs, blame @veloce
 export function render(s) {
@@ -232,4 +232,3 @@ function appendValue(map, key, value) {
     else
         map.set(key, [value]);
 }
-//# sourceMappingURL=render.js.map

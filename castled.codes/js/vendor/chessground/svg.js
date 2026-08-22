@@ -1,4 +1,4 @@
-import { key2pos } from './util.js';
+import { key2pos } from './util.js?v=3';
 const hilites = {
     hilitePrimary: { key: 'hilitePrimary', color: '#3291ff', opacity: 1, lineWidth: 1 },
     hiliteWhite: { key: 'hiliteWhite', color: '#ffffff', opacity: 1, lineWidth: 1 },
@@ -345,4 +345,3 @@ function labelCoords(from, to, slots) {
     }
     return [from[0] - Math.cos(angle) * mag, from[1] - Math.sin(angle) * mag].map(c => c + 0.5);
 }
-//# sourceMappingURL=svg.js.map

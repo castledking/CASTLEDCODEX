@@ -296,6 +296,7 @@ function broadcastGames() {
 function attachWatchers(wss) {
   wss.on("connection", (ws) => {
     watchers.add(ws);
+    console.log(`[chess] dashboard watcher connected (${watchers.size} watching)`);
 
     // Send the current picture at once rather than making the browser wait for the next change.
     ws.send(JSON.stringify({ type: "GAMES", games: liveGames() }));

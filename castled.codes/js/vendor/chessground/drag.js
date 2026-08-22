@@ -1,7 +1,7 @@
-import * as board from './board.js';
-import * as util from './util.js';
-import { clear as drawClear } from './draw.js';
-import { anim } from './anim.js';
+import * as board from './board.js?v=3';
+import * as util from './util.js?v=3';
+import { clear as drawClear } from './draw.js?v=3';
+import { anim } from './anim.js?v=3';
 export function start(s, e) {
     if (!(s.trustAllEvents || e.isTrusted))
         return; // only trust when trustAllEvents is enabled
@@ -205,4 +205,3 @@ function pieceElementByKey(s, key) {
     }
     return;
 }
-//# sourceMappingURL=drag.js.map

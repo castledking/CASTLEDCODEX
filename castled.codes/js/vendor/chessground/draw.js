@@ -1,5 +1,5 @@
-import { unselect, cancelMove, getKeyAtDomPos, getSnappedKeyAtDomPos, whitePov } from './board.js';
-import { eventPosition, isRightButton } from './util.js';
+import { unselect, cancelMove, getKeyAtDomPos, getSnappedKeyAtDomPos, whitePov } from './board.js?v=3';
+import { eventPosition, isRightButton } from './util.js?v=3';
 const brushes = ['green', 'red', 'blue', 'yellow'];
 export function start(state, e) {
     // support one finger touch only
@@ -87,4 +87,3 @@ function onChange(drawable) {
     if (drawable.onChange)
         drawable.onChange(drawable.shapes);
 }
-//# sourceMappingURL=draw.js.map

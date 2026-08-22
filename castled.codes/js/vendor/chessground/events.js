@@ -1,7 +1,7 @@
-import * as drag from './drag.js';
-import * as draw from './draw.js';
-import { drop } from './drop.js';
-import { isRightButton } from './util.js';
+import * as drag from './drag.js?v=3';
+import * as draw from './draw.js?v=3';
+import { drop } from './drop.js?v=3';
+import { isRightButton } from './util.js?v=3';
 export function bindBoard(s, onResize) {
     const boardEl = s.dom.elements.board;
     if ('ResizeObserver' in window)
@@ -69,4 +69,3 @@ const dragOrDraw = (s, withDrag, withDraw) => e => {
     else if (!s.viewOnly)
         withDrag(s, e);
 };
-//# sourceMappingURL=events.js.map

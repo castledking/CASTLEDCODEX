@@ -1,5 +1,5 @@
-import { pos2key, key2pos, opposite, distanceSq, allPos, computeSquareCenter } from './util.js';
-import { premove, queen, knight } from './premove.js';
+import { pos2key, key2pos, opposite, distanceSq, allPos, computeSquareCenter } from './util.js?v=3';
+import { premove, queen, knight } from './premove.js?v=3';
 export function callUserFunction(f, ...args) {
     if (f)
         setTimeout(() => f(...args), 1);
@@ -328,4 +328,3 @@ export function getSnappedKeyAtDomPos(orig, pos, asWhite, bounds) {
     return pos2key(validSnapPos[closestSnapIndex]);
 }
 export const whitePov = (s) => s.orientation === 'white';
-//# sourceMappingURL=board.js.map

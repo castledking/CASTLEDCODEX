@@ -1,5 +1,5 @@
-import { pos2key, invRanks } from './util.js';
-import * as cg from './types.js';
+import { pos2key, invRanks } from './util.js?v=3';
+import * as cg from './types.js?v=3';
 export const initial = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
 const roles = {
     p: 'pawn',
@@ -76,4 +76,3 @@ export function write(pieces) {
         .join('/')
         .replace(/1{2,}/g, s => s.length.toString());
 }
-//# sourceMappingURL=fen.js.map

@@ -1,6 +1,6 @@
-import * as board from './board.js';
-import * as util from './util.js';
-import { cancel as dragCancel } from './drag.js';
+import * as board from './board.js?v=3';
+import * as util from './util.js?v=3';
+import { cancel as dragCancel } from './drag.js?v=3';
 export function setDropMode(s, piece) {
     s.dropmode = {
         active: true,
@@ -28,4 +28,3 @@ export function drop(s, e) {
     }
     s.dom.redraw();
 }
-//# sourceMappingURL=drop.js.map

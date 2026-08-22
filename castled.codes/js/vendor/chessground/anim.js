@@ -1,4 +1,4 @@
-import * as util from './util.js';
+import * as util from './util.js?v=3';
 export const anim = (mutation, state) => state.animation.enabled ? animate(mutation, state) : render(mutation, state);
 export function render(mutation, state) {
     const result = mutation(state);
@@ -96,4 +96,3 @@ function animate(mutation, state) {
 }
 // https://gist.github.com/gre/1650294
 const easing = (t) => (t < 0.5 ? 4 * t * t * t : (t - 1) * (2 * t - 2) * (2 * t - 2) + 1);
-//# sourceMappingURL=anim.js.map

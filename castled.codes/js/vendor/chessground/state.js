@@ -1,5 +1,5 @@
-import * as fen from './fen.js';
-import { timer } from './util.js';
+import * as fen from './fen.js?v=3';
+import { timer } from './util.js?v=3';
 export function defaults() {
     return {
         pieces: fen.read(fen.initial),
@@ -89,4 +89,3 @@ export function defaults() {
         hold: timer(),
     };
 }
-//# sourceMappingURL=state.js.map

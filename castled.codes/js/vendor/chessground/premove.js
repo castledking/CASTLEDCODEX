@@ -1,4 +1,4 @@
-import * as util from './util.js';
+import * as util from './util.js?v=3';
 const diff = (a, b) => Math.abs(a - b);
 const pawn = (color) => (x1, y1, x2, y2) => diff(x1, x2) < 2 &&
     (color === 'white'
@@ -54,4 +54,3 @@ export function premove(pieces, key, canCastle) {
         .filter(pos2 => (pos[0] !== pos2[0] || pos[1] !== pos2[1]) && mobility(pos[0], pos[1], pos2[0], pos2[1]))
         .map(util.pos2key);
 }
-//# sourceMappingURL=premove.js.map

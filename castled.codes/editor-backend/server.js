@@ -71,6 +71,7 @@ server.on("upgrade", (req, socket, head) => {
   // means an unauthenticated client never gets a WebSocket at all.
   if (pathname === "/api/chess/watch") {
     if (!buildAdminState(req).body.authenticated) {
+      console.warn(`[chess] watch socket denied (${getClientIp(req)})`);
       socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n");
       socket.destroy();
       return;
@@ -263,7 +264,28 @@ function parseAllowedAdminIp(entry) {
 }
 
 function getClientIp(req) {
-  return normalizeIp(req.ip || req.socket?.remoteAddress || "");
+  // Express routes carry req.ip, resolved against the trusted-proxy config by the router.
+  // Raw WebSocket upgrades never pass through that router, so they arrive without req.ip and
+  // used to resolve to the immediate peer — the reverse proxy — whose address then failed the
+  // admin-IP gate and silently kept the dashboard's push socket offline forever. Resolve it
+  // here the same way the router would so both paths see the same client.
+  if (req.ip) return normalizeIp(req.ip);
+
+  if (typeof TRUST_PROXY === "number") {
+    const header = req.headers["x-forwarded-for"];
+    if (typeof header === "string") {
+      const chain = header
+        .split(",")
+        .map((part) => part.trim())
+        .filter(Boolean);
+      // The socket peer is the innermost hop; counting back through the trusted ones lands
+      // on what the admin actually connected from.
+      chain.push(normalizeIp((req.socket && req.socket.remoteAddress) || ""));
+      return normalizeIp(chain[Math.max(0, chain.length - 1 - TRUST_PROXY)]);
+    }
+  }
+
+  return normalizeIp((req.socket && req.socket.remoteAddress) || "");
 }
 
 function parseCookies(req) {

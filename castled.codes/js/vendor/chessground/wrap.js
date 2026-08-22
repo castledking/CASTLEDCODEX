@@ -1,6 +1,6 @@
-import { setVisible, createEl } from './util.js';
-import { colors, files, ranks } from './types.js';
-import { createElement as createSVG, setAttributes, createDefs } from './svg.js';
+import { setVisible, createEl } from './util.js?v=3';
+import { colors, files, ranks } from './types.js?v=3';
+import { createElement as createSVG, setAttributes, createDefs } from './svg.js?v=3';
 export function renderWrap(element, s) {
     // .cg-wrap (element passed to Chessground)
     //   cg-container
@@ -87,4 +87,3 @@ function renderCoords(elems, className) {
     }
     return el;
 }
-//# sourceMappingURL=wrap.js.map

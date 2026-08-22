@@ -1,5 +1,5 @@
-import { setCheck, setSelected } from './board.js';
-import { read as fenRead } from './fen.js';
+import { setCheck, setSelected } from './board.js?v=3';
+import { read as fenRead } from './fen.js?v=3';
 export function applyAnimation(state, config) {
     if (config.animation) {
         deepMerge(state.animation, config.animation);
@@ -61,4 +61,3 @@ function isPlainObject(o) {
     const proto = Object.getPrototypeOf(o);
     return proto === Object.prototype || proto === null;
 }
-//# sourceMappingURL=config.js.map

@@ -1,9 +1,9 @@
-import * as board from './board.js';
-import { write as fenWrite } from './fen.js';
-import { configure, applyAnimation } from './config.js';
-import { anim, render } from './anim.js';
-import { cancel as dragCancel, dragNewPiece } from './drag.js';
-import { explosion } from './explosion.js';
+import * as board from './board.js?v=3';
+import { write as fenWrite } from './fen.js?v=3';
+import { configure, applyAnimation } from './config.js?v=3';
+import { anim, render } from './anim.js?v=3';
+import { cancel as dragCancel, dragNewPiece } from './drag.js?v=3';
+import { explosion } from './explosion.js?v=3';
 // see API types and documentations in dts/api.d.ts
 export function start(state, redrawAll) {
     function toggleOrientation() {
@@ -95,4 +95,3 @@ export function start(state, redrawAll) {
         },
     };
 }
-//# sourceMappingURL=api.js.map

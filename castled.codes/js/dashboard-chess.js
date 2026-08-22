@@ -5,7 +5,8 @@
  * belongs to the server running it — so this shows a copy that servers push, and a challenge is
  * a request that server may still refuse.
  */
-import { DashboardBoard } from "/js/chess-board.js";
+import { DashboardBoard } from "/js/chess-board.js?v=9";
+import { playChessSound } from "/js/chess-sounds.js?v=2";
 
 (function () {
   "use strict";
@@ -40,6 +41,92 @@ import { DashboardBoard } from "/js/chess-board.js";
   var openGameId = null;
   var playingAs = null;
   var awaitingGameFor = null; // name of the player we just challenged; auto-open their game
+  // Set when we challenge someone, so a game appearing under that name later reads as "our
+  // duel was accepted" rather than any game starting anywhere on the network. Kept in
+  // sessionStorage: reloading the tab while waiting for an answer must not lose the ping.
+  var MY_CHALLENGER_KEY = "castled.chess.myChallenger";
+  var MY_CHALLENGER_TTL = 15 * 60 * 1000;
+  var myChallenger = loadMyChallenger();
+  // Flips true once the first games frame has been absorbed; before that, everything is
+  // baseline and nothing gets announced.
+  var gamesPrimed = false;
+
+  function loadMyChallenger() {
+    try {
+      var raw = JSON.parse(sessionStorage.getItem(MY_CHALLENGER_KEY) || "null");
+      if (raw && raw.name && Date.now() - raw.at < MY_CHALLENGER_TTL) return raw.name;
+      sessionStorage.removeItem(MY_CHALLENGER_KEY);
+    } catch (error) {}
+    return null;
+  }
+
+  function saveMyChallenger(name) {
+    try {
+      sessionStorage.setItem(MY_CHALLENGER_KEY, JSON.stringify({ name: name, at: Date.now() }));
+    } catch (error) {}
+  }
+
+  /**
+   * The Lichess standard notification ping (CC0), played when one of our challenges is
+   * answered. A tab loaded but never touched has no user activation yet, so the browser
+   * refuses the first attempt — rather than losing the ping it is held briefly and replayed
+   * on the next click or keypress, which grants activation retroactively.
+   */
+  var NOTIFY_RETRY_MS = 90 * 1000;
+  var pendingNotifyAt = 0;
+
+  // When audio is refused or the tab is out of sight, the acceptance still shows: the tab
+  // title flashes until somebody looks at it.
+  var baseTitle = document.title;
+  var titleFlashTimer = null;
+
+  function startTitleFlash() {
+    if (titleFlashTimer) return;
+    var on = false;
+    titleFlashTimer = setInterval(function () {
+      on = !on;
+      document.title = on ? "♟ Duel accepted" : baseTitle;
+    }, 1200);
+  }
+
+  function stopTitleFlash() {
+    if (!titleFlashTimer) return;
+    clearInterval(titleFlashTimer);
+    titleFlashTimer = null;
+    document.title = baseTitle;
+  }
+
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) stopTitleFlash();
+  });
+
+  function playNotify() {
+    playChessSound("notify").then(
+      function () {
+        pendingNotifyAt = 0;
+        if (document.hidden) startTitleFlash();
+      },
+      function (error) {
+        pendingNotifyAt = Date.now();
+        startTitleFlash();
+        console.warn("[chess] could not play 'game-start' yet (" + error.message + "); retrying on your next click");
+      }
+    );
+  }
+
+  // A blocked notification replays on the next gesture, which grants the activation the
+  // browser wanted; a successful one needs nothing further.
+  function unlockAudio() {
+    if (pendingNotifyAt && Date.now() - pendingNotifyAt < NOTIFY_RETRY_MS) {
+      playNotify();
+    } else {
+      pendingNotifyAt = 0;
+    }
+    if (!pendingNotifyAt && !document.hidden) stopTitleFlash();
+  }
+  ["pointerdown", "keydown"].forEach(function (type) {
+    document.addEventListener(type, unlockAudio);
+  });
 
   /** Turns milliseconds into m:ss, which is how a chess clock is read. */
   function formatClock(millis) {
@@ -365,6 +452,9 @@ import { DashboardBoard } from "/js/chess-board.js";
         : body.error || "Could not send that challenge";
       if (response.ok) {
         awaitingGameFor = pending.name;
+        // Games are only ever attributed to us by the name we asked to be shown under.
+        myChallenger = (modalChallengerEl.value || "").trim() || null;
+        if (myChallenger) saveMyChallenger(myChallenger);
       }
     } catch (error) {
       hubStateEl.textContent = "Could not reach the hub";
@@ -412,10 +502,31 @@ import { DashboardBoard } from "/js/chess-board.js";
    * Kept in one place so a pushed update and a polled one cannot drift apart.
    */
   function applyGames(incoming) {
+    // The first frame after a page load is a baseline, not news: everything in it was already
+    // on the board before this tab opened (or survived the refresh), so announcing it would
+    // ping every single time the page loaded.
+    var baseline = !gamesPrimed;
+    gamesPrimed = true;
+
+    var knownIds = {};
+    if (!baseline) {
+      latestGames.forEach(function (game) { knownIds[game.gameId] = true; });
+    }
+
     latestGames = incoming.map(function (game) {
       game.receivedAt = Date.now();
       return game;
     });
+
+    // A duel we offered is answered by our game simply appearing; say so with a ping, which
+    // is the only way an accepted challenge reaches someone sitting in another tab.
+    if (myChallenger && !baseline) {
+      latestGames.forEach(function (game) {
+        if (!knownIds[game.gameId] && (game.white === myChallenger || game.black === myChallenger)) {
+          playNotify();
+        }
+      });
+    }
 
     renderGames(latestGames);
 
