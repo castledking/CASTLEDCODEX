@@ -309,10 +309,22 @@ jobs:
               ;;
             CrowBar)
               sed -i "s/^mod_version=.*/mod_version=${VERSION}/" gradle.properties
-              ./gradlew :version21:build :version26_1:build :version26_2:build --no-daemon
-              cp "version21/build/libs/CrowBar-1.21.x-${VERSION}.jar" "$assets_dir/CrowBar-1.21.x-${VERSION}.jar"
-              cp "version26_1/build/libs/CrowBar-26.1.x-${VERSION}.jar" "$assets_dir/CrowBar-26.1.x-${VERSION}.jar"
-              cp "version26_2/build/libs/CrowBar-26.x-${VERSION}.jar" "$assets_dir/CrowBar-26.x-${VERSION}.jar"
+              # Every range is split into fabric/ and neoforge/ subprojects sharing the
+              # common module, so building a range means building both loader projects.
+              ./gradlew \
+                :version21:fabric:build :version21:neoforge:build \
+                :version26_1:fabric:build :version26_1:neoforge:build \
+                :version26_2:fabric:build :version26_2:neoforge:build \
+                --no-daemon
+              # Six canonical artifacts: one Fabric and one NeoForge jar per range. All
+              # six land on the GitHub release; the Modrinth publisher picks its own
+              # subset per listing via asset_pattern.
+              cp "version21/fabric/build/libs/CrowBar-1.21.x-${VERSION}.jar" "$assets_dir/"
+              cp "version21/neoforge/build/libs/CrowBar-1.21.x-neoforge-${VERSION}.jar" "$assets_dir/"
+              cp "version26_1/fabric/build/libs/CrowBar-26.1.x-${VERSION}.jar" "$assets_dir/"
+              cp "version26_1/neoforge/build/libs/CrowBar-26.1.x-neoforge-${VERSION}.jar" "$assets_dir/"
+              cp "version26_2/fabric/build/libs/CrowBar-26.x-${VERSION}.jar" "$assets_dir/"
+              cp "version26_2/neoforge/build/libs/CrowBar-26.2.x-neoforge-${VERSION}.jar" "$assets_dir/"
               ;;
             GPExpansion)
               mvn --batch-mode package -DskipTests
