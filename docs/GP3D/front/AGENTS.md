@@ -2,7 +2,7 @@
 
 Styling nits:
 
-CurseForge: md, no html
+CurseForge: md, html (but using css variables?)
 Hangar: md + html
 Modrinth: md + html
 SpigotMC: bbcode
