@@ -55,7 +55,7 @@ on:
         default: true
         type: boolean
       publish_curseforge:
-        description: Publish to CurseForge. Only GriefPrevention3D has CurseForge config.
+        description: Publish to CurseForge. GriefPrevention3D and CrowBar have CurseForge config.
         required: false
         default: true
         type: boolean
@@ -603,10 +603,11 @@ jobs:
           path: /tmp/spigot-debug/
 
       - name: Publish to CurseForge
-        if: ${{ inputs.publish_curseforge && !inputs.experimental_fabric_only && matrix.repository == 'GriefPrevention3D' }}
+        if: ${{ inputs.publish_curseforge && !inputs.experimental_fabric_only && (matrix.repository == 'GriefPrevention3D' || matrix.repository == 'CrowBar') }}
         env:
           CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
           JAR_PATH: ${{ steps.build.outputs.primary_jar }}
+          JAR_PATHS: ${{ steps.build.outputs.jar_paths }}
           DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
         run: |
           if [ -z "${CURSEFORGE_API_TOKEN:-}" ]; then

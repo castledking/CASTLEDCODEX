@@ -1,6 +1,6 @@
 ![CrowBar](https://castled.codes/assets/crowbar-banner.png)
 
-## Readable player locator bar for Minecraft — Fabric and NeoForge
+## <p style="text-align: center;">Readable player locator bar for Minecraft — Fabric and NeoForge</p>
 
 [![Discord](https://img.shields.io/badge/Discord-Community-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com/invite/pCKdCX6nYr) [![GitHub Repository](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github)](https://github.com/castledking/CrowBar) [![GitHub Issues](https://img.shields.io/badge/GitHub-Issues-181717?style=for-the-badge&logo=github)](https://github.com/castledking/CrowBar/issues) [![GitHub Wiki](https://img.shields.io/badge/GitHub-Wiki-181717?style=for-the-badge&logo=github)](https://github.com/castledking/CrowBar/wiki)
 

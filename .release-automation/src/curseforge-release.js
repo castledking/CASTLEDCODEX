@@ -257,19 +257,28 @@ async function uploadToCurseForge({ token, projectId, metadata, jarPath }) {
   return JSON.parse(responseText);
 }
 
+function globToRegExp(glob) {
+  const escaped = glob.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`^${escaped.replaceAll('*', '.*')}$`);
+}
+
+function filterJarPaths(paths, pattern, version) {
+  if (!pattern) return paths;
+  const resolvedPattern = pattern.replace(/\{version\}/g, version);
+  const matcher = globToRegExp(resolvedPattern);
+  return paths.filter((path) => {
+    const fileName = path.split('/').pop() || path;
+    return matcher.test(fileName) || matcher.test(path);
+  });
+}
+
 async function main() {
   log('=== CurseForge Release ===');
 
   const token = env('CURSEFORGE_API_TOKEN');
   const repoName = env('REPO_NAME');
   const version = env('VERSION');
-  const jarPath = env('JAR_PATH');
   const dryRun = env('DRY_RUN', 'false') === 'true';
-
-  if (!existsSync(jarPath)) {
-    log(`JAR not found at ${jarPath}, skipping CurseForge release`);
-    return;
-  }
 
   const repoConfig = loadRepoConfig(repoName);
   const curseforge = repoConfig && repoConfig.curseforge;
@@ -279,49 +288,113 @@ async function main() {
   }
 
   const projectId = env('CURSEFORGE_PROJECT_ID', String(curseforge.project_id));
-  const configuredVersions = curseforge.game_versions || [];
   const gameVersionTypeIds = curseforge.game_version_type_ids || [];
   const availableVersions = await fetchGameVersions(token);
-  const resolvedGameVersions = resolveGameVersionIds(
-    availableVersions,
-    configuredVersions,
-    gameVersionTypeIds,
-  );
-  const gameVersions = resolvedGameVersions.ids;
+
   const displayVersion = version.startsWith('v') ? version : `v${version}`;
-  const metadata = {
-    changelog: releaseNotesFor(version),
-    changelogType: 'markdown',
-    displayName: `${repoName} ${displayVersion}`,
-    gameVersions,
-    gameVersionSelections: resolvedGameVersions.selections,
-    releaseType: releaseTypeFor(version),
-  };
+  const changelog = releaseNotesFor(version);
 
-  log(`Changelog length: ${metadata.changelog.length} characters`);
-  log(`Changelog preview: ${metadata.changelog.substring(0, 200)}...`);
+  if (curseforge.files && Array.isArray(curseforge.files)) {
+    const jarsFromEnv = env('JAR_PATHS', '');
+    const envJars = jarsFromEnv.split(',').filter(p => p && existsSync(p));
+    const allErrors = [];
 
-  if (curseforge.relations) {
-    metadata.relations = curseforge.relations;
+    for (const file of curseforge.files) {
+      const label = file.label || file.asset_pattern;
+      const jars = file.asset_pattern
+        ? filterJarPaths(envJars, file.asset_pattern, version)
+        : [];
+      if (!jars.length) {
+        allErrors.push(`${label}: no matching JARs found`);
+        continue;
+      }
+      const jarPath = jars[0];
+
+      const configuredVersions = file.game_versions || [];
+      const resolvedGameVersions = resolveGameVersionIds(
+        availableVersions,
+        configuredVersions,
+        gameVersionTypeIds,
+      );
+      const gameVersions = resolvedGameVersions.ids;
+
+      const metadata = {
+        changelog,
+        changelogType: 'markdown',
+        displayName: `${repoName} ${displayVersion}`,
+        gameVersions,
+        gameVersionSelections: resolvedGameVersions.selections,
+        releaseType: releaseTypeFor(version),
+      };
+
+      if (curseforge.relations) {
+        metadata.relations = curseforge.relations;
+      }
+
+      log(`--- ${label} ---`);
+      log(`Resolved ${gameVersions.length} CurseForge game version IDs`);
+      log(`Resolved versions: ${resolvedGameVersions.resolved.join(', ')}`);
+      log(`Release type: ${metadata.releaseType}`);
+
+      if (dryRun) {
+        log('DRY RUN - skipping CurseForge submission');
+        log(JSON.stringify({ ...metadata, gameVersionSelections: undefined }, null, 2));
+        continue;
+      }
+
+      try {
+        const result = await uploadWithInvalidVersionRetry({ token, projectId, metadata, jarPath });
+        log(`CurseForge upload complete: file id ${result.id}`);
+      } catch (err) {
+        allErrors.push(`${label}: ${err.message}`);
+      }
+    }
+
+    if (allErrors.length) die(allErrors.join('; '));
+  } else {
+    const jarPath = env('JAR_PATH');
+    if (!jarPath || !existsSync(jarPath)) {
+      log(`JAR not found at ${jarPath}, skipping CurseForge release`);
+      return;
+    }
+
+    const configuredVersions = curseforge.game_versions || [];
+    const resolvedGameVersions = resolveGameVersionIds(
+      availableVersions,
+      configuredVersions,
+      gameVersionTypeIds,
+    );
+    const gameVersions = resolvedGameVersions.ids;
+
+    const metadata = {
+      changelog,
+      changelogType: 'markdown',
+      displayName: `${repoName} ${displayVersion}`,
+      gameVersions,
+      gameVersionSelections: resolvedGameVersions.selections,
+      releaseType: releaseTypeFor(version),
+    };
+
+    if (curseforge.relations) {
+      metadata.relations = curseforge.relations;
+    }
+
+    if (gameVersionTypeIds.length) {
+      log(`Restricted game versions to CurseForge type IDs: ${gameVersionTypeIds.join(', ')}`);
+    }
+    log(`Resolved ${gameVersions.length} CurseForge game version IDs`);
+    log(`Resolved versions: ${resolvedGameVersions.resolved.join(', ')}`);
+    log(`Release type: ${metadata.releaseType}`);
+
+    if (dryRun) {
+      log('DRY RUN - skipping CurseForge submission');
+      log(JSON.stringify({ ...metadata, gameVersionSelections: undefined }, null, 2));
+      return;
+    }
+
+    const result = await uploadWithInvalidVersionRetry({ token, projectId, metadata, jarPath });
+    log(`CurseForge upload complete: file id ${result.id}`);
   }
-
-  if (gameVersionTypeIds.length) {
-    log(`Restricted game versions to CurseForge type IDs: ${gameVersionTypeIds.join(', ')}`);
-  }
-  log(`Resolved ${gameVersions.length} CurseForge game version IDs`);
-  log(`Resolved versions: ${resolvedGameVersions.resolved.join(', ')}`);
-  log(`Release type: ${metadata.releaseType}`);
-  if (dryRun) {
-    log('DRY RUN - skipping CurseForge submission');
-    log(JSON.stringify({
-      ...metadata,
-      gameVersionSelections: undefined,
-    }, null, 2));
-    return;
-  }
-
-  const result = await uploadWithInvalidVersionRetry({ token, projectId, metadata, jarPath });
-  log(`CurseForge upload complete: file id ${result.id}`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

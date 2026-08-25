@@ -1,6 +1,6 @@
 ![GriefPrevention3D](https://repository-images.githubusercontent.com/1022939485/ef85f3d2-d323-448d-93c7-76755134e54d)
 
-## The self-service anti-griefing plugin for Minecraft servers — now with full 3D subdivisions
+## <p style="text-align: center;">The self-service anti-griefing plugin for Minecraft servers — now with full 3D subdivisions</p>
 
 [![Discord](https://img.shields.io/badge/Discord-Community-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com/invite/pCKdCX6nYr) [![GitHub Repository](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github)](https://github.com/castledking/GriefPrevention3D) [![GitHub Issues](https://img.shields.io/badge/GitHub-Issues-181717?style=for-the-badge&logo=github)](https://github.com/castledking/GriefPrevention3D/issues) [![GitHub Wiki](https://img.shields.io/badge/GitHub-Wiki-181717?style=for-the-badge&logo=github)](https://github.com/castledking/GriefPrevention3D/wiki)
 
