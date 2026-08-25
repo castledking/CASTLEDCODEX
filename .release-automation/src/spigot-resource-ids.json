@@ -138,32 +138,79 @@
     "spigot": null,
     "modrinth": [
       {
-        "label": "CrowBar Fabric 1.21.x",
+        "label": "CrowBar Fabric 1.21.6-1.21.8",
         "slug": "crowbar-1.21.x",
         "project_id": "yP7IdsBH",
         "game_versions": [
-          "1.21.6","1.21.7","1.21.8","1.21.9","1.21.10","1.21.11"
+          "1.21.6","1.21.7","1.21.8"
+        ],
+        "loaders": ["fabric"],
+        "environment": "client_only",
+        "version_number": "{version}+mc1.21.6-1.21.8",
+        "name": "CrowBar v{version} (Minecraft 1.21.6-1.21.8)",
+        "asset_pattern": "CrowBar-1.21.6-1.21.8-{version}.jar",
+        "jar_pattern": "*/version21_6/fabric/build/libs/CrowBar-1.21.6-1.21.8-{version}.jar",
+        "dependencies": []
+      },
+      {
+        "label": "CrowBar Fabric 1.21.9-1.21.11",
+        "slug": "crowbar-1.21.x",
+        "project_id": "yP7IdsBH",
+        "game_versions": [
+          "1.21.9","1.21.10","1.21.11"
         ],
         "loaders": ["fabric"],
         "environment": "client_only",
         "version_number": "{version}+mc1.21.x",
-        "name": "CrowBar v{version} (Minecraft 1.21.6-1.21.11)",
+        "name": "CrowBar v{version} (Minecraft 1.21.9-1.21.11)",
         "asset_pattern": "CrowBar-1.21.x-{version}.jar",
         "jar_pattern": "*/version21/fabric/build/libs/CrowBar-1.21.x-{version}.jar",
         "dependencies": []
       },
       {
-        "label": "CrowBar NeoForge 1.21.x",
+        "label": "CrowBar NeoForge 1.21.6-1.21.8",
         "slug": "crowbar-1.21.x",
         "project_id": "yP7IdsBH",
         "game_versions": [
-          "1.21.6","1.21.7","1.21.8","1.21.9","1.21.10","1.21.11"
+          "1.21.6","1.21.7","1.21.8"
+        ],
+        "loaders": ["neoforge"],
+        "environment": "client_only",
+        "version_type": "release",
+        "version_number": "{version}+mc1.21.6-1.21.8-neoforge",
+        "name": "CrowBar v{version} (Minecraft 1.21.6-1.21.8, NeoForge)",
+        "asset_pattern": "CrowBar-1.21.6-1.21.8-neoforge-{version}.jar",
+        "jar_pattern": "*/version21_6/neoforge/build/libs/CrowBar-1.21.6-1.21.8-neoforge-{version}.jar",
+        "dependencies": []
+      },
+      {
+        "label": "CrowBar NeoForge 1.21.9-1.21.10",
+        "slug": "crowbar-1.21.x",
+        "project_id": "yP7IdsBH",
+        "game_versions": [
+          "1.21.9","1.21.10"
+        ],
+        "loaders": ["neoforge"],
+        "environment": "client_only",
+        "version_type": "release",
+        "version_number": "{version}+mc1.21.9-1.21.10-neoforge",
+        "name": "CrowBar v{version} (Minecraft 1.21.9-1.21.10, NeoForge)",
+        "asset_pattern": "CrowBar-1.21.9-1.21.10-neoforge-{version}.jar",
+        "jar_pattern": "*/version21_9/neoforge/build/libs/CrowBar-1.21.9-1.21.10-neoforge-{version}.jar",
+        "dependencies": []
+      },
+      {
+        "label": "CrowBar NeoForge 1.21.11",
+        "slug": "crowbar-1.21.x",
+        "project_id": "yP7IdsBH",
+        "game_versions": [
+          "1.21.11"
         ],
         "loaders": ["neoforge"],
         "environment": "client_only",
         "version_type": "release",
         "version_number": "{version}+mc1.21.x-neoforge",
-        "name": "CrowBar v{version} (Minecraft 1.21.6-1.21.11, NeoForge)",
+        "name": "CrowBar v{version} (Minecraft 1.21.11, NeoForge)",
         "asset_pattern": "CrowBar-1.21.x-neoforge-{version}.jar",
         "jar_pattern": "*/version21/neoforge/build/libs/CrowBar-1.21.x-neoforge-{version}.jar",
         "dependencies": []

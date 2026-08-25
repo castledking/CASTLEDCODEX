@@ -311,14 +311,23 @@ jobs:
               sed -i "s/^mod_version=.*/mod_version=${VERSION}/" gradle.properties
               # Every range is split into fabric/ and neoforge/ subprojects sharing the
               # common module, so building a range means building both loader projects.
+              # The 1.21 line needs three NeoForge builds because Mojang renamed
+              # ResourceLocation -> Identifier in 1.21.11 and reworked keybind
+              # categories, PlayerSkin, and waypoint APIs in 1.21.9; Fabric
+              # intermediary names are stable for 1.21.9+ but KeyBinding.Category
+              # also only exists from 1.21.9 onward, so Fabric needs a separate
+              # build for 1.21.6-1.21.8.
               ./gradlew \
-                :version21:fabric:build :version21:neoforge:build \
+                :version21_6:fabric:build \
+                :version21_6:neoforge:build :version21_9:neoforge:build :version21:fabric:build :version21:neoforge:build \
                 :version26_1:fabric:build :version26_1:neoforge:build \
                 :version26_2:fabric:build :version26_2:neoforge:build \
                 --no-daemon
-              # Six canonical artifacts: one Fabric and one NeoForge jar per range. All
-              # six land on the GitHub release; the Modrinth publisher picks its own
-              # subset per listing via asset_pattern.
+              # Nine canonical artifacts. All land on the GitHub release; the Modrinth
+              # publisher picks its own subset per listing via asset_pattern.
+              cp "version21_6/fabric/build/libs/CrowBar-1.21.6-1.21.8-${VERSION}.jar" "$assets_dir/"
+              cp "version21_6/neoforge/build/libs/CrowBar-1.21.6-1.21.8-neoforge-${VERSION}.jar" "$assets_dir/"
+              cp "version21_9/neoforge/build/libs/CrowBar-1.21.9-1.21.10-neoforge-${VERSION}.jar" "$assets_dir/"
               cp "version21/fabric/build/libs/CrowBar-1.21.x-${VERSION}.jar" "$assets_dir/"
               cp "version21/neoforge/build/libs/CrowBar-1.21.x-neoforge-${VERSION}.jar" "$assets_dir/"
               cp "version26_1/fabric/build/libs/CrowBar-26.1.x-${VERSION}.jar" "$assets_dir/"
