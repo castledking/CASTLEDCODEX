@@ -143,12 +143,14 @@
         {
           "label": "CrowBar Fabric 1.21.6-1.21.8",
           "asset_pattern": "CrowBar-1.21.6-1.21.8-{version}.jar",
-          "game_versions": ["1.21.6","1.21.7","1.21.8"]
+          "game_versions": ["1.21.6","1.21.7","1.21.8"],
+          "relations": {"projects": [{"id": 306612, "type": "required"}]}
         },
         {
           "label": "CrowBar Fabric 1.21.9-1.21.11",
           "asset_pattern": "CrowBar-1.21.x-{version}.jar",
-          "game_versions": ["1.21.9","1.21.10","1.21.11"]
+          "game_versions": ["1.21.9","1.21.10","1.21.11"],
+          "relations": {"projects": [{"id": 306612, "type": "required"}]}
         },
         {
           "label": "CrowBar NeoForge 1.21.6-1.21.8",
@@ -168,7 +170,8 @@
         {
           "label": "CrowBar Fabric 26.1.x",
           "asset_pattern": "CrowBar-26.1.x-{version}.jar",
-          "game_versions": ["26.1","26.1.1","26.1.2"]
+          "game_versions": ["26.1","26.1.1","26.1.2"],
+          "relations": {"projects": [{"id": 306612, "type": "required"}]}
         },
         {
           "label": "CrowBar NeoForge 26.1.x",
@@ -178,7 +181,8 @@
         {
           "label": "CrowBar Fabric 26.2",
           "asset_pattern": "CrowBar-26.x-{version}.jar",
-          "game_versions": ["26.2"]
+          "game_versions": ["26.2"],
+          "relations": {"projects": [{"id": 306612, "type": "required"}]}
         },
         {
           "label": "CrowBar NeoForge 26.2",

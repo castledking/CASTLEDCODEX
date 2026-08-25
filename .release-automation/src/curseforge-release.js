@@ -327,11 +327,11 @@ async function main() {
         releaseType: releaseTypeFor(version),
       };
 
-      if (curseforge.relations) {
+      if (file.relations) {
+        metadata.relations = file.relations;
+      } else if (curseforge.relations) {
         metadata.relations = curseforge.relations;
-      }
-
-      log(`--- ${label} ---`);
+      }(`--- ${label} ---`);
       log(`Resolved ${gameVersions.length} CurseForge game version IDs`);
       log(`Resolved versions: ${resolvedGameVersions.resolved.join(', ')}`);
       log(`Release type: ${metadata.releaseType}`);
