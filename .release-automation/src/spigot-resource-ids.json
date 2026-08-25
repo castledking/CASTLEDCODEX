@@ -164,7 +164,7 @@
         "version_number": "{version}+mc1.21.x",
         "name": "CrowBar v{version} (Minecraft 1.21.9-1.21.11)",
         "asset_pattern": "CrowBar-1.21.x-{version}.jar",
-        "jar_pattern": "*/version21/fabric/build/libs/CrowBar-1.21.x-{version}.jar",
+        "jar_pattern": "*/version21_9/fabric/build/libs/CrowBar-1.21.x-{version}.jar",
         "dependencies": []
       },
       {
