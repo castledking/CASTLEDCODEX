@@ -8,7 +8,7 @@ const RETRY_DELAYS_MS = [60_000, 300_000, 900_000];
 
 export function startDmWorker(client) {
   discordClient = client;
-  console.log('[DMWorker] Starting delivery loop (1s interval)');
+  console.log('[DMWorker] Starting Discord delivery loop (1s interval)');
   setInterval(processNextBatch, 1_000);
 }
 
@@ -107,8 +107,8 @@ async function deliverDm(job) {
     console.log(`[DMWorker] Sent to ${job.user_id} for ${job.project_id} v${job.version}`);
   } catch (err) {
     const attempt = job.attempts + 1;
-    if (err.code === 50007) {
-      stmts.markJobFailed.run(err.code, attempt, job.event_id, job.user_id);
+    if (err.code === 50007 || err.code === 'CannotDMUser') {
+      stmts.markJobFailed.run(err.code ?? err.message, attempt, job.event_id, job.user_id);
       console.warn(`[DMWorker] User ${job.user_id} has DMs disabled, marking failed`);
       return;
     }

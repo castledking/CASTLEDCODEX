@@ -49,8 +49,6 @@ client.on(Events.MessageCreate, async (message) => {
   if (!message.guild) return;
   if (message.author.bot) return;
 
-  // Hint commands (`!axion`, etc.) are public and usable by everyone. The reply
-  // is sent first so it survives the restricted-channel deletion below.
   const wasHint = await handleHintCommand(message);
 
   if (RESTRICTED_CHANNELS.length === 0) return;
@@ -96,6 +94,17 @@ client.on('interactionCreate', (interaction) => {
         console.error('[Bot] Could not report interaction failure:', replyErr.message);
       }
     });
+});
+
+client.on(Events.MessageUpdate, async (oldMessage, newMessage) => {
+  if (!oldMessage.guild) return;
+  if (oldMessage.author?.bot) return;
+  if (oldMessage.content === newMessage.content) return;
+});
+
+client.on(Events.MessageDelete, async (message) => {
+  if (!message.guild) return;
+  if (message.author?.bot) return;
 });
 
 function syncProjects() {

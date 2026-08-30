@@ -129,9 +129,9 @@ export function startServer(client) {
 
     res.status(202).json({ accepted: true, eventId: p.eventId });
 
-    // Update the global pinned embed
+    // Update the global pinned embed on Discord
     updateGlobalMessage(client).catch(err => {
-      console.error(`[Release] Failed to update global embed:`, err.message);
+      console.error(`[Release] Failed to update Discord embed:`, err.message);
     });
   });
 
