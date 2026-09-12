@@ -326,7 +326,14 @@ async function main() {
       }
       const jarPath = jars[0];
 
-      const configuredVersions = file.game_versions || [];
+      // CurseForge treats modloaders and the client/server environment as game
+      // versions in their own groups, and a Mods project upload is rejected unless
+      // the environment group is represented.
+      const configuredVersions = [
+        ...(file.game_versions || []),
+        ...(file.loaders || curseforge.loaders || []),
+        ...(file.environments || curseforge.environments || []),
+      ];
       const resolvedGameVersions = resolveGameVersionIds(
         availableVersions,
         configuredVersions,
@@ -377,7 +384,11 @@ async function main() {
       return;
     }
 
-    const configuredVersions = curseforge.game_versions || [];
+    const configuredVersions = [
+      ...(curseforge.game_versions || []),
+      ...(curseforge.loaders || []),
+      ...(curseforge.environments || []),
+    ];
     const resolvedGameVersions = resolveGameVersionIds(
       availableVersions,
       configuredVersions,
