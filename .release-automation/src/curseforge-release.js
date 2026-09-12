@@ -78,8 +78,14 @@ function gameVersionTypeId(version) {
   return version.gameVersionTypeID ?? version.gameVersionTypeId;
 }
 
-export function resolveGameVersionIds(availableVersions, configuredVersions, allowedTypeIds = []) {
+export function resolveGameVersionIds(
+  availableVersions,
+  configuredVersions,
+  allowedTypeIds = [],
+  excludedTypeIds = [],
+) {
   const allowedTypes = new Set(allowedTypeIds.map(Number));
+  const excludedTypes = new Set(excludedTypeIds.map(Number));
   const selections = [];
   const missing = [];
   for (const versionName of configuredVersions) {
@@ -89,6 +95,7 @@ export function resolveGameVersionIds(availableVersions, configuredVersions, all
       version &&
       version.id !== undefined &&
       (!allowedTypes.size || allowedTypes.has(Number(gameVersionTypeId(version)))) &&
+      !excludedTypes.has(Number(gameVersionTypeId(version))) &&
       (
         (version.name && normalizeVersionKey(version.name) === key) ||
         (version.slug && normalizeVersionKey(version.slug) === slug)
@@ -107,9 +114,14 @@ export function resolveGameVersionIds(availableVersions, configuredVersions, all
   }
 
   if (missing.length) {
-    const typeSuffix = allowedTypes.size
-      ? ` with configured game version type IDs: ${[...allowedTypes].join(', ')}`
-      : '';
+    const typeParts = [];
+    if (allowedTypes.size) {
+      typeParts.push(`allowed game version type IDs: ${[...allowedTypes].join(', ')}`);
+    }
+    if (excludedTypes.size) {
+      typeParts.push(`excluded game version type IDs: ${[...excludedTypes].join(', ')}`);
+    }
+    const typeSuffix = typeParts.length ? ` with ${typeParts.join(' and ')}` : '';
     throw new Error(`Could not resolve CurseForge game version IDs for: ${missing.join(', ')}${typeSuffix}`);
   }
 
@@ -289,6 +301,10 @@ async function main() {
 
   const projectId = env('CURSEFORGE_PROJECT_ID', String(curseforge.project_id));
   const gameVersionTypeIds = curseforge.game_version_type_ids || [];
+  // CurseForge publishes the same Minecraft version name under a separate ID per
+  // project family. Type 1 is the Bukkit-plugin namespace, so a Mods project has to
+  // exclude it or every ID it sends is rejected as invalid.
+  const excludedGameVersionTypeIds = curseforge.excluded_game_version_type_ids || [];
   const availableVersions = await fetchGameVersions(token);
 
   const displayVersion = version.startsWith('v') ? version : `v${version}`;
@@ -315,6 +331,7 @@ async function main() {
         availableVersions,
         configuredVersions,
         gameVersionTypeIds,
+        excludedGameVersionTypeIds,
       );
       const gameVersions = resolvedGameVersions.ids;
 
@@ -331,7 +348,9 @@ async function main() {
         metadata.relations = file.relations;
       } else if (curseforge.relations) {
         metadata.relations = curseforge.relations;
-      }(`--- ${label} ---`);
+      }
+
+      log(`--- ${label} ---`);
       log(`Resolved ${gameVersions.length} CurseForge game version IDs`);
       log(`Resolved versions: ${resolvedGameVersions.resolved.join(', ')}`);
       log(`Release type: ${metadata.releaseType}`);
@@ -363,6 +382,7 @@ async function main() {
       availableVersions,
       configuredVersions,
       gameVersionTypeIds,
+      excludedGameVersionTypeIds,
     );
     const gameVersions = resolvedGameVersions.ids;
 

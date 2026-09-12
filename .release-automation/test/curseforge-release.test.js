@@ -39,3 +39,40 @@ test('CurseForge version resolution rejects names found only in incompatible typ
     /1\.17\.1.*type IDs: 1/,
   );
 });
+
+test('CurseForge version resolution skips excluded version types', () => {
+  const availableVersions = [
+    { id: 14406, gameVersionTypeID: 77784, name: '1.21.11', slug: '1-21-11' },
+    { id: 14417, gameVersionTypeID: 1, name: '1.21.11', slug: '1-21-11' },
+  ];
+
+  const resolved = resolveGameVersionIds(availableVersions, ['1.21.11'], [], [1]);
+
+  assert.deepEqual(resolved.ids, [14406]);
+});
+
+test('CurseForge version resolution reports excluded types when nothing resolves', () => {
+  const availableVersions = [
+    { id: 14417, gameVersionTypeID: 1, name: '1.21.11', slug: '1-21-11' },
+  ];
+
+  assert.throws(
+    () => resolveGameVersionIds(availableVersions, ['1.21.11'], [], [1]),
+    /excluded game version type IDs: 1/,
+  );
+});
+
+test('CrowBar excludes the Bukkit version type and declares CurseForge relations', () => {
+  const curseforge = config.CrowBar.curseforge;
+
+  assert.deepEqual(curseforge.excluded_game_version_type_ids, [1]);
+  assert.ok(!curseforge.game_version_type_ids);
+
+  for (const file of curseforge.files) {
+    for (const project of file.relations?.projects ?? []) {
+      assert.equal(project.type, 'requiredDependency');
+      assert.equal(typeof project.slug, 'string');
+      assert.ok(!('id' in project));
+    }
+  }
+});
