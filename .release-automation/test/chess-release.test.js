@@ -32,7 +32,8 @@ const discordSubsCommand = readFileSync(
 test('Chess has the requested marketplace metadata', () => {
   const chess = config.Chess;
 
-  assert.equal(chess.spigot, 137914);
+  // The listing was re-created after SpigotMC removed the Paper-only original.
+  assert.equal(chess.spigot, 138051);
   assert.equal(chess.modrinth, 'sAaLzYDy');
   assert.equal(chess.modrinth_project_id, 'sAaLzYDy');
   assert.deepEqual(chess.hangar, { project_id: 'Chess', channel: 'Release' });
