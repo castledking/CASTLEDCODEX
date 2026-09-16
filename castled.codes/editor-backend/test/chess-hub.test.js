@@ -50,8 +50,45 @@ test('the roster names every player and the server they are on', () => {
   assert.equal(frame.players.length, 3);
   assert.deepEqual(
     frame.players.find((p) => p.name === 'Carol'),
-    { uuid: 'uuid-3', name: 'Carol', serverId: 'creative', server: 'Creative' },
+    { uuid: 'uuid-3', name: 'Carol', serverId: hub.publicIdFor('creative'), server: 'Creative' },
   );
+
+  hub.servers.clear();
+});
+
+test('no server key ever leaves the hub in a roster or game list', () => {
+  const key = '3f2504e0-4f89-11d3-9a0c-0305e82c3301';
+  hub.servers.clear();
+  hub.games.clear();
+  hub.servers.set(key, {
+    ws: null,
+    label: 'Survival',
+    players: new Map([['uuid-1', { uuid: 'uuid-1', name: 'Alice' }]]),
+  });
+  hub.games.set('g1', { gameId: 'g1', updatedAt: 1, serverId: key });
+
+  // The key is the credential a server connects with; any server seeing another's could take its
+  // place on the network.
+  assert.equal(JSON.stringify(hub.rosterFrame()).includes(key), false);
+  assert.equal(JSON.stringify(hub.liveGames()).includes(key), false);
+  assert.equal(hub.games.get('g1').serverId, key, 'the hub still routes by the real key');
+
+  hub.servers.clear();
+  hub.games.clear();
+});
+
+test('each server is sent a roster without its own players', () => {
+  hub.servers.clear();
+  for (const id of ['survival', 'creative']) {
+    hub.servers.set(id, {
+      ws: null,
+      label: id,
+      players: new Map([[`uuid-${id}`, { uuid: `uuid-${id}`, name: id }]]),
+    });
+  }
+
+  assert.deepEqual(hub.rosterFrame('survival').players.map((p) => p.name), ['creative']);
+  assert.equal(hub.rosterFrame().players.length, 2, 'the dashboard still sees everyone');
 
   hub.servers.clear();
 });
@@ -125,7 +162,7 @@ test('the roster never carries server addresses', () => {
   // Roster frames go to every connected server, so an address riding along would leak one
   // server's dial-in point to all the others.
   assert.deepEqual(hub.rosterFrame().players, [
-    { uuid: 'uuid-1', name: 'Alice', serverId: 'survival', server: 'Survival' },
+    { uuid: 'uuid-1', name: 'Alice', serverId: hub.publicIdFor('survival'), server: 'Survival' },
   ]);
 
   hub.servers.clear();
@@ -192,4 +229,85 @@ test('a games update reaches every connected watcher', () => {
   assert.equal(received[0].type, 'GAMES');
 
   hub.watchers.clear();
+});
+
+/** A stand-in server socket; `answers` decides whether it replies to a ping. */
+function fakeServerSocket({ answers = true, addr = '203.0.113.7' } = {}) {
+  const listeners = {};
+  return {
+    readyState: 1,
+    chessRemoteAddr: addr,
+    frames: [],
+    closed: null,
+    terminated: false,
+    send(raw) { this.frames.push(JSON.parse(raw)); },
+    close(code, reason) { this.closed = { code, reason }; this.readyState = 3; },
+    terminate() { this.terminated = true; this.readyState = 3; },
+    once(event, fn) { listeners[event] = fn; },
+    removeListener(event) { delete listeners[event]; },
+    ping() { if (answers) setImmediate(() => listeners.pong && listeners.pong()); },
+  };
+}
+
+const SHARED_KEY = '3f2504e0-4f89-11d3-9a0c-0305e82c3301';
+const TWO_PLAYERS = [{ uuid: 'u1', name: 'Alice' }, { uuid: 'u2', name: 'Bob' }];
+
+test('a second live server with the same key is refused instead of evicting the first', async () => {
+  process.env.CHESS_CLONE_PROBE_MS = '50';
+  hub.servers.clear();
+  hub.watchers.clear();
+
+  const original = fakeServerSocket();
+  await hub.dispatch(original, SHARED_KEY, { type: 'HELLO', label: 'Survival', players: TWO_PLAYERS });
+
+  const copy = fakeServerSocket({ addr: '198.51.100.9' });
+  await hub.dispatch(copy, SHARED_KEY, { type: 'HELLO', label: 'Copy', players: [] });
+
+  // Before, each evicted the other every few seconds and the roster flipped between them.
+  assert.equal(original.closed, null, 'the server already holding the key keeps its connection');
+  assert.equal(hub.servers.get(SHARED_KEY).ws, original);
+  assert.equal(hub.servers.get(SHARED_KEY).players.size, 2, 'the roster keeps the live players');
+
+  assert.equal(copy.closed.code, 1008);
+  assert.equal(copy.frames.find((frame) => frame.type === 'REJECTED').code, 'DUPLICATE_KEY');
+
+  hub.servers.clear();
+});
+
+test('a holder that no longer answers is replaced by the reconnecting server', async () => {
+  process.env.CHESS_CLONE_PROBE_MS = '50';
+  hub.servers.clear();
+
+  const halfOpen = fakeServerSocket({ answers: false });
+  await hub.dispatch(halfOpen, SHARED_KEY, { type: 'HELLO', label: 'Survival', players: TWO_PLAYERS });
+
+  const reconnect = fakeServerSocket();
+  await hub.dispatch(reconnect, SHARED_KEY, { type: 'HELLO', label: 'Survival', players: TWO_PLAYERS });
+
+  assert.equal(halfOpen.terminated, true, 'the silent socket is dropped');
+  assert.equal(hub.servers.get(SHARED_KEY).ws, reconnect);
+  assert.equal(reconnect.closed, null, 'a genuine reconnect is admitted, not refused');
+
+  hub.servers.clear();
+});
+
+test('frames from a connection that does not hold the key are ignored', async () => {
+  process.env.CHESS_CLONE_PROBE_MS = '50';
+  hub.servers.clear();
+
+  const holder = fakeServerSocket();
+  await hub.dispatch(holder, SHARED_KEY, { type: 'HELLO', label: 'Survival', players: TWO_PLAYERS });
+
+  const stranger = fakeServerSocket({ addr: '198.51.100.9' });
+  hub.dispatch(stranger, SHARED_KEY, {
+    type: 'PRESENCE',
+    joined: [{ uuid: 'u9', name: 'Mallory' }],
+    left: ['u1'],
+  });
+
+  const players = hub.servers.get(SHARED_KEY).players;
+  assert.equal(players.has('u1'), true, 'a stranger cannot remove the live server’s players');
+  assert.equal(players.has('u9'), false, 'nor add its own');
+
+  hub.servers.clear();
 });

@@ -98,22 +98,47 @@ function reject(ws, reason) {
  * Sent whole rather than as deltas: a server that misses a frame recovers on the next one,
  * whereas a missed delta would leave it permanently out of step.
  */
-function rosterFrame() {
+/**
+ * The id a server is shown under wherever other parties can see it.
+ *
+ * A server's key is its credential — whoever presents it is that server — so it must never appear
+ * in anything sent out. A hash still tells servers apart without being usable to connect as one.
+ *
+ * @param {string} serverId the server's key
+ * @returns {string} a short, stable, non-reversible id
+ */
+function publicIdFor(serverId) {
+  return crypto.createHash("sha256").update(serverId).digest("hex").slice(0, 12);
+}
+
+/**
+ * @param {string} [forServerId] the server receiving the roster, whose own players are left out.
+ *     It already knows who is on it, and leaving them out here means a plugin need not recognise
+ *     its own entries, which it could once do only by comparing against its key.
+ */
+function rosterFrame(forServerId) {
   const players = [];
 
   for (const [serverId, server] of servers) {
+    if (serverId === forServerId) continue;
     for (const player of server.players.values()) {
-      players.push({ uuid: player.uuid, name: player.name, serverId, server: server.label });
+      players.push({
+        uuid: player.uuid,
+        name: player.name,
+        serverId: publicIdFor(serverId),
+        server: server.label,
+      });
     }
   }
   return { type: "ROSTER", players };
 }
 
 function broadcastRoster() {
-  const frame = rosterFrame();
-  for (const server of servers.values()) {
-    send(server.ws, frame);
+  for (const [serverId, server] of servers) {
+    send(server.ws, rosterFrame(serverId));
   }
+
+  const frame = rosterFrame();
 
   const forWatchers = JSON.stringify({ type: "ROSTER", players: frame.players });
   for (const watcher of watchers) {
@@ -127,15 +152,96 @@ function labelFor(message) {
   return label.slice(0, 32) || "Server";
 }
 
-function handleHello(ws, serverId, message) {
-  const existing = servers.get(serverId);
+/**
+ * How long a server already holding a key has to answer a ping before a second connection with
+ * that key is taken for a reconnect rather than a copy. Overridable so tests need not wait.
+ */
+function cloneProbeMs() {
+  return Number(process.env.CHESS_CLONE_PROBE_MS) || 5000;
+}
 
-  // A reconnect after a half-open socket, or a second server misconfigured with the same id.
-  // Either way the newest connection wins and the old one is closed, so the id stays unique.
-  if (existing && existing.ws !== ws) {
-    existing.ws.close(1000, "replaced by a newer connection");
+/** @returns {Promise<boolean>} whether the socket answers a ping within the timeout */
+function answersPing(ws, timeoutMs) {
+  return new Promise((resolve) => {
+    if (!ws || ws.readyState !== 1) {
+      resolve(false);
+      return;
+    }
+
+    let settled = false;
+    let timer = null;
+    const onPong = () => finish(true);
+    const finish = (alive) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (typeof ws.removeListener === "function") ws.removeListener("pong", onPong);
+      resolve(alive);
+    };
+
+    timer = setTimeout(() => finish(false), timeoutMs);
+    ws.once("pong", onPong);
+    try {
+      ws.ping();
+    } catch {
+      finish(false);
+    }
+  });
+}
+
+/** Refuses a connection whose key another live server already holds. */
+function rejectDuplicateKey(ws, serverId, holder) {
+  const reason = "another server is already connected with this server key";
+  console.warn(
+    `[chess] ${serverId} refused a second connection from ${ws.chessRemoteAddr || "an unknown address"}; ` +
+      `the key is already held from ${holder.ip || "an unknown address"}`,
+  );
+  send(ws, { type: "REJECTED", code: "DUPLICATE_KEY", reason });
+  ws.close(1008, reason);
+}
+
+/**
+ * Admits a server's hello, first deciding whether a second connection with an already-held key is
+ * a reconnect or a copy.
+ *
+ * The rule used to be that the newest connection wins. That is right for a reconnect, but for two
+ * servers whose settings.yml was copied from one to the other it never settles: each evicts the
+ * other, the evicted one reconnects five seconds later and evicts it back, and the roster flips
+ * between their player lists for as long as both run. So the holder is asked first. If it
+ * answers, the newcomer is the copy and is refused with DUPLICATE_KEY — a current plugin then
+ * mints a fresh key and rejoins, and an older one stops retrying instead of flapping. If it does
+ * not answer, it was a half-open socket and the newcomer takes its place.
+ *
+ * @returns {Promise<void>} settled once the hello has been admitted or refused
+ */
+function handleHello(ws, serverId, message) {
+  const holder = servers.get(serverId);
+
+  if (!holder || holder.ws === ws || holder.ws.readyState !== 1) {
+    acceptHello(ws, serverId, message);
+    return Promise.resolve();
   }
 
+  return answersPing(holder.ws, cloneProbeMs()).then((alive) => {
+    if (ws.readyState !== 1) return; // The newcomer left while the holder was being asked.
+
+    const current = servers.get(serverId);
+    if (current === holder && alive) {
+      rejectDuplicateKey(ws, serverId, holder);
+      return;
+    }
+    if (current === holder) {
+      console.log(`[chess] ${serverId} holder stopped answering; the new connection replaces it`);
+      holder.ws.terminate();
+    } else if (current && current.ws !== ws && current.ws.readyState === 1) {
+      rejectDuplicateKey(ws, serverId, current); // Another connection claimed it meanwhile.
+      return;
+    }
+    acceptHello(ws, serverId, message);
+  });
+}
+
+function acceptHello(ws, serverId, message) {
   const players = new Map();
   for (const player of message.players || []) {
     if (player && player.uuid && player.name && players.size < MAX_PLAYERS_PER_SERVER) {
@@ -309,7 +415,42 @@ function attachWatchers(wss) {
 
 /** @returns {Array} every live game, newest update first, for the dashboard */
 function liveGames() {
-  return [...games.values()].sort((a, b) => b.updatedAt - a.updatedAt);
+  return [...games.values()]
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+    .map((game) => ({ ...game, serverId: publicIdFor(game.serverId) }));
+}
+
+/**
+ * Routes a frame from a server connection.
+ *
+ * Only the connection currently holding a key may change what the hub knows about that server. A
+ * copy waiting to be refused, or a socket that has been replaced, can still deliver frames; without
+ * this check it would rewrite the live server's players and games in the meantime.
+ *
+ * @returns {Promise<void>|undefined} the pending admission for a hello, otherwise nothing
+ */
+function dispatch(ws, serverId, message) {
+  if (message.type === "HELLO") {
+    return handleHello(ws, serverId, message);
+  }
+
+  const holder = servers.get(serverId);
+  if (!holder || holder.ws !== ws) return undefined;
+
+  switch (message.type) {
+    case "PRESENCE":
+      handlePresence(serverId, message);
+      break;
+    case "GAME":
+      handleGame(serverId, message);
+      break;
+    case "GAME_ENDED":
+      handleGameEnded(serverId, message);
+      break;
+    default:
+      console.warn(`[chess] ${serverId} sent unknown frame '${message.type}'`);
+  }
+  return undefined;
 }
 
 /**
@@ -349,21 +490,9 @@ function attach(wss) {
         return;
       }
 
-      switch (message.type) {
-        case "HELLO":
-          handleHello(ws, serverId, message);
-          break;
-        case "PRESENCE":
-          handlePresence(serverId, message);
-          break;
-        case "GAME":
-          handleGame(serverId, message);
-          break;
-        case "GAME_ENDED":
-          handleGameEnded(serverId, message);
-          break;
-        default:
-          console.warn(`[chess] ${serverId} sent unknown frame '${message.type}'`);
+      const pending = dispatch(ws, serverId, message);
+      if (pending && typeof pending.catch === "function") {
+        pending.catch((error) => console.warn(`[chess] ${serverId} hello failed: ${error.message}`));
       }
     });
 
@@ -398,9 +527,12 @@ function attach(wss) {
 module.exports = {
   attach,
   attachWatchers,
+  dispatch,
+  handleHello,
   broadcastGames,
   watchers,
   rosterFrame,
+  publicIdFor,
   isUsableKey,
   addressFor,
   serverAddressForPlayer,
