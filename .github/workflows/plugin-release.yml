@@ -322,8 +322,9 @@ jobs:
                 :version21_6:neoforge:build :version21_9:fabric:build :version21_9:neoforge:build :version21:neoforge:build \
                 :version26_1:fabric:build :version26_1:neoforge:build \
                 :version26_2:fabric:build :version26_2:neoforge:build \
+                :version26_3:fabric:build :version26_3:neoforge:build \
                 --no-daemon
-              # Nine canonical artifacts. All land on the GitHub release; the Modrinth
+              # Eleven canonical artifacts. All land on the GitHub release; the Modrinth
               # publisher picks its own subset per listing via asset_pattern.
               cp "version21_6/fabric/build/libs/CrowBar-1.21.6-1.21.8-${VERSION}.jar" "$assets_dir/"
               cp "version21_6/neoforge/build/libs/CrowBar-1.21.6-1.21.8-neoforge-${VERSION}.jar" "$assets_dir/"
@@ -334,6 +335,8 @@ jobs:
               cp "version26_1/neoforge/build/libs/CrowBar-26.1.x-neoforge-${VERSION}.jar" "$assets_dir/"
               cp "version26_2/fabric/build/libs/CrowBar-26.x-${VERSION}.jar" "$assets_dir/"
               cp "version26_2/neoforge/build/libs/CrowBar-26.2.x-neoforge-${VERSION}.jar" "$assets_dir/"
+              cp "version26_3/fabric/build/libs/CrowBar-26.3.x-${VERSION}.jar" "$assets_dir/"
+              cp "version26_3/neoforge/build/libs/CrowBar-26.3.x-neoforge-${VERSION}.jar" "$assets_dir/"
               ;;
             GPExpansion)
               mvn --batch-mode package -DskipTests

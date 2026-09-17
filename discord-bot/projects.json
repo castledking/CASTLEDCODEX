@@ -31,7 +31,7 @@
       "github_repo": "CrowBar",
       "avatar_url": "https://castled.codes/assets/crowbar.png",
       "color": 5793266,
-      "notes_url": "https://modrinth.com/mod/crowbar/version/{version}+mc26.2",
+      "notes_url": "https://modrinth.com/mod/crowbar/version/{version}+mc26.3",
       "download_links": [
         { "label": "Modrinth", "url": "https://modrinth.com/mod/crowbar" },
         { "label": "GitHub", "url": "https://github.com/castledking/CrowBar/releases" }
