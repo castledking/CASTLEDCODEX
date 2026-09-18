@@ -68,14 +68,19 @@ AllowShapedSubClaims: false[/CODE]
   - [ICODE]/claim distance toggle[/ICODE] — While standing in your own claim, toggle whether ALL players can bypass minimum distance for that claim.
   - Existing nearby claims auto-grant neighbor trust to each other, cleaned up automatically when claims are abandoned.
 
+- [B]Scroll Resize[/B]
+  [ICODE]/scrollresize[/ICODE]
+  Resize a claim or subdivision with your mouse wheel while holding the claim tool, with a live preview of the new boundary. Scrolling up pushes the side you are facing away from you, scrolling down pulls it toward you. Right-click applies the resize; left-click, drop, or swapping hands cancels it. Works on 3D subdivisions and shaped claims, down to a single block.
+
 - [B]Wither Explosion Toggle[/B]
   [ICODE]/witherexplosions[/ICODE]
   Use this command to toggle wither explosions inside your claim.
 
 [SIZE=4][B]Subtle Changes[/B][/SIZE]
 [LIST]
-[*][B]Per-Player Locale[/B]: Enabled by default. Players receive messages in their client language when a translation is available, falling back to English. Supported languages: Spanish, Portuguese (Brazil), German, French, Russian, Japanese, Chinese (Simplified), Ukrainian, Polish, Turkish. Disable with [ICODE]PerPlayerLocale: false[/ICODE] in config.yml.
+[*][B]Per-Player Locale[/B]: Enabled by default. Players receive messages in their client language when a translation is available, falling back to English. See [B]Supported Languages[/B] below for the full list. Disable with [ICODE]PerPlayerLocale: false[/ICODE] in config.yml.
 [*][B]Action Bar Messages[/B]: You can now define a list of message keys that should be chosen to be shown in the action bar instead of chat.
+[*][B]Rate Limited Messages[/B]: Denials that repeat on their own — an arrow bouncing off a claimed decorated pot, a swing at a claimed animal, a piston placed outside a claim — are sent at most once per 10 seconds, counted separately for each message so one denial never hides another.
 [*]Resizing a claim now selects it and is accessible using common commands like [ICODE]/claim abandon[/ICODE] or [ICODE]/claim trust[/ICODE] during that resize session
 [*][ICODE]/restrictsubclaim[/ICODE] while standing in main claims now instantly restricts all subdivisions inside
 [*][ICODE]/trustlist[/ICODE] now shows inherited permissions
@@ -86,6 +91,26 @@ AllowShapedSubClaims: false[/CODE]
 [*]Works with Spigot, Paper, Purpur, and Folia
 [*]Maintains all anti-grief protections
 [/LIST]
+
+[SIZE=5][B]Supported Languages[/B][/SIZE]
+GriefPrevention3D ships with translations for every language below. Set one for the whole server with [ICODE]Locale:[/ICODE] in config.yml, or leave [ICODE]PerPlayerLocale: true[/ICODE] and each player is served their own client language, falling back to English.
+[LIST]
+[*][ICODE]en[/ICODE] — English
+[*][ICODE]cs_CZ[/ICODE] — Czech
+[*][ICODE]de_DE[/ICODE] — German
+[*][ICODE]es[/ICODE] — Spanish
+[*][ICODE]fr_FR[/ICODE] — French
+[*][ICODE]ja_JP[/ICODE] — Japanese
+[*][ICODE]ms_MY[/ICODE] — Malay
+[*][ICODE]pl_PL[/ICODE] — Polish
+[*][ICODE]pt_BR[/ICODE] — Portuguese (Brazil)
+[*][ICODE]ru_RU[/ICODE] — Russian
+[*][ICODE]tr_TR[/ICODE] — Turkish
+[*][ICODE]uk_UA[/ICODE] — Ukrainian
+[*][ICODE]zh_CN[/ICODE] — Chinese (Simplified)
+[*][ICODE]en_PT[/ICODE] — Pirate Speak
+[/LIST]
+See the [URL='https://github.com/castledking/GriefPrevention3D/wiki/Locale']Locale guide[/URL] for how to customise messages or add a language of your own.
 
 [SIZE=5][B]Supported Platforms: Spigot, Paper, Purpur, and Folia.[/B][/SIZE]
 [B]GriefPrevention3D targets and supports 1.8 - latest available version of these platforms.[/B]
