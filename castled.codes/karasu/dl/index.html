@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Downloads — Karasu</title>
+        <meta
+            name="description"
+            content="Download Karasu — a Minecraft plugin inspired by Itachi's crow morphing, with animated ModelEngine crow models."
+        />
+        <link rel="icon" href="/assets/logo.ico" />
+        <link rel="stylesheet" href="/css/style.css?v=22" />
+        <style>
+            .karasu-dl {
+                max-width: 760px;
+                margin: 0 auto;
+                padding: 2.5rem 1.5rem 4rem;
+            }
+            .karasu-dl__back {
+                display: inline-block;
+                margin-bottom: 1.5rem;
+                font-size: 0.85rem;
+                color: var(--text-muted);
+            }
+            .karasu-dl__hero {
+                display: flex;
+                align-items: center;
+                gap: 1.25rem;
+                margin-bottom: 2rem;
+            }
+            .karasu-dl__hero img {
+                width: 90px;
+                height: 90px;
+                object-fit: cover;
+                border-radius: 12px;
+                border: 1px solid var(--border);
+                flex-shrink: 0;
+            }
+            .karasu-dl__hero h1 {
+                margin: 0 0 0.25rem;
+                font-size: 2rem;
+                letter-spacing: -0.03em;
+                color: #e5242b;
+            }
+            .karasu-dl__hero p {
+                margin: 0;
+                color: var(--text-muted);
+            }
+            .karasu-dl__row {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 1rem;
+                flex-wrap: wrap;
+            }
+            .karasu-dl__steps {
+                color: var(--text-muted);
+                margin: 1rem 0 0.75rem;
+                padding-left: 1.25rem;
+                line-height: 1.8;
+            }
+            .karasu-dl code {
+                font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                font-size: 0.8rem;
+                background: var(--bg-hover);
+                border: 1px solid var(--border);
+                border-radius: 6px;
+                padding: 0.1rem 0.4rem;
+                word-break: break-all;
+            }
+        </style>
+    </head>
+    <body>
+        <main class="karasu-dl">
+            <a class="karasu-dl__back" href="/">&larr; CASTLED CODEX</a>
+
+            <div class="karasu-dl__hero">
+                <img src="/assets/karasu.png" alt="Karasu" />
+                <div>
+                    <h1>Karasu</h1>
+                    <p>Morph into a flock of crows, inspired by Itachi — powered by ModelEngine.</p>
+                </div>
+            </div>
+
+            <section class="content-card">
+                <div class="karasu-dl__row">
+                    <h2>Plugin</h2>
+                    <div class="download-block">
+                        <a class="btn-download" href="/karasu/dl/Karasu.zip" download>Download</a>
+                        <div class="download-meta">ZIP &middot; ~3.9&nbsp;MB</div>
+                    </div>
+                </div>
+                <p style="color: var(--text-muted); margin: 1rem 0 0;">
+                    Turns players into animated crows that switch between standing and flying
+                    models, with automatic transformation on teleport and spectator mode, plus
+                    <code>/crow spawn</code> to summon crows at your location.
+                </p>
+            </section>
+
+            <section class="content-card" id="install">
+                <h2>Installation</h2>
+                <p style="color: var(--text-muted); margin: 1rem 0 0;">
+                    The zip contains <code>Karasu.jar</code>, <code>ModelEngine-4.1.0.jar</code>,
+                    and a <code>ModelEngine</code> folder with the crow models.
+                </p>
+                <ol class="karasu-dl__steps">
+                    <li>Put <code>Karasu.jar</code> and <code>ModelEngine-4.1.0.jar</code> in <code>plugins/</code></li>
+                    <li>Put the <code>ModelEngine</code> folder in <code>plugins/</code></li>
+                    <li>Restart the server</li>
+                </ol>
+                <p style="color: var(--text-muted); margin: 0;">
+                    If you already have a <code>plugins/ModelEngine</code> folder, merge the
+                    <code>blueprints</code> into it rather than replacing it.
+                </p>
+            </section>
+        </main>
+    </body>
+</html>
