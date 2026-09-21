@@ -294,9 +294,12 @@ jobs:
                 "mc1.21.9-1.21.11"
                 "mc26.1.x"
                 "mc26.2.x"
+                "mc26.3.x"
               )
+              # The Fabric jars moved to fabric/build/libs/ when Axion gained its
+              # NeoForge subproject; the root build/libs holds only the manifest.
               for range_tag in "${range_tags[@]}"; do
-                mod_jar="build/libs/${range_tag}/Axion-v${VERSION}-${range_tag}.jar"
+                mod_jar="fabric/build/libs/${range_tag}/Axion-v${VERSION}-${range_tag}.jar"
                 paper_jar="paper-plugin/build/libs/${range_tag}/AxionPaper-v${VERSION}-${range_tag}.jar"
                 for artifact in "$mod_jar" "$paper_jar"; do
                   if [ ! -f "$artifact" ]; then
@@ -305,6 +308,24 @@ jobs:
                   fi
                   cp "$artifact" "$assets_dir/"
                 done
+              done
+
+              # NeoForge exists for the 1.21.6+ ranges only: there is no NeoForge
+              # for 1.21.9 (the series jumps 21.8.x -> 21.10.x) and none for any
+              # 26.x. The download page reads these names out of the release
+              # manifest, so a missing upload leaves its buttons pointing nowhere.
+              neoforge_dirs=(
+                "mc1.21.6-1.21.8"
+                "mc1.21.9-1.21.10"
+                "mc1.21.11"
+              )
+              for neoforge_dir in "${neoforge_dirs[@]}"; do
+                neoforge_jar="neoforge/build/libs/${neoforge_dir}/AxionNeoForge-v${VERSION}-${neoforge_dir}.jar"
+                if [ ! -f "$neoforge_jar" ]; then
+                  echo "::error::Missing Axion release artifact: $neoforge_jar"
+                  exit 1
+                fi
+                cp "$neoforge_jar" "$assets_dir/"
               done
               ;;
             CrowBar)
