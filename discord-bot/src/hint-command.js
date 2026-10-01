@@ -54,6 +54,12 @@ export const HINTS = {
     github: 'https://github.com/castledking/Allium/releases',
     modrinth: 'https://modrinth.com/plugin/allium-essentials',
   },
+  karasu: {
+    name: 'Karasu',
+    icon: 'https://castled.codes/assets/karasu.png',
+    github: 'https://github.com/castledking/Karasu/releases',
+    modrinth: 'https://modrinth.com/plugin/karasu',
+  },
 };
 
 function buildHintReply(key) {

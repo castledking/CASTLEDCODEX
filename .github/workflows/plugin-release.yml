@@ -16,6 +16,7 @@ on:
           - GPExpansion + CrowBar
           - GriefPrevention3D
           - Chess
+          - Karasu
       version:
         description: Version without the v prefix, for example 18.0.7 (the primary plugin's version in a combined release)
         required: true
