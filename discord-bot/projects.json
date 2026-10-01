@@ -86,7 +86,7 @@
       "download_links": [
         { "label": "Modrinth", "url": "https://modrinth.com/plugin/karasu" },
         { "label": "SpigotMC", "url": "https://www.spigotmc.org/resources/karasu.138705/" },
-        { "label": "Hangar", "url": "https://hangar.papermc.io/Karasu/Karasu" },
+        { "label": "Hangar", "url": "https://hangar.papermc.io/castledking/Karasu" },
         { "label": "GitHub", "url": "https://github.com/castledking/Karasu/releases" }
       ]
     }
