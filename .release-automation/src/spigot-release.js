@@ -590,6 +590,17 @@ async function release() {
       if (cookiesB64) {
         loggedIn = await loadCookies(page, cookiesB64);
         if (loggedIn) loggedIn = await verifyAuth(page);
+        if (!loggedIn) {
+          // The cookies load without error but no longer authenticate. XenForo keeps the session
+          // server-side, so the cookie jar stays valid while the session behind it is gone, and
+          // the only symptom here is a missing logout link. Falling through to the login form does
+          // not recover: headless Chrome trips Cloudflare's managed challenge and the submission
+          // times out, so the real cause is a stale SPIGOT_COOKIES secret buried under a
+          // navigation timeout. Say so here, where it is still true.
+          log('WARN: cookies loaded but did not authenticate (no logout link).');
+          log('WARN: the SPIGOT_COOKIES secret is stale. Refresh it from a logged-in browser');
+          log('WARN: session and re-run; the login fallback will not work from headless Chrome.');
+        }
       }
       if (!loggedIn) await login(page, username, password);
       await submitToSpigotmc(page, finalResourceId, version, title, bbcodeBody, downloadUrl, dryRun);
@@ -597,7 +608,18 @@ async function release() {
       await screenshot(page, 'error-spigot');
       await dumpLoginDebug(page).catch(() => {});
       log('SpigotMC error:', err.message);
-      if (!dryRun) throw err;
+      if (!dryRun) {
+        const challenged = /cloudflare|just a moment|verification/i.test(
+          (await page.title().catch(() => '')) + ' ' + err.message
+        );
+        if (challenged) {
+          log('');
+          log('SpigotMC is behind a Cloudflare bot challenge, which headless Chrome cannot pass.');
+          log('This is almost always the stale-cookie path above rather than a SpigotMC outage:');
+          log('refresh the SPIGOT_COOKIES secret from a logged-in browser session and re-run.');
+        }
+        throw err;
+      }
     } finally {
       await browser.close();
     }
