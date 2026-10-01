@@ -176,6 +176,12 @@ jobs:
               echo "cache=gradle" >> "$GITHUB_OUTPUT"
               echo "docs_name=Chess" >> "$GITHUB_OUTPUT"
               ;;
+            Karasu)
+              echo "default_ref=main" >> "$GITHUB_OUTPUT"
+              echo "java=25" >> "$GITHUB_OUTPUT"
+              echo "cache=maven" >> "$GITHUB_OUTPUT"
+              echo "docs_name=Karasu" >> "$GITHUB_OUTPUT"
+              ;;
             *)
               echo "::error::Unsupported repository: $REPO_NAME"
               exit 1
@@ -260,6 +266,33 @@ jobs:
           extra_modrinth_jars=()
 
           case "$REPO_NAME" in
+            Karasu)
+              mvn install -DskipTests -B
+              # maven-shade-plugin writes the shipped jar to target/Karasu.jar (its <finalName>).
+              # target/Karasu-<version>.jar is the un-shaded thin jar and must never be shipped.
+              jar="target/Karasu.jar"
+              if [ ! -f "$jar" ]; then
+                echo "::error::Shaded jar $jar not found — shade plugin did not run"
+                exit 1
+              fi
+              if unzip -l "$jar" | grep -q 'packetevents'; then
+                echo "::error::$jar bundles packetevents — it must stay a softdepend so the server's copy is used"
+                exit 1
+              fi
+              cp "$jar" "$assets_dir/Karasu.jar"
+
+              # The crow models BetterModel needs are not inside the jar: BetterModel loads them from
+              # its own models/ directory, so they ship as a separate archive the player unpacks there.
+              if [ ! -d models ]; then
+                echo "::error::models/ missing — the crow models are a required release asset"
+                exit 1
+              fi
+              models_zip="$RUNNER_TEMP/Karasu-models-${VERSION}.zip"
+              (cd models && zip -q -r "$models_zip" .)
+              cp "$models_zip" "$assets_dir/"
+              echo "$models_zip" >> "$artifacts_file"
+              echo "::notice::models archive attached as a separate file; install it in plugins/BetterModel/models"
+              ;;
             Allium)
               mvn install -DskipTests -B
               # maven-shade-plugin writes the fat jar to target/Allium.jar (its <finalName>).

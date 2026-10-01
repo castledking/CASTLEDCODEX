@@ -1,0 +1,18 @@
+message:
+  username: "Karasu"
+  avatar_url: "https://castled.codes/assets/karasu.png"
+embed:
+  author:
+    name: "Download on Modrinth"
+    url: "https://modrinth.com/plugin/karasu#download"
+    icon_url: "https://castled.codes/assets/modrinth.png"
+  title: "Karasu v1.0.0"
+  description: "Turns you into a crow. The crowd that scatters when you teleport arrives as crows instead of a particle puff.\n\nShips with BetterModel support, a ModelEngine fallback, and a `vanilla` bat mode for servers running no model plugin at all. The crow models are a separate archive: unpack `Karasu-models-1.0.0.zip` into `plugins/BetterModel/models/`."
+  color: 12413908
+  thumbnail:
+    url: "https://castled.codes/assets/karasu.png"
+  footer:
+    text: "Released via GitHub Actions"
+timestamp: true
+edit:
+  message_id: ""

@@ -55,5 +55,11 @@
       "dependency_type": "optional"
     }
   ],
-  "CrowBar": []
+  "CrowBar": [],
+  "Karasu": [
+    {
+      "project_id": "4h8rX3rt",
+      "dependency_type": "optional"
+    }
+  ]
 }

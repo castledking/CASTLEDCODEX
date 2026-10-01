@@ -6,7 +6,7 @@
         <title>Downloads — Karasu</title>
         <meta
             name="description"
-            content="Download Karasu — a Minecraft plugin inspired by Itachi's crow morphing, with animated ModelEngine crow models."
+            content="Download Karasu — a Minecraft plugin inspired by Itachi's crow morphing, with animated crow models for BetterModel."
         />
         <link rel="icon" href="/assets/logo.ico" />
         <link rel="stylesheet" href="/css/style.css?v=22" />
@@ -78,7 +78,7 @@
                 <img src="/assets/karasu.png" alt="Karasu" />
                 <div>
                     <h1>Karasu</h1>
-                    <p>Morph into a flock of crows, inspired by Itachi — powered by ModelEngine.</p>
+                    <p>Morph into a flock of crows, inspired by Itachi — powered by BetterModel.</p>
                 </div>
             </div>
 
@@ -87,30 +87,34 @@
                     <h2>Plugin</h2>
                     <div class="download-block">
                         <a class="btn-download" href="/karasu/dl/Karasu.zip" download>Download</a>
-                        <div class="download-meta">ZIP &middot; ~3.9&nbsp;MB</div>
+                        <div class="download-meta">ZIP &middot; ~80&nbsp;KB</div>
                     </div>
                 </div>
                 <p style="color: var(--text-muted); margin: 1rem 0 0;">
                     Turns players into animated crows that switch between standing and flying
-                    models, with automatic transformation on teleport and spectator mode, plus
-                    <code>/crow spawn</code> to summon crows at your location.
+                    models, with a swarm on every teleport. Draws with BetterModel, with a
+                    ModelEngine fallback, or as vanilla bats if you run no model plugin at all.
                 </p>
             </section>
 
             <section class="content-card" id="install">
                 <h2>Installation</h2>
                 <p style="color: var(--text-muted); margin: 1rem 0 0;">
-                    The zip contains <code>Karasu.jar</code>, <code>ModelEngine-4.1.0.jar</code>,
-                    and a <code>ModelEngine</code> folder with the crow models.
+                    The zip contains <code>Karasu.jar</code> and a <code>BetterModel</code>
+                    folder with the crow models. Model engines are not bundled; install
+                    BetterModel yourself.
                 </p>
                 <ol class="karasu-dl__steps">
-                    <li>Put <code>Karasu.jar</code> and <code>ModelEngine-4.1.0.jar</code> in <code>plugins/</code></li>
-                    <li>Put the <code>ModelEngine</code> folder in <code>plugins/</code></li>
+                    <li>Install <a href="https://modrinth.com/plugin/bettermodel" target="_blank" rel="noopener">BetterModel</a></li>
+                    <li>Put <code>Karasu.jar</code> in <code>plugins/</code></li>
+                    <li>Copy the <code>BetterModel</code> folder into <code>plugins/</code>, merging the <code>models</code> into your existing one</li>
                     <li>Restart the server</li>
                 </ol>
                 <p style="color: var(--text-muted); margin: 0;">
-                    If you already have a <code>plugins/ModelEngine</code> folder, merge the
-                    <code>blueprints</code> into it rather than replacing it.
+                    No model plugin? Set <code>model-engine: vanilla</code> in
+                    <code>config.yml</code> and the crow becomes a bat instead, with
+                    <a href="https://modrinth.com/plugin/libsdisguises" target="_blank" rel="noopener">LibsDisguises</a>
+                    for a proper disguise.
                 </p>
             </section>
         </main>
