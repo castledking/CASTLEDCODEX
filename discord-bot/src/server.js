@@ -125,9 +125,22 @@ export function startServer(client) {
     // A newly configured project may not exist in members' saved selections yet. Sync the
     // Updates role before enqueueing so its first release reaches those subscribers too.
     await syncRoleSubscribers(client, p.projectId);
-    stmts.enqueueProjectSubscribers.run(p.eventId, p.projectId);
 
-    res.status(202).json({ accepted: true, eventId: p.eventId });
+    // An inaugural release goes to everyone who subscribes to updates, not just the people who
+    // already had this project selected. Otherwise the first release of a plugin skips exactly
+    // the subscribers who curate their selection, which is the opposite of what a first release
+    // is for. Opt in per project with global_send_version, which is a single version so the
+    // override is spent after one release rather than becoming the project's permanent rule.
+    const projectCfg = projects[p.projectId];
+    const broadcast = projectCfg?.global_send_version === p.version;
+    if (broadcast) {
+      stmts.enqueueAllSubscribers.run(p.eventId);
+      console.log(`[Release] ${p.projectId} v${p.version} is its global_send_version: notifying all subscribers`);
+    } else {
+      stmts.enqueueProjectSubscribers.run(p.eventId, p.projectId);
+    }
+
+    res.status(202).json({ accepted: true, eventId: p.eventId, broadcast });
 
     // Update the global pinned embed on Discord
     updateGlobalMessage(client).catch(err => {

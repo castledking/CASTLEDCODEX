@@ -51,20 +51,6 @@
         { "label": "GitHub", "url": "https://github.com/castledking/Chess/releases" }
       ]
     },
-    "karasu": {
-      "name": "Karasu",
-      "channel_id": "1528335612526985296",
-      "github_repo": "Karasu",
-      "avatar_url": "https://castled.codes/assets/karasu.png",
-      "color": 12413908,
-      "notes_url": "https://modrinth.com/plugin/karasu/version/{version}",
-      "download_links": [
-        { "label": "Modrinth", "url": "https://modrinth.com/plugin/karasu" },
-        { "label": "SpigotMC", "url": "https://www.spigotmc.org/resources/karasu.138705/" },
-        { "label": "Hangar", "url": "https://hangar.papermc.io/castledking/Karasu" },
-        { "label": "GitHub", "url": "https://github.com/castledking/Karasu/releases" }
-      ]
-    },
     "gpexpansion": {
       "name": "GPExpansion",
       "channel_id": "1528335612526985296",
@@ -88,6 +74,21 @@
         { "label": "Modrinth", "url": "https://modrinth.com/plugin/griefprevention-3d-subdivisions" },
         { "label": "CurseForge", "url": "https://www.curseforge.com/minecraft/mc-mods/griefprevention-3d" },
         { "label": "Hangar", "url": "https://hangar.papermc.io/GriefPrevention3D/GriefPrevention3D" }
+      ]
+    },
+    "karasu": {
+      "name": "Karasu",
+      "global_send_version": "1.0.0",
+      "channel_id": "1528335612526985296",
+      "github_repo": "Karasu",
+      "avatar_url": "https://castled.codes/assets/karasu.png",
+      "color": 12413908,
+      "notes_url": "https://modrinth.com/plugin/karasu/version/{version}",
+      "download_links": [
+        { "label": "Modrinth", "url": "https://modrinth.com/plugin/karasu" },
+        { "label": "SpigotMC", "url": "https://www.spigotmc.org/resources/karasu.138705/" },
+        { "label": "Hangar", "url": "https://hangar.papermc.io/castledking/Karasu" },
+        { "label": "GitHub", "url": "https://github.com/castledking/Karasu/releases" }
       ]
     }
   }

@@ -150,9 +150,12 @@ const stmts = {
     UPDATE releases SET status = 'processed', processed_at = datetime('now') WHERE event_id = ?
   `),
 
+  // Every user who subscribed to updates at all, regardless of which projects they picked.
+  // Used for a project's inaugural release, where the audience is everyone rather than
+  // whoever had already selected the project before it existed.
   enqueueAllSubscribers: db.prepare(`
     INSERT OR IGNORE INTO delivery_jobs (event_id, user_id)
-    SELECT ?, user_id FROM user_subscriptions WHERE project_id = ?
+    SELECT ?, user_id FROM global_subscriptions
   `),
 
   nextDeliveryJobs: db.prepare(`
