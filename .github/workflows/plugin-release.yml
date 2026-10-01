@@ -291,8 +291,7 @@ jobs:
               models_zip="$RUNNER_TEMP/Karasu-models-${VERSION}.zip"
               (cd models && zip -q -r "$models_zip" .)
               cp "$models_zip" "$assets_dir/"
-              echo "$models_zip" >> "$artifacts_file"
-              echo "::notice::models archive attached as a separate file; install it in plugins/BetterModel/models"
+              echo "::notice::models archive built; install it in plugins/BetterModel/models"
               ;;
             Allium)
               mvn install -DskipTests -B
@@ -506,6 +505,12 @@ jobs:
           for extra_jar in "${extra_modrinth_jars[@]}"; do
             jar_paths="${jar_paths},${extra_jar}"
           done
+
+          # Supplementary non-jar assets (Karasu's model archive) ride along on the GitHub release
+          # only. This has to happen after primary_jar and jar_paths are read, or the archive would
+          # be handed to the marketplace steps as if it were the plugin. Those discover jars on their
+          # own from assets_dir, so they are unaffected.
+          find "$assets_dir" -type f ! -name "*.jar" | sort >> "$artifacts_file"
 
           {
             echo "artifacts_file=$artifacts_file"

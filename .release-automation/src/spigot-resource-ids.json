@@ -431,6 +431,20 @@
       "26.1","26.1.1","26.1.2","26.2","26.3"
     ],
     "loaders": ["bukkit","folia","paper","purpur","spigot"],
+    "curseforge": {
+      "project_id": 1690096,
+      "game_version_type_ids": [1],
+      "game_versions": [
+        "1.21.4","1.21.5","1.21.6","1.21.7","1.21.8","1.21.9","1.21.10","1.21.11",
+        "26.1","26.1.1","26.1.2","26.2","26.3"
+      ],
+      "loaders": ["Bukkit","Spigot","Paper","Purpur","Folia"],
+      "relations": {
+        "projects": [
+          {"slug": "bettermodel", "type": "optionalDependency"}
+        ]
+      }
+    },
     "dependencies": [
       {"dependency_type": "optional", "project_id": "4h8rX3rt"}
     ]
