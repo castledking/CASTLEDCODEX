@@ -144,7 +144,7 @@ test('a player resolves to the address their server dials in from', () => {
     players: new Map([['uuid-1', { uuid: 'uuid-1', name: 'Alice' }]]),
   });
 
-  assert.deepEqual(hub.serverAddressForPlayer('uuid-1'), { ip: '203.0.113.7', server: 'Survival' });
+  assert.deepEqual(hub.serverAddressForPlayer('uuid-1'), { ip: '203.0.113.7', port: null, server: 'Survival' });
   assert.equal(hub.serverAddressForPlayer('nobody'), null);
 
   hub.servers.clear();
@@ -168,21 +168,57 @@ test('the roster never carries server addresses', () => {
   hub.servers.clear();
 });
 
-test('a connection address prefers the forwarded header and unwraps IPv4-mapped forms', () => {
+test('a connection address is read back through the trusted proxies and unwraps IPv4-mapped forms', () => {
   const base = { socket: { remoteAddress: '172.17.0.1' } };
 
-  assert.equal(hub.addressFor({ ...base, headers: {} }), '172.17.0.1');
-  assert.equal(hub.addressFor({ ...base, headers: { 'x-forwarded-for': '203.0.113.7' } }), '203.0.113.7');
+  assert.equal(hub.addressFor({ ...base, headers: {} }, 2), '172.17.0.1');
   assert.equal(
-    hub.addressFor({ ...base, headers: { 'x-forwarded-for': '203.0.113.7, 10.0.0.1' } }),
+    hub.addressFor({ ...base, headers: { 'x-forwarded-for': '203.0.113.7, 104.23.160.51' } }, 2),
     '203.0.113.7',
-    'only the original client is wanted, not the proxy chain',
+    'Cloudflare then nginx: the address before both is the server',
+  );
+  assert.equal(
+    hub.addressFor({ ...base, headers: { 'x-forwarded-for': '203.0.113.7' } }, 0),
+    '172.17.0.1',
+    'with no trusted proxies the header is ignored',
   );
   assert.equal(
     hub.addressFor({ ...base, socket: { remoteAddress: '::ffff:203.0.113.7' }, headers: {} }),
     '203.0.113.7',
   );
   assert.equal(hub.addressFor({ ...base, socket: { remoteAddress: '::1' }, headers: {} }), '127.0.0.1');
+});
+
+test('a server cannot choose its own address by sending X-Forwarded-For', () => {
+  const req = {
+    socket: { remoteAddress: '172.17.0.1' },
+    // The first entry is what the server sent; Cloudflare appended the real address after it.
+    headers: { 'x-forwarded-for': '1.2.3.4, 203.0.113.7, 104.23.160.51' },
+  };
+
+  assert.equal(hub.addressFor(req, 2), '203.0.113.7');
+});
+
+test('the address lookup includes the game port a server reports', async () => {
+  process.env.CHESS_CLONE_PROBE_MS = '50';
+  hub.servers.clear();
+
+  await hub.dispatch(fakeServerSocket(), SHARED_KEY, {
+    type: 'HELLO', label: 'Minechester', port: 25569, players: TWO_PLAYERS,
+  });
+  assert.deepEqual(hub.serverAddressForPlayer('u1'), { ip: '203.0.113.7', port: 25569, server: 'Minechester' });
+
+  hub.servers.clear();
+  await hub.dispatch(fakeServerSocket(), SHARED_KEY, { type: 'HELLO', label: 'Old', players: TWO_PLAYERS });
+  assert.equal(hub.serverAddressForPlayer('u1').port, null, 'an older plugin sends no port');
+
+  for (const bad of [0, 70000, '25565', 25565.5]) {
+    hub.servers.clear();
+    await hub.dispatch(fakeServerSocket(), SHARED_KEY, { type: 'HELLO', label: 'x', port: bad, players: TWO_PLAYERS });
+    assert.equal(hub.serverAddressForPlayer('u1').port, null, `rejects ${JSON.stringify(bad)}`);
+  }
+
+  hub.servers.clear();
 });
 
 test('a watcher is sent the current games and roster as soon as it connects', () => {
@@ -310,4 +346,77 @@ test('frames from a connection that does not hold the key are ignored', async ()
   assert.equal(players.has('u9'), false, 'nor add its own');
 
   hub.servers.clear();
+});
+
+const GAME_FRAME = {
+  type: 'GAME', gameId: 'g-web', white: 'castledking', black: 'Alice',
+  whiteMillis: 60000, blackMillis: 60000, turn: 'white', fen: '8/8/8/8/8/8/8/8 w - - 0 1',
+};
+
+test('a dropped link keeps its games, marked offline, until the server republishes them', async () => {
+  process.env.CHESS_CLONE_PROBE_MS = '50';
+  process.env.CHESS_GAME_GRACE_MS = '10000';
+  hub.servers.clear();
+  hub.games.clear();
+
+  const first = fakeServerSocket();
+  await hub.dispatch(first, SHARED_KEY, { type: 'HELLO', label: 'Survival', players: TWO_PLAYERS });
+  hub.dispatch(first, SHARED_KEY, GAME_FRAME);
+
+  hub.handleServerClose(first, SHARED_KEY, 1006);
+
+  // Before, the game vanished here: the dashboard shut the board and every move was refused.
+  assert.equal(hub.games.has('g-web'), true, 'the game outlives the link');
+  assert.equal(hub.liveGames()[0].offline, true, 'and the dashboard is told it is waiting');
+  assert.equal(hub.isGameOffline('g-web'), true);
+  assert.equal(hub.sendMove('g-web', 'e2e4'), false, 'a move has nowhere to go yet');
+
+  const back = fakeServerSocket();
+  await hub.dispatch(back, SHARED_KEY, { type: 'HELLO', label: 'Survival', players: TWO_PLAYERS });
+  hub.dispatch(back, SHARED_KEY, GAME_FRAME);
+
+  assert.equal(hub.isGameOffline('g-web'), false, 'the republish brings it back online');
+  assert.equal(hub.sendMove('g-web', 'e2e4'), true);
+  assert.deepEqual(back.frames.at(-1), { type: 'WEB_MOVE', gameId: 'g-web', move: 'e2e4' });
+
+  hub.servers.clear();
+  hub.games.clear();
+  delete process.env.CHESS_GAME_GRACE_MS;
+});
+
+test('a held game the server does not bring back is dropped when the grace runs out', async () => {
+  process.env.CHESS_CLONE_PROBE_MS = '50';
+  process.env.CHESS_GAME_GRACE_MS = '30';
+  hub.servers.clear();
+  hub.games.clear();
+
+  const link = fakeServerSocket();
+  await hub.dispatch(link, SHARED_KEY, { type: 'HELLO', label: 'Survival', players: TWO_PLAYERS });
+  hub.dispatch(link, SHARED_KEY, GAME_FRAME);
+  hub.handleServerClose(link, SHARED_KEY, 1001);
+
+  await new Promise((resolve) => setTimeout(resolve, 80));
+
+  assert.equal(hub.games.has('g-web'), false, 'a restarted server no longer runs it');
+
+  hub.servers.clear();
+  delete process.env.CHESS_GAME_GRACE_MS;
+});
+
+test('a close from a connection that no longer holds the key changes nothing', async () => {
+  process.env.CHESS_CLONE_PROBE_MS = '50';
+  hub.servers.clear();
+  hub.games.clear();
+
+  const holder = fakeServerSocket();
+  await hub.dispatch(holder, SHARED_KEY, { type: 'HELLO', label: 'Survival', players: TWO_PLAYERS });
+  hub.dispatch(holder, SHARED_KEY, GAME_FRAME);
+
+  hub.handleServerClose(fakeServerSocket(), SHARED_KEY, 1006);
+
+  assert.equal(hub.servers.get(SHARED_KEY).ws, holder);
+  assert.equal(hub.isGameOffline('g-web'), false);
+
+  hub.servers.clear();
+  hub.games.clear();
 });

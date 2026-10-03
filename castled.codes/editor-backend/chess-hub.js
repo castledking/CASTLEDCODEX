@@ -17,6 +17,20 @@ const crypto = require("crypto");
 
 const HEARTBEAT_MS = 30_000;
 
+/**
+ * How long a server's games outlive its connection.
+ *
+ * Links drop now and then — a proxy recycling the socket, a blip on the server's network — and
+ * the server is back within seconds. Dropping its games at once closed the dashboard's board
+ * mid-game and refused every move until the server next republished, which it only does on its
+ * clock, so a web player whose turn it was could not get back in. Held games are marked offline
+ * and replaced by the server's own republish when it returns; anything it no longer runs, such as
+ * after a restart, is dropped once this runs out. Overridable so tests need not wait.
+ */
+function gameGraceMs() {
+  return Number(process.env.CHESS_GAME_GRACE_MS) || 90_000;
+}
+
 /** serverId -> { ws, token, players: Map<uuid, {uuid, name}> } */
 const servers = new Map();
 
@@ -74,17 +88,43 @@ function normalizeAddress(value) {
   return value.startsWith("::ffff:") ? value.slice(7) : value;
 }
 
+/** How many proxies in front of the hub add themselves to X-Forwarded-For. Set by attach(). */
+let trustedProxies = 0;
+
 /**
  * Where a server's connection arrived from.
  *
- * Behind a proxy the socket only shows the proxy, so the forwarded header wins when there is
- * one. Either way this is the address of the Minecraft server's own outbound connection — the
- * machine hosting it — never a player's home address, which the hub never sees at all.
+ * Behind proxies the socket only shows the nearest one, so the address is read from
+ * X-Forwarded-For — but counted back from the end by the number of proxies that are trusted,
+ * not taken from the front. The front of the header is whatever the client sent, so a server
+ * could otherwise claim any address it liked. This matches how the admin login resolves its
+ * client address.
+ *
+ * Either way this is the address of the Minecraft server's own outbound connection — the machine
+ * hosting it — never a player's home address, which the hub never sees at all.
+ *
+ * @param {import("http").IncomingMessage} req the upgrade request
+ * @param {number} [hops] how many trusted proxies sit in front, defaulting to the attached setting
  */
-function addressFor(req) {
+function addressFor(req, hops = trustedProxies) {
+  const peer = normalizeAddress((req.socket && req.socket.remoteAddress) || "");
   const header = req.headers["x-forwarded-for"];
-  const forwarded = typeof header === "string" ? header.split(",")[0].trim() : "";
-  return normalizeAddress(forwarded || (req.socket && req.socket.remoteAddress) || "");
+  if (!hops || typeof header !== "string") return peer;
+
+  const chain = header
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  chain.push(peer);
+  return normalizeAddress(chain[Math.max(0, chain.length - 1 - hops)]);
+}
+
+/**
+ * @param {unknown} value the port a server reported in its hello
+ * @returns {number|null} the port, or null when missing or not a valid port
+ */
+function portFor(value) {
+  return Number.isInteger(value) && value >= 1 && value <= 65535 ? value : null;
 }
 
 function reject(ws, reason) {
@@ -249,7 +289,13 @@ function acceptHello(ws, serverId, message) {
     }
   }
 
-  servers.set(serverId, { ws, players, label: labelFor(message), ip: ws.chessRemoteAddr || "" });
+  servers.set(serverId, {
+    ws,
+    players,
+    label: labelFor(message),
+    ip: ws.chessRemoteAddr || "",
+    port: portFor(message.port),
+  });
   ws.chessServerId = serverId;
 
   console.log(`[chess] ${serverId} connected with ${players.size} player(s)`);
@@ -294,11 +340,55 @@ function handleGameEnded(serverId, message) {
 }
 
 /** Forgets every game a server was running, for when it disconnects. */
-function dropGamesOf(serverId) {
-  for (const [gameId, game] of games) {
-    if (game.serverId === serverId) games.delete(gameId);
+/**
+ * Keeps a disconnected server's games listed, marked offline, for the grace period.
+ *
+ * A game the server republishes after reconnecting is rewritten without the mark, so only games
+ * the server has stopped running are still marked when the period ends. Each game remembers when
+ * it went offline, so an earlier outage's timer cannot cut a later outage's grace short.
+ */
+function holdGamesOf(serverId) {
+  const since = Date.now();
+  for (const game of games.values()) {
+    if (game.serverId === serverId) game.offlineSince = since;
   }
   broadcastGames();
+
+  const grace = gameGraceMs();
+  const timer = setTimeout(() => {
+    let dropped = false;
+    for (const [gameId, game] of games) {
+      if (game.serverId === serverId && game.offlineSince && Date.now() - game.offlineSince >= grace) {
+        games.delete(gameId);
+        dropped = true;
+      }
+    }
+    if (dropped) broadcastGames();
+  }, grace);
+  if (typeof timer.unref === "function") timer.unref();
+}
+
+/** @returns {boolean} whether the game is being held while its server reconnects */
+function isGameOffline(gameId) {
+  const game = games.get(gameId);
+  return Boolean(game && game.offlineSince);
+}
+
+/**
+ * Forgets a server whose connection closed, if that connection was still the one holding its key.
+ *
+ * @param {import("ws").WebSocket} ws the connection that closed
+ * @param {string} serverId its key
+ * @param {number} [code] the close code, logged to tell a clean shutdown from a dropped link
+ */
+function handleServerClose(ws, serverId, code) {
+  const server = servers.get(serverId);
+  if (!server || server.ws !== ws) return;
+
+  servers.delete(serverId);
+  holdGamesOf(serverId);
+  console.log(`[chess] ${serverId} disconnected (${code || "no close code"})`);
+  broadcastRoster();
 }
 
 function handlePresence(serverId, message) {
@@ -326,12 +416,13 @@ function handlePresence(serverId, message) {
  * authenticates before it can.
  *
  * @param {string} uuid the player to look up
- * @returns {{ip: string, server: string}|null} the server's address and label, or null
+ * @returns {{ip: string, port: number|null, server: string}|null} the server's address, the game
+ *     port it reported (null from plugins older than 1.0.8), and its label, or null
  */
 function serverAddressForPlayer(uuid) {
   for (const server of servers.values()) {
     if (!server.players.has(uuid)) continue;
-    return { ip: server.ip || "", server: server.label };
+    return { ip: server.ip || "", port: server.port || null, server: server.label };
   }
   return null;
 }
@@ -408,16 +499,41 @@ function attachWatchers(wss) {
     ws.send(JSON.stringify({ type: "GAMES", games: liveGames() }));
     ws.send(JSON.stringify({ type: "ROSTER", players: rosterFrame().players }));
 
+    ws.isAlive = true;
+    ws.on("pong", () => {
+      ws.isAlive = true;
+    });
     ws.on("close", () => watchers.delete(ws));
     ws.on("error", () => watchers.delete(ws));
   });
+
+  // The site sits behind Cloudflare, which closes a WebSocket that carries nothing for 100
+  // seconds. A dashboard between games can go that long without a frame, so it was reconnecting
+  // every few minutes; a ping keeps it open, and a watcher that stops answering is cleared out.
+  const heartbeat = setInterval(() => {
+    for (const watcher of watchers) {
+      if (watcher.isAlive === false) {
+        watcher.terminate();
+        watchers.delete(watcher);
+        continue;
+      }
+      watcher.isAlive = false;
+      if (typeof watcher.ping === "function") watcher.ping();
+    }
+  }, HEARTBEAT_MS);
+  if (typeof heartbeat.unref === "function") heartbeat.unref();
+  wss.on("close", () => clearInterval(heartbeat));
 }
 
 /** @returns {Array} every live game, newest update first, for the dashboard */
 function liveGames() {
   return [...games.values()]
     .sort((a, b) => b.updatedAt - a.updatedAt)
-    .map((game) => ({ ...game, serverId: publicIdFor(game.serverId) }));
+    .map(({ offlineSince, ...game }) => ({
+      ...game,
+      serverId: publicIdFor(game.serverId),
+      offline: Boolean(offlineSince),
+    }));
 }
 
 /**
@@ -457,8 +573,11 @@ function dispatch(ws, serverId, message) {
  * Attaches the chess hub to an existing WebSocket server.
  *
  * @param {import("ws").Server} wss the WebSocket server to serve this path on
+ * @param {{trustedProxies?: number}} [options] how many proxies in front of the hub append to
+ *     X-Forwarded-For, so a server's real address can be told from one it made up
  */
-function attach(wss) {
+function attach(wss, options = {}) {
+  trustedProxies = Number.isInteger(options.trustedProxies) ? options.trustedProxies : 0;
   wss.on("connection", (ws, req) => {
     const url = new URL(req.url, "http://localhost");
     if (url.pathname !== "/api/chess/ws") {
@@ -496,15 +615,7 @@ function attach(wss) {
       }
     });
 
-    ws.on("close", () => {
-      const server = servers.get(serverId);
-      if (server && server.ws === ws) {
-        servers.delete(serverId);
-        dropGamesOf(serverId);
-        console.log(`[chess] ${serverId} disconnected`);
-        broadcastRoster();
-      }
-    });
+    ws.on("close", (code) => handleServerClose(ws, serverId, code));
   });
 
   // Drop half-open sockets, otherwise a server that vanished without closing keeps its players
@@ -538,6 +649,8 @@ module.exports = {
   serverAddressForPlayer,
   sendChallenge,
   sendMove,
+  isGameOffline,
+  handleServerClose,
   liveGames,
   servers,
   games,

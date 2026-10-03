@@ -33,7 +33,7 @@
   var folderIndexBuildPromise = null;
   var folderJumpMatches = [];
   var folderJumpSelectedIndex = -1;
-  var findState = null;  // { query, caseSensitive, allMatches, currentIndex, markers, currentMarker } for the find/replace widget
+  var findState = null;  // { query, caseSensitive, allMatches, currentIndex, markers, currentMarker, term } for the find/replace widget; term is the search term that produced the matches, a RegExp once the whitespace-tolerant pass took over
   var untitledCounter = 0;
 
   var NODE_PRESETS = {
@@ -955,7 +955,8 @@
         allMatches: [],
         currentIndex: -1,
         markers: [],
-        currentMarker: null
+        currentMarker: null,
+        term: null
       };
     }
     bar.classList.remove("hidden");
@@ -999,12 +1000,37 @@
     var countEl = el("editor-find-count");
     if (!countEl) return;
     var total = findState ? findState.allMatches.length : 0;
+    var loose = !!(findState && findState.term instanceof RegExp);
     if (total === 0) {
       countEl.textContent = findState && findState.query ? "No results" : "";
+      countEl.title = "";
       return;
     }
     var current = findState.currentIndex >= 0 ? findState.currentIndex + 1 : 0;
-    countEl.textContent = current + "/" + total;
+    countEl.textContent = current + "/" + total + (loose ? " ~" : "");
+    countEl.title = loose ? "No exact match - line breaks and spacing ignored." : "";
+  }
+
+  function collectSearchMatches(cursor) {
+    var matches = [];
+    while (cursor.findNext()) {
+      matches.push({ from: cursor.from(), to: cursor.to() });
+    }
+    return matches;
+  }
+
+  // A literal search is what the user means almost every time, so it is the only
+  // pass that decides which matches get shown. Only when it comes up empty does a
+  // whitespace-tolerant pattern get a turn, which is what lets text copied out of
+  // a folded YAML scalar - a message written across two lines but read back as
+  // one - find the line it came from.
+  function searchDocument(doc, query, caseSensitive) {
+    var matches = collectSearchMatches(doc.getSearchCursor(query, null, !caseSensitive));
+    if (matches.length > 0) return { matches: matches, term: query };
+    var pattern = window.CastledEditorState.buildLooseFindPattern(query, caseSensitive);
+    if (!pattern) return { matches: matches, term: query };
+    var loose = collectSearchMatches(doc.getSearchCursor(pattern, null, false));
+    return loose.length > 0 ? { matches: loose, term: pattern } : { matches: matches, term: query };
   }
 
   function refreshFindHighlights() {
@@ -1016,16 +1042,15 @@
     findState.query = query;
     if (!query) {
       findState.allMatches = [];
+      findState.term = null;
       findState.currentIndex = -1;
       updateFindCount();
       return;
     }
     var doc = cm.getDoc();
-    var cursor = doc.getSearchCursor(query, null, !findState.caseSensitive);
-    var matches = [];
-    while (cursor.findNext()) {
-      matches.push({ from: cursor.from(), to: cursor.to() });
-    }
+    var found = searchDocument(doc, query, findState.caseSensitive);
+    findState.term = found.term;
+    var matches = found.matches;
     findState.allMatches = matches;
     matches.forEach(function (m) {
       findState.markers.push(doc.markText(m.from, m.to, { className: "find-highlight" }));
@@ -1118,7 +1143,7 @@
     if (!cm || !findState || !findState.query) return;
     var repl = el("editor-replace-input");
     var text = repl ? repl.value : "";
-    var cursor = cm.getDoc().getSearchCursor(findState.query, null, !findState.caseSensitive);
+    var cursor = cm.getDoc().getSearchCursor(findState.term || findState.query, null, !findState.caseSensitive);
     var count = 0;
     while (cursor.findNext()) {
       cursor.replace(text);

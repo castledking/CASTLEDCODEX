@@ -87,9 +87,10 @@ Enforce a minimum distance between top-level claims to prevent claim spam and ov
 *   `/neighbortrust <player>` (alias: `/distancetrust <player>`) — Standalone command for the same purpose.
 *   `/claim distance check` — Show the configured minimum distance and list nearby claims.
 *   `/claim distance toggle` — While standing in your own claim, toggle whether ALL players can bypass minimum distance for that claim.
-*   Existing nearby claims auto-grant neighbor trust to each other, cleaned up automatically when claims are abandoned. ####
-    *   **Scroll Resize** `/scrollresize` Resize a claim or subdivision with your mouse wheel while holding the claim tool, with a live preview of the new boundary. Scrolling up pushes the side you are facing away from you, scrolling down pulls it toward you. Right-click applies the resize; left-click, drop, or swapping hands cancels it. Works on 3D subdivisions and shaped claims, down to a single block. ####
-    *   **Wither Explosion Toggle** `/witherexplosions` Use this command to toggle wither explosions inside your claim. ####
+*   Existing nearby claims auto-grant neighbor trust to each other, cleaned up automatically when claims are abandoned.
+*   **Scroll Resize** `/scrollresize` Resize a claim or subdivision with your mouse wheel while holding the claim tool, with a live preview of the new boundary. Scrolling up pushes the side you are facing away from you, scrolling down pulls it toward you. Right-click applies the resize; left-click, drop, or swapping hands cancels it. Works on 3D subdivisions and shaped claims, down to a single block.
+*   **Wither Explosion Toggle** `/witherexplosions` Use this command to toggle wither explosions inside your claim.
+*   **Fabric Support** 18.2.16+ GriefPrevention3D builds now are a universal jar for fabric and paper/spigot servers. View the progress [here](https://github.com/castledking/GriefPrevention3D/blob/master/platforms/fabric-common/ROADMAP.md)
 
 ### Subtle Changes
 
@@ -132,9 +133,10 @@ falling back to English.
 See the [Locale guide](https://github.com/castledking/GriefPrevention3D/wiki/Locale) for how to customise messages or
 add a language of your own.
 
-## Supported Platforms: Spigot, Paper, Purpur, and Folia.
+## Supported Platforms: Fabric, Spigot, Paper, Purpur, and Folia.
 
-### GriefPrevention3D targets and supports 1.8 - latest available version of these platforms.
+### GriefPrevention3D targets and supports 1.8 - latest available version for non-fabric servers.
+### Fabric support currently only covers 1.21.11 - latest.
 
 ## Download
 

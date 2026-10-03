@@ -250,6 +250,24 @@ jobs:
         run: |
           mvn install -DskipTests -B
 
+      # Allium's Relique, AbyssalLib and DecentHolograms jars are committed under
+      # libs/ because no reachable Maven repository serves them. They have to be
+      # in the local repository before Maven resolves dependencies, so this has
+      # to run before the build below - otherwise the release fails on three
+      # unresolvable coordinates. libs/dependencies.txt is the manifest and
+      # libs/install.sh fails loudly on a missing jar.
+      - name: Install Allium vendored dependencies
+        if: ${{ matrix.repository == 'Allium' && (inputs.experimental_fabric_only || inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar) }}
+        shell: bash
+        working-directory: ${{ env.TARGET_DIR }}
+        run: |
+          set -euo pipefail
+          if [ ! -x libs/install.sh ]; then
+            echo "::error::libs/install.sh is missing from this ref - Allium cannot be released from a commit that predates the vendored jars"
+            exit 1
+          fi
+          ./libs/install.sh
+
       - name: Build release artifacts
         id: build
         if: ${{ inputs.experimental_fabric_only || inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar }}

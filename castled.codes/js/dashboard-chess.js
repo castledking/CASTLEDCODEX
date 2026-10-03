@@ -189,7 +189,14 @@ import { playChessSound } from "/js/chess-sounds.js?v=2";
         return;
       }
 
-      ipValueEl.value = body.ip || "";
+      // The port comes from the plugin (1.0.8 and later). Without one the address is still the
+      // right machine, but a host running several servers on it needs the port to reach this one.
+      ipValueEl.value = body.ip && body.port ? body.ip + ":" + body.port : body.ip || "";
+      if (!body.port) {
+        ipNoteEl.textContent =
+          "This server runs a Chess version older than 1.0.8, which doesn't report its port. " +
+          "Try 25565, or ask them to update.";
+      }
       if (body.server) ipServerEl.textContent = body.server;
     } catch (error) {
       ipNoteEl.textContent = "Could not reach the hub";
@@ -348,15 +355,46 @@ import { playChessSound } from "/js/chess-sounds.js?v=2";
    * Sends an attempted move. Nothing is validated here: the server owns the rules and simply
    * ignores an illegal move, after which the next poll redraws the real position.
    */
-  async function sendMove(move) {
+  var RECONNECTING_NOTE = "Their server is reconnecting — hold on, the game is still running there.";
+  var MOVE_RETRY_MS = 2000;
+  var MOVE_RETRY_LIMIT = 45; // 90 seconds: as long as the hub holds the game.
+
+  /**
+   * Says, or stops saying, that the opponent's server has lost its link to the hub.
+   *
+   * Only clears the note if it is this one, so an unrelated message is not wiped by the next poll.
+   */
+  function showReconnecting(offline) {
+    var note = document.getElementById("chess-board-note");
+    if (offline) {
+      note.textContent = RECONNECTING_NOTE;
+    } else if (note.textContent === RECONNECTING_NOTE) {
+      note.textContent = "";
+    }
+  }
+
+  async function sendMove(move, attempt) {
+    attempt = attempt || 0;
+    var gameId = openGameId;
     var note = document.getElementById("chess-board-note");
     try {
       var response = await fetch("/api/chess/move", {
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ gameId: openGameId, move: move }),
+        body: JSON.stringify({ gameId: gameId, move: move }),
       });
+
+      // The opponent's server dropped its link for a moment. Hold the move and send it once the
+      // server is back, rather than losing it to the next poll redrawing the old position.
+      if (response.status === 503 && attempt < MOVE_RETRY_LIMIT) {
+        note.textContent = RECONNECTING_NOTE;
+        setTimeout(function () {
+          if (openGameId === gameId) sendMove(move, attempt + 1);
+        }, MOVE_RETRY_MS);
+        return;
+      }
+
       note.textContent = response.ok ? "" : "That game is no longer running";
 
       // Poll straight away rather than waiting out the interval. The board already shows the
@@ -544,6 +582,7 @@ import { playChessSound } from "/js/chess-sounds.js?v=2";
       var open = latestGames.find(function (game) { return game.gameId === openGameId; });
       if (open) {
         board.render(open.fen, playingAs);
+        showReconnecting(open.offline);
       } else {
         document.getElementById("chess-board-modal").hidden = true;
         openGameId = null;

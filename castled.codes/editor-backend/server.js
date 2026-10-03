@@ -51,7 +51,7 @@ const wss = new WebSocket.Server({ noServer: true });
 // The chess cross-server hub gets its own path and its own module. It shares only the HTTP
 // server: it holds no editor state and the editor holds none of its.
 const chessWss = new WebSocket.Server({ noServer: true });
-chessHub.attach(chessWss);
+chessHub.attach(chessWss, { trustedProxies: typeof TRUST_PROXY === "number" ? TRUST_PROXY : 0 });
 
 // Dashboard watchers get their own socket. It carries no key: it is gated by the same admin
 // session as the rest of the dashboard, checked during the upgrade below.
@@ -933,7 +933,7 @@ app.get("/api/chess/player-ip", (req, res) => {
   if (!found || !found.ip) {
     return res.status(404).json({ error: "That player is no longer on the network" });
   }
-  res.json({ ip: found.ip, server: found.server });
+  res.json({ ip: found.ip, port: found.port, server: found.server });
 });
 
 app.post("/api/chess/move", (req, res) => {
@@ -946,6 +946,10 @@ app.post("/api/chess/move", (req, res) => {
 
   // Relayed as-is: legality belongs to the server running the game, not here.
   if (!chessHub.sendMove(String(gameId), String(move))) {
+    // A held game's server is reconnecting: the move is fine, it just has nowhere to go yet.
+    if (chessHub.isGameOffline(String(gameId))) {
+      return res.status(503).json({ error: "Their server is reconnecting", retry: true });
+    }
     return res.status(404).json({ error: "That game is no longer running" });
   }
   res.json({ sent: true });
