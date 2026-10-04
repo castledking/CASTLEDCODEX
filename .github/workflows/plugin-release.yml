@@ -46,7 +46,7 @@ on:
         default: true
         type: boolean
       experimental_fabric_only:
-        description: Only publish GriefPrevention3D's experimental Fabric 1.21.11 version to Modrinth; overrides every other release option.
+        description: Only publish GriefPrevention3D's experimental Fabric version to Modrinth; overrides every other release option.
         required: false
         default: false
         type: boolean
@@ -491,14 +491,14 @@ jobs:
               cp "$jar" "$assets_dir/GriefPrevention3D.jar"
 
               # Modrinth also receives a byte-distinct copy for its separate Fabric
-              # 1.21.11 alpha listing. The marker changes no runtime behavior, but
+              # alpha listing. The marker changes no runtime behavior, but
               # prevents this second listing from colliding with the universal file's
               # content hash. Keep the public JAR name identical on both listings.
               marker_dir="$RUNNER_TEMP/griefprevention3d-fabric-marker"
               mkdir -p "$modrinth_fabric_dir" "$marker_dir/META-INF"
               fabric_jar="$modrinth_fabric_dir/GriefPrevention3D.jar"
               cp "$jar" "$fabric_jar"
-              printf 'Modrinth Fabric 1.21.11 experimental listing for GriefPrevention3D v%s.\n' "$VERSION" \
+              printf 'Modrinth Fabric experimental listing for GriefPrevention3D v%s.\n' "$VERSION" \
                 > "$marker_dir/META-INF/griefprevention3d-fabric-experimental"
               jar --update --file "$fabric_jar" \
                 -C "$marker_dir" META-INF/griefprevention3d-fabric-experimental
