@@ -32,6 +32,10 @@ const DOCS_NAME_MAP = {
   CrowBar: 'CrowBar',
   GPExpansion: 'GPX',
   GriefPrevention3D: 'GP3D',
+  // The repository is named after the mod; the docs folder is 'CMB'. Without this the
+  // lookup misses and the Modrinth version is created with no dependencies at all -- which
+  // fails silently, because an empty dependency list is a valid request.
+  Cinchs_Missing_Blocks_Paperized: 'CMB',
 };
 
 function loadDocsDependencies(repoName) {

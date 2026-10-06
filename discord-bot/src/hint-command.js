@@ -60,6 +60,16 @@ export const HINTS = {
     github: 'https://github.com/castledking/Karasu/releases',
     modrinth: 'https://modrinth.com/plugin/karasu',
   },
+  // Keyed 'cmb', not 'cmb-paperized': handleHintCommand matches /^!([a-z0-9]+)/, which has
+  // no hyphen in its class, so a hyphenated key is unreachable and !cmb-paperized would
+  // silently do nothing. projects.json keys are a separate namespace and keep the
+  // descriptive id.
+  cmb: {
+    name: 'CMB Paperized',
+    icon: 'https://castled.codes/assets/cmb.png',
+    github: 'https://github.com/castledking/Cinchs_Missing_Blocks_Paperized/releases',
+    modrinth: 'https://modrinth.com/plugin/cinchs-missing-blocks-paperized',
+  },
 };
 
 function buildHintReply(key) {

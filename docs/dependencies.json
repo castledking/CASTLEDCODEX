@@ -61,5 +61,11 @@
       "project_id": "4h8rX3rt",
       "dependency_type": "optional"
     }
+  ],
+  "CMB": [
+    {
+      "project_id": "tRX6FMfQ",
+      "dependency_type": "required"
+    }
   ]
 }

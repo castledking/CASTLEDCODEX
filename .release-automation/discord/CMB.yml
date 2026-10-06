@@ -1,0 +1,17 @@
+message:
+  username: "CMB Paperized"
+  avatar_url: "https://castled.codes/assets/cmb.png"
+  content: "<@&1400394882727673906>"
+embed:
+  author:
+    name: "Download on GitHub"
+    url: "https://github.com/castledking/Cinchs_Missing_Blocks_Paperized/releases"
+    icon_url: "https://castled.codes/assets/cmb.png"
+  color: 14044403
+  thumbnail:
+    url: "https://castled.codes/assets/cmb-banner.png"
+  footer:
+    text: "Released via GitHub Actions"
+  timestamp: true
+edit:
+  message_id: ""

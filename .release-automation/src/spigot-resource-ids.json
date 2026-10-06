@@ -8,12 +8,29 @@
       "channel": "Release"
     },
     "game_versions": [
-      "1.21.6","1.21.7","1.21.8","1.21.9","1.21.10","1.21.11",
-      "26.1","26.1.1","26.1.2","26.2", "26.3"
+      "1.21.6",
+      "1.21.7",
+      "1.21.8",
+      "1.21.9",
+      "1.21.10",
+      "1.21.11",
+      "26.1",
+      "26.1.1",
+      "26.1.2",
+      "26.2",
+      "26.3"
     ],
-    "loaders": ["spigot","folia","paper","purpur"],
+    "loaders": [
+      "spigot",
+      "folia",
+      "paper",
+      "purpur"
+    ],
     "dependencies": [
-      {"dependency_type": "optional", "project_id": "jmQaa0X3"}
+      {
+        "dependency_type": "optional",
+        "project_id": "jmQaa0X3"
+      }
     ]
   },
   "GriefPrevention3D": {
@@ -25,7 +42,13 @@
         "label": "GriefPrevention3D Bukkit",
         "slug": "griefprevention-3d-subdivisions",
         "project_id": "pqVXF7b5",
-        "loaders": ["bukkit","folia","paper","purpur","spigot"],
+        "loaders": [
+          "bukkit",
+          "folia",
+          "paper",
+          "purpur",
+          "spigot"
+        ],
         "version_type": "release",
         "version_number": "{version}",
         "name": "GriefPrevention3D v{version}",
@@ -35,8 +58,17 @@
         "label": "GriefPrevention3D Fabric experimental",
         "slug": "griefprevention-3d-subdivisions",
         "project_id": "pqVXF7b5",
-        "game_versions": ["1.21.11","26.1","26.1.1","26.1.2","26.2","26.3"],
-        "loaders": ["fabric"],
+        "game_versions": [
+          "1.21.11",
+          "26.1",
+          "26.1.1",
+          "26.1.2",
+          "26.2",
+          "26.3"
+        ],
+        "loaders": [
+          "fabric"
+        ],
         "environment": "dedicated_server_only",
         "version_type": "alpha",
         "version_number": "{version}-fabric",
@@ -44,7 +76,10 @@
         "asset_pattern": "*/modrinth-fabric-experimental/GriefPrevention3D.jar",
         "notes_suffix": "-fabric",
         "dependencies": [
-          {"dependency_type": "required", "project_id": "P7dR8mSH"}
+          {
+            "dependency_type": "required",
+            "project_id": "P7dR8mSH"
+          }
         ]
       }
     ],
@@ -54,9 +89,13 @@
     },
     "curseforge": {
       "project_id": 1552252,
-      "game_version_type_ids": [1],
+      "game_version_type_ids": [
+        1
+      ],
       "game_versions": [
-        "1.8","1.8.1","1.8.3",
+        "1.8",
+        "1.8.1",
+        "1.8.3",
         "1.9",
         "1.10",
         "1.11",
@@ -66,37 +105,132 @@
         "1.15",
         "1.16",
         "1.17",
-        "1.18","1.18.1","1.18.2",
-        "1.19","1.19.1","1.19.2","1.19.3","1.19.4",
-        "1.20","1.20.1","1.20.2","1.20.3","1.20.4","1.20.5","1.20.6",
-        "1.20.3-snapshot","1.20.5-snapshot",
-        "1.21","1.21.1","1.21.2","1.21.3","1.21.4","1.21.5","1.21.6","1.21.7","1.21.8","1.21.9","1.21.10","1.21.11",
+        "1.18",
+        "1.18.1",
+        "1.18.2",
+        "1.19",
+        "1.19.1",
+        "1.19.2",
+        "1.19.3",
+        "1.19.4",
+        "1.20",
+        "1.20.1",
+        "1.20.2",
+        "1.20.3",
+        "1.20.4",
+        "1.20.5",
+        "1.20.6",
+        "1.20.3-snapshot",
+        "1.20.5-snapshot",
+        "1.21",
+        "1.21.1",
+        "1.21.2",
+        "1.21.3",
+        "1.21.4",
+        "1.21.5",
+        "1.21.6",
+        "1.21.7",
+        "1.21.8",
+        "1.21.9",
+        "1.21.10",
+        "1.21.11",
         "1.21.5-snapshot",
-        "26.1","26.1.1","26.1.2","26.2","26.3"
+        "26.1",
+        "26.1.1",
+        "26.1.2",
+        "26.2",
+        "26.3"
       ]
     },
     "game_versions": [
-      "1.8.8", "1.8.9",
-      "1.9","1.9.1","1.9.2","1.9.3","1.9.4",
-      "1.10","1.10.1","1.10.2",
-      "1.11","1.11.1","1.11.2",
-      "1.12","1.12.1","1.12.2",
-      "1.13","1.13.1","1.13.2",
-      "1.14","1.14.1","1.14.2","1.14.3","1.14.4",
-      "1.15","1.15.1","1.15.2",
-      "1.16","1.16.1","1.16.2","1.16.3","1.16.4","1.16.5",
-      "1.17","1.17.1",
-      "1.18","1.18.1","1.18.2",
-      "1.19","1.19.1","1.19.2","1.19.3","1.19.4",
-      "1.20","1.20.1","1.20.2","1.20.3","1.20.4","1.20.5","1.20.6",
-      "1.21","1.21.1","1.21.2","1.21.3","1.21.4","1.21.5","1.21.6","1.21.7","1.21.8","1.21.9","1.21.10","1.21.11",
-      "26.1","26.1.1","26.1.2","26.2","26.3"
+      "1.8.8",
+      "1.8.9",
+      "1.9",
+      "1.9.1",
+      "1.9.2",
+      "1.9.3",
+      "1.9.4",
+      "1.10",
+      "1.10.1",
+      "1.10.2",
+      "1.11",
+      "1.11.1",
+      "1.11.2",
+      "1.12",
+      "1.12.1",
+      "1.12.2",
+      "1.13",
+      "1.13.1",
+      "1.13.2",
+      "1.14",
+      "1.14.1",
+      "1.14.2",
+      "1.14.3",
+      "1.14.4",
+      "1.15",
+      "1.15.1",
+      "1.15.2",
+      "1.16",
+      "1.16.1",
+      "1.16.2",
+      "1.16.3",
+      "1.16.4",
+      "1.16.5",
+      "1.17",
+      "1.17.1",
+      "1.18",
+      "1.18.1",
+      "1.18.2",
+      "1.19",
+      "1.19.1",
+      "1.19.2",
+      "1.19.3",
+      "1.19.4",
+      "1.20",
+      "1.20.1",
+      "1.20.2",
+      "1.20.3",
+      "1.20.4",
+      "1.20.5",
+      "1.20.6",
+      "1.21",
+      "1.21.1",
+      "1.21.2",
+      "1.21.3",
+      "1.21.4",
+      "1.21.5",
+      "1.21.6",
+      "1.21.7",
+      "1.21.8",
+      "1.21.9",
+      "1.21.10",
+      "1.21.11",
+      "26.1",
+      "26.1.1",
+      "26.1.2",
+      "26.2",
+      "26.3"
     ],
-    "loaders": ["bukkit","folia","paper","purpur","spigot"],
+    "loaders": [
+      "bukkit",
+      "folia",
+      "paper",
+      "purpur",
+      "spigot"
+    ],
     "dependencies": [
-      {"dependency_type": "optional", "project_id": "ayRaM8J7"},
-      {"dependency_type": "optional", "project_id": "lKEzGugV"},
-      {"dependency_type": "optional", "project_id": "ijC5dDkD"}
+      {
+        "dependency_type": "optional",
+        "project_id": "ayRaM8J7"
+      },
+      {
+        "dependency_type": "optional",
+        "project_id": "lKEzGugV"
+      },
+      {
+        "dependency_type": "optional",
+        "project_id": "ijC5dDkD"
+      }
     ]
   },
   "GPExpansion": {
@@ -108,14 +242,47 @@
       "channel": "Release"
     },
     "game_versions": [
-      "1.20","1.20.1","1.20.2","1.20.3","1.20.4","1.20.5","1.20.6",
-      "1.21","1.21.1","1.21.2","1.21.3","1.21.4","1.21.5","1.21.6","1.21.7","1.21.8","1.21.9","1.21.10","1.21.11",
-      "26.1","26.1.1","26.1.2","26.2", "26.3"
+      "1.20",
+      "1.20.1",
+      "1.20.2",
+      "1.20.3",
+      "1.20.4",
+      "1.20.5",
+      "1.20.6",
+      "1.21",
+      "1.21.1",
+      "1.21.2",
+      "1.21.3",
+      "1.21.4",
+      "1.21.5",
+      "1.21.6",
+      "1.21.7",
+      "1.21.8",
+      "1.21.9",
+      "1.21.10",
+      "1.21.11",
+      "26.1",
+      "26.1.1",
+      "26.1.2",
+      "26.2",
+      "26.3"
     ],
-    "loaders": ["bukkit","folia","paper","purpur","spigot"],
+    "loaders": [
+      "bukkit",
+      "folia",
+      "paper",
+      "purpur",
+      "spigot"
+    ],
     "dependencies": [
-      {"dependency_type": "required", "project_id": "pqVXF7b5"},
-      {"dependency_type": "optional", "project_id": "O4o4mKaq"}
+      {
+        "dependency_type": "required",
+        "project_id": "pqVXF7b5"
+      },
+      {
+        "dependency_type": "optional",
+        "project_id": "O4o4mKaq"
+      }
     ]
   },
   "Allium": {
@@ -127,91 +294,211 @@
       "channel": "Release"
     },
     "game_versions": [
-      "1.20","1.20.1","1.20.2","1.20.3","1.20.4","1.20.5","1.20.6",
-      "1.21","1.21.1","1.21.2","1.21.3","1.21.4","1.21.5","1.21.6","1.21.7","1.21.8",
-      "1.21.9","1.21.10","1.21.11",
-      "26.1","26.1.1","26.1.2","26.2", "26.3"
+      "1.20",
+      "1.20.1",
+      "1.20.2",
+      "1.20.3",
+      "1.20.4",
+      "1.20.5",
+      "1.20.6",
+      "1.21",
+      "1.21.1",
+      "1.21.2",
+      "1.21.3",
+      "1.21.4",
+      "1.21.5",
+      "1.21.6",
+      "1.21.7",
+      "1.21.8",
+      "1.21.9",
+      "1.21.10",
+      "1.21.11",
+      "26.1",
+      "26.1.1",
+      "26.1.2",
+      "26.2",
+      "26.3"
     ],
-    "loaders": ["paper","purpur","folia","spigot","bukkit"],
+    "loaders": [
+      "paper",
+      "purpur",
+      "folia",
+      "spigot",
+      "bukkit"
+    ],
     "dependencies": []
   },
   "CrowBar": {
     "spigot": null,
     "curseforge": {
       "project_id": 1667680,
-      "excluded_game_version_type_ids": [1],
-      "environments": ["Client"],
+      "excluded_game_version_type_ids": [
+        1
+      ],
+      "environments": [
+        "Client"
+      ],
       "files": [
         {
           "label": "CrowBar Fabric 1.21.6-1.21.8",
-          "loaders": ["Fabric"],
+          "loaders": [
+            "Fabric"
+          ],
           "asset_pattern": "CrowBar-1.21.6-1.21.8-{version}.jar",
-          "game_versions": ["1.21.6","1.21.7","1.21.8"],
-          "relations": {"projects": [{"slug": "fabric-api", "type": "requiredDependency"}]}
+          "game_versions": [
+            "1.21.6",
+            "1.21.7",
+            "1.21.8"
+          ],
+          "relations": {
+            "projects": [
+              {
+                "slug": "fabric-api",
+                "type": "requiredDependency"
+              }
+            ]
+          }
         },
         {
           "label": "CrowBar Fabric 1.21.9-1.21.11",
-          "loaders": ["Fabric"],
+          "loaders": [
+            "Fabric"
+          ],
           "asset_pattern": "CrowBar-1.21.x-{version}.jar",
-          "game_versions": ["1.21.9","1.21.10","1.21.11"],
-          "relations": {"projects": [{"slug": "fabric-api", "type": "requiredDependency"}]}
+          "game_versions": [
+            "1.21.9",
+            "1.21.10",
+            "1.21.11"
+          ],
+          "relations": {
+            "projects": [
+              {
+                "slug": "fabric-api",
+                "type": "requiredDependency"
+              }
+            ]
+          }
         },
         {
           "label": "CrowBar NeoForge 1.21.6-1.21.8",
-          "loaders": ["NeoForge"],
+          "loaders": [
+            "NeoForge"
+          ],
           "asset_pattern": "CrowBar-1.21.6-1.21.8-neoforge-{version}.jar",
-          "game_versions": ["1.21.6","1.21.7","1.21.8"]
+          "game_versions": [
+            "1.21.6",
+            "1.21.7",
+            "1.21.8"
+          ]
         },
         {
           "label": "CrowBar NeoForge 1.21.9-1.21.10",
-          "loaders": ["NeoForge"],
+          "loaders": [
+            "NeoForge"
+          ],
           "asset_pattern": "CrowBar-1.21.9-1.21.10-neoforge-{version}.jar",
-          "game_versions": ["1.21.9","1.21.10"]
+          "game_versions": [
+            "1.21.9",
+            "1.21.10"
+          ]
         },
         {
           "label": "CrowBar NeoForge 1.21.11",
-          "loaders": ["NeoForge"],
+          "loaders": [
+            "NeoForge"
+          ],
           "asset_pattern": "CrowBar-1.21.x-neoforge-{version}.jar",
-          "game_versions": ["1.21.11"]
+          "game_versions": [
+            "1.21.11"
+          ]
         },
         {
           "label": "CrowBar Fabric 26.1.x",
-          "loaders": ["Fabric"],
+          "loaders": [
+            "Fabric"
+          ],
           "asset_pattern": "CrowBar-26.1.x-{version}.jar",
-          "game_versions": ["26.1","26.1.1","26.1.2"],
-          "relations": {"projects": [{"slug": "fabric-api", "type": "requiredDependency"}]}
+          "game_versions": [
+            "26.1",
+            "26.1.1",
+            "26.1.2"
+          ],
+          "relations": {
+            "projects": [
+              {
+                "slug": "fabric-api",
+                "type": "requiredDependency"
+              }
+            ]
+          }
         },
         {
           "label": "CrowBar NeoForge 26.1.x",
-          "loaders": ["NeoForge"],
+          "loaders": [
+            "NeoForge"
+          ],
           "asset_pattern": "CrowBar-26.1.x-neoforge-{version}.jar",
-          "game_versions": ["26.1","26.1.1","26.1.2"]
+          "game_versions": [
+            "26.1",
+            "26.1.1",
+            "26.1.2"
+          ]
         },
         {
           "label": "CrowBar Fabric 26.2",
-          "loaders": ["Fabric"],
+          "loaders": [
+            "Fabric"
+          ],
           "asset_pattern": "CrowBar-26.x-{version}.jar",
-          "game_versions": ["26.2"],
-          "relations": {"projects": [{"slug": "fabric-api", "type": "requiredDependency"}]}
+          "game_versions": [
+            "26.2"
+          ],
+          "relations": {
+            "projects": [
+              {
+                "slug": "fabric-api",
+                "type": "requiredDependency"
+              }
+            ]
+          }
         },
         {
           "label": "CrowBar NeoForge 26.2",
-          "loaders": ["NeoForge"],
+          "loaders": [
+            "NeoForge"
+          ],
           "asset_pattern": "CrowBar-26.2.x-neoforge-{version}.jar",
-          "game_versions": ["26.2"]
+          "game_versions": [
+            "26.2"
+          ]
         },
         {
           "label": "CrowBar Fabric 26.3",
-          "loaders": ["Fabric"],
+          "loaders": [
+            "Fabric"
+          ],
           "asset_pattern": "CrowBar-26.3.x-{version}.jar",
-          "game_versions": ["26.3"],
-          "relations": {"projects": [{"slug": "fabric-api", "type": "requiredDependency"}]}
+          "game_versions": [
+            "26.3"
+          ],
+          "relations": {
+            "projects": [
+              {
+                "slug": "fabric-api",
+                "type": "requiredDependency"
+              }
+            ]
+          }
         },
         {
           "label": "CrowBar NeoForge 26.3",
-          "loaders": ["NeoForge"],
+          "loaders": [
+            "NeoForge"
+          ],
           "asset_pattern": "CrowBar-26.3.x-neoforge-{version}.jar",
-          "game_versions": ["26.3"]
+          "game_versions": [
+            "26.3"
+          ]
         }
       ]
     },
@@ -221,9 +508,13 @@
         "slug": "crowbar-1.21.x",
         "project_id": "yP7IdsBH",
         "game_versions": [
-          "1.21.6","1.21.7","1.21.8"
+          "1.21.6",
+          "1.21.7",
+          "1.21.8"
         ],
-        "loaders": ["fabric"],
+        "loaders": [
+          "fabric"
+        ],
         "environment": "client_only",
         "version_number": "{version}+mc1.21.6-1.21.8",
         "name": "CrowBar v{version} (Minecraft 1.21.6-1.21.8)",
@@ -236,9 +527,13 @@
         "slug": "crowbar-1.21.x",
         "project_id": "yP7IdsBH",
         "game_versions": [
-          "1.21.9","1.21.10","1.21.11"
+          "1.21.9",
+          "1.21.10",
+          "1.21.11"
         ],
-        "loaders": ["fabric"],
+        "loaders": [
+          "fabric"
+        ],
         "environment": "client_only",
         "version_number": "{version}+mc1.21.x",
         "name": "CrowBar v{version} (Minecraft 1.21.9-1.21.11)",
@@ -251,9 +546,13 @@
         "slug": "crowbar-1.21.x",
         "project_id": "yP7IdsBH",
         "game_versions": [
-          "1.21.6","1.21.7","1.21.8"
+          "1.21.6",
+          "1.21.7",
+          "1.21.8"
         ],
-        "loaders": ["neoforge"],
+        "loaders": [
+          "neoforge"
+        ],
         "environment": "client_only",
         "version_type": "release",
         "version_number": "{version}+mc1.21.6-1.21.8-neoforge",
@@ -267,9 +566,12 @@
         "slug": "crowbar-1.21.x",
         "project_id": "yP7IdsBH",
         "game_versions": [
-          "1.21.9","1.21.10"
+          "1.21.9",
+          "1.21.10"
         ],
-        "loaders": ["neoforge"],
+        "loaders": [
+          "neoforge"
+        ],
         "environment": "client_only",
         "version_type": "release",
         "version_number": "{version}+mc1.21.9-1.21.10-neoforge",
@@ -285,7 +587,9 @@
         "game_versions": [
           "1.21.11"
         ],
-        "loaders": ["neoforge"],
+        "loaders": [
+          "neoforge"
+        ],
         "environment": "client_only",
         "version_type": "release",
         "version_number": "{version}+mc1.21.x-neoforge",
@@ -299,9 +603,13 @@
         "slug": "crowbar-26.1.x",
         "project_id": "yP7IdsBH",
         "game_versions": [
-          "26.1","26.1.1","26.1.2"
+          "26.1",
+          "26.1.1",
+          "26.1.2"
         ],
-        "loaders": ["fabric"],
+        "loaders": [
+          "fabric"
+        ],
         "environment": "client_only",
         "version_number": "{version}+mc26.1.x",
         "name": "CrowBar v{version} (Minecraft 26.1.x)",
@@ -314,9 +622,13 @@
         "slug": "crowbar-26.1.x",
         "project_id": "yP7IdsBH",
         "game_versions": [
-          "26.1","26.1.1","26.1.2"
+          "26.1",
+          "26.1.1",
+          "26.1.2"
         ],
-        "loaders": ["neoforge"],
+        "loaders": [
+          "neoforge"
+        ],
         "environment": "client_only",
         "version_type": "release",
         "version_number": "{version}+mc26.1.x-neoforge",
@@ -332,7 +644,9 @@
         "game_versions": [
           "26.2"
         ],
-        "loaders": ["fabric"],
+        "loaders": [
+          "fabric"
+        ],
         "environment": "client_only",
         "version_number": "{version}+mc26.2",
         "name": "CrowBar v{version} (Minecraft 26.2)",
@@ -347,7 +661,9 @@
         "game_versions": [
           "26.2"
         ],
-        "loaders": ["neoforge"],
+        "loaders": [
+          "neoforge"
+        ],
         "environment": "client_only",
         "version_type": "release",
         "version_number": "{version}+mc26.2-neoforge",
@@ -363,7 +679,9 @@
         "game_versions": [
           "26.3"
         ],
-        "loaders": ["fabric"],
+        "loaders": [
+          "fabric"
+        ],
         "environment": "client_only",
         "version_number": "{version}+mc26.3",
         "name": "CrowBar v{version} (Minecraft 26.3)",
@@ -378,7 +696,9 @@
         "game_versions": [
           "26.3"
         ],
-        "loaders": ["neoforge"],
+        "loaders": [
+          "neoforge"
+        ],
         "environment": "client_only",
         "version_type": "release",
         "version_number": "{version}+mc26.3-neoforge",
@@ -395,26 +715,75 @@
       {
         "slug": "axion",
         "project_id": "MDLGIzXd",
-        "game_versions": ["1.21.5","1.21.6","1.21.7","1.21.8","1.21.9","1.21.10","1.21.11","26.1","26.1.1","26.1.2","26.2"],
-        "loaders": ["fabric"],
+        "game_versions": [
+          "1.21.5",
+          "1.21.6",
+          "1.21.7",
+          "1.21.8",
+          "1.21.9",
+          "1.21.10",
+          "1.21.11",
+          "26.1",
+          "26.1.1",
+          "26.1.2",
+          "26.2"
+        ],
+        "loaders": [
+          "fabric"
+        ],
         "jar_pattern": "build/libs/*/Axion-v*.jar",
         "dependencies": [
-          {"dependency_type": "required", "project_id": "Ha28R6CL"},
-          {"dependency_type": "required", "project_id": "P7dR8mSH"},
-          {"dependency_type": "optional", "project_id": "mOgUt4GM"}
+          {
+            "dependency_type": "required",
+            "project_id": "Ha28R6CL"
+          },
+          {
+            "dependency_type": "required",
+            "project_id": "P7dR8mSH"
+          },
+          {
+            "dependency_type": "optional",
+            "project_id": "mOgUt4GM"
+          }
         ]
       },
       {
         "slug": "axion-paper-plugin",
         "project_id": "PNXpecx6",
-        "game_versions": ["1.21.5","1.21.6","1.21.7","1.21.8","1.21.9","1.21.10","1.21.11","26.1","26.1.1","26.1.2","26.2"],
-        "loaders": ["paper"],
+        "game_versions": [
+          "1.21.5",
+          "1.21.6",
+          "1.21.7",
+          "1.21.8",
+          "1.21.9",
+          "1.21.10",
+          "1.21.11",
+          "26.1",
+          "26.1.1",
+          "26.1.2",
+          "26.2"
+        ],
+        "loaders": [
+          "paper"
+        ],
         "jar_pattern": "paper-plugin/build/libs/*/AxionPaper-v*.jar",
         "dependencies": [
-          {"dependency_type": "optional", "project_id": "pqVXF7b5"},
-          {"dependency_type": "optional", "project_id": "O4o4mKaq"},
-          {"dependency_type": "optional", "project_id": "DKY9btbd"},
-          {"dependency_type": "optional", "project_id": "P7dR8mSH"}
+          {
+            "dependency_type": "optional",
+            "project_id": "pqVXF7b5"
+          },
+          {
+            "dependency_type": "optional",
+            "project_id": "O4o4mKaq"
+          },
+          {
+            "dependency_type": "optional",
+            "project_id": "DKY9btbd"
+          },
+          {
+            "dependency_type": "optional",
+            "project_id": "P7dR8mSH"
+          }
         ]
       }
     ]
@@ -428,26 +797,87 @@
       "channel": "Release"
     },
     "game_versions": [
-      "1.21.4","1.21.5","1.21.6","1.21.7","1.21.8","1.21.9","1.21.10","1.21.11",
-      "26.1","26.1.1","26.1.2","26.2","26.3"
+      "1.21.4",
+      "1.21.5",
+      "1.21.6",
+      "1.21.7",
+      "1.21.8",
+      "1.21.9",
+      "1.21.10",
+      "1.21.11",
+      "26.1",
+      "26.1.1",
+      "26.1.2",
+      "26.2",
+      "26.3"
     ],
-    "loaders": ["bukkit","folia","paper","purpur","spigot"],
+    "loaders": [
+      "bukkit",
+      "folia",
+      "paper",
+      "purpur",
+      "spigot"
+    ],
     "curseforge": {
       "project_id": 1690096,
-      "game_version_type_ids": [1],
-      "game_versions": [
-        "1.21.4","1.21.5","1.21.6","1.21.7","1.21.8","1.21.9","1.21.10","1.21.11",
-        "26.1","26.1.1","26.1.2","26.2","26.3"
+      "game_version_type_ids": [
+        1
       ],
-      "loaders": ["Bukkit","Spigot","Paper","Purpur","Folia"],
+      "game_versions": [
+        "1.21.4",
+        "1.21.5",
+        "1.21.6",
+        "1.21.7",
+        "1.21.8",
+        "1.21.9",
+        "1.21.10",
+        "1.21.11",
+        "26.1",
+        "26.1.1",
+        "26.1.2",
+        "26.2",
+        "26.3"
+      ],
+      "loaders": [
+        "Bukkit",
+        "Spigot",
+        "Paper",
+        "Purpur",
+        "Folia"
+      ],
       "relations": {
         "projects": [
-          {"slug": "bettermodel", "type": "optionalDependency"}
+          {
+            "slug": "bettermodel",
+            "type": "optionalDependency"
+          }
         ]
       }
     },
     "dependencies": [
-      {"dependency_type": "optional", "project_id": "4h8rX3rt"}
+      {
+        "dependency_type": "optional",
+        "project_id": "4h8rX3rt"
+      }
+    ]
+  },
+  "Cinchs_Missing_Blocks_Paperized": {
+    "modrinth": "cinchs-missing-blocks-paperized",
+    "modrinth_project_id": "wPFj1p2L",
+    "game_versions": [
+      "26.3"
+    ],
+    "loaders": [
+      "paper",
+      "purpur",
+      "folia"
+    ],
+    "jar_pattern": "build/libs/cmb-{version}.jar",
+    "dependencies": [
+      {
+        "dependency_type": "required",
+        "project_id": "tRX6FMfQ"
+      }
     ]
   }
 }

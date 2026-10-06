@@ -17,6 +17,7 @@ on:
           - GriefPrevention3D
           - Chess
           - Karasu
+          - Cinchs_Missing_Blocks_Paperized
       version:
         description: Version without the v prefix, for example 18.0.7 (the primary plugin's version in a combined release)
         required: true
@@ -183,6 +184,13 @@ jobs:
               echo "cache=maven" >> "$GITHUB_OUTPUT"
               echo "docs_name=Karasu" >> "$GITHUB_OUTPUT"
               ;;
+            Cinchs_Missing_Blocks_Paperized)
+              echo "default_ref=main" >> "$GITHUB_OUTPUT"
+              echo "java=25" >> "$GITHUB_OUTPUT"
+              echo "cache=gradle" >> "$GITHUB_OUTPUT"
+              # The repository is named after the mod; the release notes live in docs/CMB.
+              echo "docs_name=CMB" >> "$GITHUB_OUTPUT"
+              ;;
             *)
               echo "::error::Unsupported repository: $REPO_NAME"
               exit 1
@@ -285,6 +293,21 @@ jobs:
           extra_modrinth_jars=()
 
           case "$REPO_NAME" in
+            Cinchs_Missing_Blocks_Paperized)
+              # The jar bundles a pack generated from the pinned upstream mod, so this is not
+              # just a compile: it fetches the mod and Mojang's client jar, generates ~4,000
+              # files and bundles them. Needs python3 with PyYAML and Pillow.
+              python3 -m pip install --disable-pip-version-check pyyaml pillow
+              ./gradlew build --no-daemon
+              # Not cmb-<version>-sources.jar, and never the un-shaded anything else.
+              jar="build/libs/cmb-${VERSION}.jar"
+              if [ ! -f "$jar" ]; then
+                echo "::error::$jar not found after the build"
+                exit 1
+              fi
+              cp "$jar" "$assets_dir/cmb.jar"
+              echo "$jar" >> "$artifacts_file"
+              ;;
             Karasu)
               mvn install -DskipTests -B
               # maven-shade-plugin writes the shipped jar to target/Karasu.jar (its <finalName>).
@@ -649,11 +672,11 @@ jobs:
           node .release-automation/src/modrinth-release.js
 
       - name: Build SpigotMC automation image
-        if: ${{ inputs.publish_spigot && !inputs.experimental_fabric_only && matrix.repository != 'Axion' && matrix.repository != 'CrowBar' }}
+        if: ${{ inputs.publish_spigot && !inputs.experimental_fabric_only && matrix.repository != 'Axion' && matrix.repository != 'CrowBar' && matrix.repository != 'Cinchs_Missing_Blocks_Paperized' }}
         run: docker build -t castled-release-automation .release-automation
 
       - name: Publish to SpigotMC
-        if: ${{ inputs.publish_spigot && !inputs.experimental_fabric_only && matrix.repository != 'Axion' && matrix.repository != 'CrowBar' }}
+        if: ${{ inputs.publish_spigot && !inputs.experimental_fabric_only && matrix.repository != 'Axion' && matrix.repository != 'CrowBar' && matrix.repository != 'Cinchs_Missing_Blocks_Paperized' }}
         env:
           SPIGOT_USERNAME: ${{ secrets.SPIGOT_USERNAME }}
           SPIGOT_PASSWORD: ${{ secrets.SPIGOT_PASSWORD }}
@@ -677,7 +700,7 @@ jobs:
             castled-release-automation
 
       - name: Upload SpigotMC debug artifacts
-        if: ${{ failure() && inputs.publish_spigot && !inputs.experimental_fabric_only && matrix.repository != 'Axion' && matrix.repository != 'CrowBar' }}
+        if: ${{ failure() && inputs.publish_spigot && !inputs.experimental_fabric_only && matrix.repository != 'Axion' && matrix.repository != 'CrowBar' && matrix.repository != 'Cinchs_Missing_Blocks_Paperized' }}
         uses: actions/upload-artifact@v4
         with:
           name: spigot-debug
@@ -700,7 +723,7 @@ jobs:
           node .release-automation/src/curseforge-release.js
 
       - name: Publish to Hangar
-        if: ${{ inputs.publish_hangar && !inputs.experimental_fabric_only && matrix.repository != 'Axion' && matrix.repository != 'CrowBar' }}
+        if: ${{ inputs.publish_hangar && !inputs.experimental_fabric_only && matrix.repository != 'Axion' && matrix.repository != 'CrowBar' && matrix.repository != 'Cinchs_Missing_Blocks_Paperized' }}
         env:
           HANGAR_API_KEY: ${{ secrets.HANGAR_API_KEY }}
           JAR_PATH: ${{ steps.build.outputs.primary_jar }}
