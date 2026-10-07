@@ -42,7 +42,7 @@
 
 A doubled slab is **one piece, not two**, and it is a real block: place two in a cell and you get a block with its own hardness, mining tags, sounds and loot. The pack also ships a furniture representation of the same doubled slab, so `features.vertical-slabs.doubles` lets a server pick between them — the block form mines like a block and takes pistons, the furniture form breaks in one hit like the slab. Two representations of one piece, so the counts above do not add it twice.
 
-All **381** of the mod's blocks ship: 342 as blocks, and walls, fences, panes, stairs and slabs as furniture instead, for the reason below. Alongside them come **1,822 items** and **1,127 recipes**, with drops, loot tables, mining tags and creative categories generated from the mod's own data.
+All **381** of the mod's blocks ship: 342 as blocks, and walls, fences, panes, stairs and slabs as furniture instead, for the reason below. Alongside them come **1,822 items** and **1,479 recipes**, with drops, loot tables, mining tags and creative categories generated from the mod's own data.
 
 ## Nothing vanilla changes
 
