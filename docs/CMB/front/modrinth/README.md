@@ -16,9 +16,9 @@
 
 ## What you get
 
-**1,264 pieces** across every family the mod has — **342 blocks** and **922 furniture** — all of them placeable. Every number here is counted from the release build, not from a spreadsheet: `manifest.json` in the generated pack is the source, and CI re-derives it on every push.
+**996 pieces** across every family the mod has — **342 blocks** and **654 furniture** — all of them placeable. Every number here is read out of the pack that ships in this release, not typed by hand.
 
-**Blocks** — real CraftEngine blocks, with vanilla collision:
+**Blocks** — real CraftEngine blocks on a borrowed vanilla state, with vanilla collision:
 
 | | |
 |---|---|
@@ -33,18 +33,16 @@
 |---|---|
 | 174 | horizontal stairs — a stair on its side, the corner piece for vertical slab walls |
 | 174 | vertical slabs — a slab stood on edge, for CMB **and** all vanilla materials |
-| 174 | vertical slab doubles, in furniture form |
 | 108 | walls, with proper posts and connection behaviour |
 | 97 | stairs |
 | 94 | horizontal slabs |
-| 94 | horizontal slab doubles, in furniture form |
 | 5 | fences |
 | 1 | tinted glass pane |
 | 1 | warped nether wart crop, this port's own addition |
 
-A doubled slab comes in **both** forms, and the difference matters when you build: the block form mines like a block and takes pistons, the furniture form breaks in one hit like the slab it stands in for. Which one you get is a config switch (`features.vertical-slabs.doubles`), so pick per server rather than per player.
+A doubled slab is **one piece, not two**, and it is a real block: place two in a cell and you get a block with its own hardness, mining tags, sounds and loot. The pack also ships a furniture representation of the same doubled slab, so `features.vertical-slabs.doubles` lets a server pick between them — the block form mines like a block and takes pistons, the furniture form breaks in one hit like the slab. Two representations of one piece, so the counts above do not add it twice.
 
-All 381 of the mod's blocks ship: 342 as blocks, and walls, fences, panes, stairs and slabs as furniture instead, for the reason below. Alongside them come **1,822 items** and **1,127 recipes**, with drops, loot tables, mining tags and creative categories generated from the mod's own data.
+All **381** of the mod's blocks ship: 342 as blocks, and walls, fences, panes, stairs and slabs as furniture instead, for the reason below. Alongside them come **1,822 items** and **1,127 recipes**, with drops, loot tables, mining tags and creative categories generated from the mod's own data.
 
 ## Nothing vanilla changes
 
