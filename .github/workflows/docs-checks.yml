@@ -1,0 +1,54 @@
+name: Docs Checks
+
+# The docs state counts that live in another repository. This re-derives them from the
+# pack and fails when the prose drifts, because these numbers are read by hand and have
+# been wrong repeatedly: the pack gained 352 stonecutting recipes and five fences moved
+# from furniture to blocks, and the READMEs said 1,479 recipes and 342 blocks for a week.
+
+on:
+  push:
+    branches: [master, main]
+    paths:
+      - 'docs/**'
+      - 'scripts/check-counts.mjs'
+      - '.github/workflows/docs-checks.yml'
+  pull_request:
+    paths:
+      - 'docs/**'
+      - 'scripts/check-counts.mjs'
+      - '.github/workflows/docs-checks.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  counts:
+    name: Counts agree with the packs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # The packs are not in this repository. Clone the one whose docs are checked, at the
+      # ref that triggered this run, so a docs-only change is measured against the pack
+      # that exists rather than whatever main happens to be.
+      - name: Clone the CMB pack
+        uses: actions/checkout@v4
+        with:
+          repository: castledking/Cinchs_Missing_Blocks_Paperized
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          path: cmb
+          sparse-checkout: pack/
+          sparse-checkout-cone-mode: false
+
+      # Exits non-zero on drift, and exits 2 rather than passing when it found no pack at
+      # all - a silent green would mean nothing was checked, which is the failure this
+      # exists to prevent.
+      - name: Check the documented counts
+        env:
+          CMB_PACK_DIR: ${{ github.workspace }}/cmb/pack
+        run: node scripts/check-counts.mjs

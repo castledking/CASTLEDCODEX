@@ -23,9 +23,11 @@
 | | |
 |---|---|
 | 174 | vertical slab doubles — two vertical slabs stacked make the full block |
-| 94 | horizontal slab doubles |
-| 61 | full blocks: bricks, tiles, polished, cracked and mossy variants across andesite, calcite, deepslate, diorite, dripstone, end stone, granite, mud, prismarine, quartz, sandstone, stone, tuff and more |
+| 94 | slab doubles |
 | 13 | pillars, rotating on all three axes |
+| 66 | full blocks: bricks, tiles, polished, cracked and mossy variants across andesite, calcite, deepslate, diorite, dripstone, end stone, granite, mud, prismarine, quartz, sandstone, stone, tuff and more, plus the five nether brick fences, which are real blocks drawn over vanilla's own |
+
+These **347** are the ids in the pack's block tree. Every doubled slab also appears in the furniture tree, so 268 of them are counted once — see the note below.
 | 5 | fences — drawn over vanilla's nether brick fence, so they get its outline, its hold-to-break mining and its connections |
 
 **Furniture** — every material, spending no vanilla states:
