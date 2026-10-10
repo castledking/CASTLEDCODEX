@@ -33,15 +33,23 @@ jobs:
         with:
           node-version: '22'
 
-      # The packs are not in this repository. Clone the one whose docs are checked, at the
-      # ref that triggered this run, so a docs-only change is measured against the pack
-      # that exists rather than whatever main happens to be.
+# The packs are not in this repository. Clone the one whose docs are checked.
+      #
+      # Ref is github.sha and must stay that way. The obvious-looking alternative,
+      # github.event.pull_request.head.sha, is the head commit of the PR -- which, for a
+      # fork PR, does not exist in this repository at all:
+      #
+      #   Error: fatal: remote error: upload-pack: not our ref ec159eb
+      #
+      # github.sha is always a ref in this repo: on push it is the pushed commit, and on a
+      # pull_request it is the merge commit under refs/pull/N/merge, which is fetchable
+      # from here. For a fork PR that is also the honest thing to measure, since a docs PR
+      # cannot change a pack in another repository anyway.
       - name: Clone the CMB pack
         uses: actions/checkout@v4
         with:
           repository: castledking/Cinchs_Missing_Blocks_Paperized
-          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
-          path: cmb
+          ref: ${{ github.sha }}
           sparse-checkout: pack/
           sparse-checkout-cone-mode: false
 
