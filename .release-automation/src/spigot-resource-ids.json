@@ -59,6 +59,15 @@
         "slug": "griefprevention-3d-subdivisions",
         "project_id": "pqVXF7b5",
         "game_versions": [
+          "1.21.2",
+          "1.21.3",
+          "1.21.4",
+          "1.21.5",
+          "1.21.6",
+          "1.21.7",
+          "1.21.8",
+          "1.21.9",
+          "1.21.10",
           "1.21.11",
           "26.1",
           "26.1.1",
@@ -70,9 +79,9 @@
           "fabric"
         ],
         "environment": "dedicated_server_only",
-        "version_type": "alpha",
+        "version_type": "beta",
         "version_number": "{version}-fabric",
-        "name": "GriefPrevention3D v{version} (Fabric experimental)",
+        "name": "GriefPrevention3D v{version} (Fabric beta)",
         "asset_pattern": "*/modrinth-fabric-experimental/GriefPrevention3D.jar",
         "notes_suffix": "-fabric",
         "dependencies": [
