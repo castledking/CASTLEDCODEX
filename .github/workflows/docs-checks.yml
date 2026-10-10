@@ -33,23 +33,23 @@ jobs:
         with:
           node-version: '22'
 
-# The packs are not in this repository. Clone the one whose docs are checked.
+# The packs are not in this repository, so the pack has to be cloned from its own.
       #
-      # Ref is github.sha and must stay that way. The obvious-looking alternative,
-      # github.event.pull_request.head.sha, is the head commit of the PR -- which, for a
-      # fork PR, does not exist in this repository at all:
+      # ref names a branch, not a commit, and it is deliberately NOT github.sha. github.sha
+      # is a commit in THIS repository; the pack is a different repository with a different
+      # history, so that SHA does not exist there and the remote refuses it:
       #
       #   Error: fatal: remote error: upload-pack: not our ref ec159eb
+      #   (ec159eb being "GP3D v18.4.11", a commit of castled/king, not of the pack repo)
       #
-      # github.sha is always a ref in this repo: on push it is the pushed commit, and on a
-      # pull_request it is the merge commit under refs/pull/N/merge, which is fetchable
-      # from here. For a fork PR that is also the honest thing to measure, since a docs PR
-      # cannot change a pack in another repository anyway.
+      # github.event.pull_request.head.sha is worse: for a fork PR that commit is in the
+      # fork, so it is unreachable from here too. Either way the lesson is the same --
+      # cross-repository checkouts cannot borrow this repo's ref. Use the branch.
       - name: Clone the CMB pack
         uses: actions/checkout@v4
         with:
           repository: castledking/Cinchs_Missing_Blocks_Paperized
-          ref: ${{ github.sha }}
+          ref: main
           sparse-checkout: pack/
           sparse-checkout-cone-mode: false
 
