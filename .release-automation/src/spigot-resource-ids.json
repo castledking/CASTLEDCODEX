@@ -80,7 +80,7 @@
         ],
         "environment": "dedicated_server_only",
         "version_type": "beta",
-        "version_number": "{version}-fabric",
+        "version_number": "{version}-fabric-beta",
         "name": "GriefPrevention3D v{version} (Fabric beta)",
         "asset_pattern": "*/modrinth-fabric-experimental/GriefPrevention3D.jar",
         "notes_suffix": "-fabric",
