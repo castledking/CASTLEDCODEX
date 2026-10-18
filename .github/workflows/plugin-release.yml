@@ -406,21 +406,33 @@ jobs:
               sed -i "s/^mod_version=.*/mod_version=${VERSION}/" gradle.properties
               # Every range is split into fabric/ and neoforge/ subprojects sharing the
               # common module, so building a range means building both loader projects.
-              # The 1.21 line needs three NeoForge builds because Mojang renamed
-              # ResourceLocation -> Identifier in 1.21.11 and reworked keybind
-              # categories, PlayerSkin, and waypoint APIs in 1.21.9; Fabric
-              # intermediary names are stable for 1.21.9+ but KeyBinding.Category
-              # also only exists from 1.21.9 onward, so Fabric needs a separate
-              # build for 1.21.6-1.21.8.
+              # 1.21-1.21.1 and 1.21.2-1.21.5 predate the locator bar and draw markers over
+              # the experience bar; 1.21.2 changed how GUI sprites are tinted, so they are
+              # separate jars. NeoForge never had a stable 1.21.2, so its jar starts at
+              # 1.21.3. The later 1.21 line needs three NeoForge builds because Mojang
+              # renamed ResourceLocation -> Identifier in 1.21.11 and reworked keybind
+              # categories, PlayerSkin, and waypoint APIs in 1.21.9; Fabric intermediary
+              # names are stable for 1.21.9+ but KeyBinding.Category also only exists from
+              # 1.21.9 onward, so Fabric needs a separate build for 1.21.6-1.21.8.
+              # Every loader jar also bundles the bukkit/ server plugin, which makes it a
+              # universal jar; :bukkit:build produces the plugin on its own as well.
               ./gradlew \
+                :common:test :bukkit:build \
+                :version21_0:fabric:build :version21_0:neoforge:build \
+                :version21_2:fabric:build :version21_2:neoforge:build \
                 :version21_6:fabric:build \
                 :version21_6:neoforge:build :version21_9:fabric:build :version21_9:neoforge:build :version21:neoforge:build \
                 :version26_1:fabric:build :version26_1:neoforge:build \
                 :version26_2:fabric:build :version26_2:neoforge:build \
                 :version26_3:fabric:build :version26_3:neoforge:build \
                 --no-daemon
-              # Eleven canonical artifacts. All land on the GitHub release; the Modrinth
-              # publisher picks its own subset per listing via asset_pattern.
+              # Sixteen canonical artifacts: fifteen universal client jars and the standalone
+              # server plugin. All land on the GitHub release; the Modrinth and CurseForge
+              # publishers pick their own subset per listing via asset_pattern.
+              cp "version21_0/fabric/build/libs/CrowBar-1.21-1.21.1-${VERSION}.jar" "$assets_dir/"
+              cp "version21_0/neoforge/build/libs/CrowBar-1.21-1.21.1-neoforge-${VERSION}.jar" "$assets_dir/"
+              cp "version21_2/fabric/build/libs/CrowBar-1.21.2-1.21.5-${VERSION}.jar" "$assets_dir/"
+              cp "version21_2/neoforge/build/libs/CrowBar-1.21.3-1.21.5-neoforge-${VERSION}.jar" "$assets_dir/"
               cp "version21_6/fabric/build/libs/CrowBar-1.21.6-1.21.8-${VERSION}.jar" "$assets_dir/"
               cp "version21_6/neoforge/build/libs/CrowBar-1.21.6-1.21.8-neoforge-${VERSION}.jar" "$assets_dir/"
               cp "version21_9/neoforge/build/libs/CrowBar-1.21.9-1.21.10-neoforge-${VERSION}.jar" "$assets_dir/"
@@ -432,6 +444,7 @@ jobs:
               cp "version26_2/neoforge/build/libs/CrowBar-26.2.x-neoforge-${VERSION}.jar" "$assets_dir/"
               cp "version26_3/fabric/build/libs/CrowBar-26.3.x-${VERSION}.jar" "$assets_dir/"
               cp "version26_3/neoforge/build/libs/CrowBar-26.3.x-neoforge-${VERSION}.jar" "$assets_dir/"
+              cp "bukkit/build/libs/CrowBar-plugin-${VERSION}.jar" "$assets_dir/"
               ;;
             GPExpansion)
               mvn --batch-mode package -DskipTests
