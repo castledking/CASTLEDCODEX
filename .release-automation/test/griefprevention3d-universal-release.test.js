@@ -24,6 +24,10 @@ test('GriefPrevention3D publishes one release for Bukkit-family loaders and Fabr
 
   const [universal] = projects;
   assert.equal(universal.project_id, 'pqVXF7b5');
+  assert.deepEqual(universal.game_versions, [
+    '1.21.2', '1.21.3', '1.21.4', '1.21.5', '1.21.6', '1.21.7', '1.21.8',
+    '1.21.9', '1.21.10', '1.21.11', '26.1', '26.1.1', '26.1.2', '26.2', '26.3',
+  ]);
   assert.deepEqual(universal.loaders, ['bukkit', 'folia', 'paper', 'purpur', 'spigot', 'fabric']);
   assert.equal(universal.version_type, 'release');
   assert.equal(universal.version_number, '{version}');
@@ -70,7 +74,7 @@ test('the universal Modrinth version resolves release metadata for every support
     projectId: 'pqVXF7b5',
     version: '19.0.0',
     name: 'GriefPrevention3D v19.0.0',
-    gameVersions: repoConfig.game_versions,
+    gameVersions: project.game_versions,
     loaders: ['bukkit', 'folia', 'paper', 'purpur', 'spigot', 'fabric'],
     dependencies: project.dependencies,
     environment: 'dedicated_server_only',

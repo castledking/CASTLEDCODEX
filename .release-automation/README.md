@@ -32,7 +32,7 @@ skipped for Axion regardless of their workflow input defaults.
 GriefPrevention3D releases run the full Gradle checks and select
 `build/libs/GriefPrevention3D-Universal-<version>.jar` explicitly. The controller verifies
 both `plugin.yml` and `fabric.mod.json`, then stages that artifact as
-`GriefPrevention3D.jar`. GitHub, CurseForge, Hangar, and the normal Modrinth Bukkit listing
+`GriefPrevention3D.jar`. GitHub, CurseForge, Hangar, and the universal Modrinth listing
 consume that canonical staged file. The SpigotMC listing keeps its existing external
 download link to the Modrinth project.
 
@@ -42,7 +42,9 @@ types and repeatedly uploading the JAR while probing alternate IDs.
 
 When `publish_modrinth` is selected, GriefPrevention3D publishes one release containing the
 universal JAR for Bukkit-family loaders and Fabric. It uses the complete supported Minecraft
-version range and the combined `docs/GP3D/v<version>.md` release notes.
+range shared with Fabric and the combined `docs/GP3D/v<version>.md` release notes. Modrinth
+requires one game-version list for all loaders on a version, so the listing advertises Fabric's
+supported targets; Bukkit compatibility still starts at Minecraft 1.8.
 
 ## Chess
 
