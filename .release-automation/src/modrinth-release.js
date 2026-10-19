@@ -90,19 +90,10 @@ function formatReleaseField(value, replacements) {
   );
 }
 
-/**
- * Reads the body of a controller-owned release notes file, dropping its first line (the
- * release title). Returns null when the base file is absent or the selected file has no body.
- *
- * A project may set `notes_suffix` to prefer `v<version><suffix>.md`, which keeps separate
- * listings — such as the experimental Fabric version — off the Bukkit changelog. When that
- * optional variant is absent, the base `v<version>.md` file is used instead.
- */
-export function readChangelogBody(notesDir, version, suffix = '') {
-  const notesPath = `${notesDir}/v${version}${suffix}.md`;
-  if (!existsSync(notesPath)) {
-    return suffix ? readChangelogBody(notesDir, version) : null;
-  }
+/** Reads the combined release notes body, dropping its first line (the release title). */
+export function readChangelogBody(notesDir, version) {
+  const notesPath = `${notesDir}/v${version}.md`;
+  if (!existsSync(notesPath)) return null;
 
   const content = readFileSync(notesPath, 'utf-8').replace(/\r\n/g, '\n');
   return content.split('\n').slice(1).join('\n').trim() || null;
@@ -173,19 +164,6 @@ async function main() {
         continue;
       }
 
-      // Prefer a listing-specific notes file, falling back to the base changelog when
-      // the optional variant was not supplied for this release.
-      const notesSuffix = project.notes_suffix || '';
-      const changelogMd = notesSuffix
-        ? readChangelogBody(notesDir, version, notesSuffix)
-        : defaultChangelogMd;
-      if (changelogMd === null) {
-        allErrors.push(
-          `${projectLabel}: missing release notes v${version}${notesSuffix}.md in ${notesDir}`,
-        );
-        continue;
-      }
-
       try {
         const metadata = resolveProjectReleaseMetadata({
           repoName,
@@ -197,7 +175,7 @@ async function main() {
         const result = await releaseToModrinth({
           token,
           ...metadata,
-          changelogMd,
+          changelogMd: defaultChangelogMd,
           jarPaths: resolvedJars,
         });
         log(`Released ${projectLabel}: ${result.id} (${result.version_number})`);

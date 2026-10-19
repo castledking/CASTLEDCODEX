@@ -40,24 +40,9 @@ CurseForge version resolution is restricted to the configured Bukkit game-versio
 IDs. This avoids selecting identically named Minecraft versions from incompatible project
 types and repeatedly uploading the JAR while probing alternate IDs.
 
-When `publish_modrinth` is selected, the same Modrinth project receives two versions:
-
-- `<version>` is the normal release for the existing Bukkit-family loaders and complete
-  supported Minecraft version range.
-- `<version>-fabric-1.21.11` is an alpha, server-only Fabric release advertised only for
-  Minecraft 1.21.11. It contains the same universal runtime plus a harmless metadata marker
-  so Modrinth sees a distinct file hash. Its downloaded filename remains
-  `GriefPrevention3D.jar`.
-
-The two versions may publish **separate changelogs**. The Fabric listing sets `notes_suffix` in
-`src/spigot-resource-ids.json` and prefers `docs/GP3D/v<version>-fabric.md`; everything else reads
-`docs/GP3D/v<version>.md`. When the optional Fabric-specific file is absent, the Fabric listing
-uses the base changelog instead. An explicit loader-specific file still takes precedence.
-
-Select `experimental_fabric_only` to build GP3D and publish only the second Modrinth
-version. This is intended for backfilling or retrying the experimental listing after the
-normal release already exists; it overrides the GitHub, Bukkit Modrinth, SpigotMC,
-CurseForge, Hangar, and Discord selections for that workflow run.
+When `publish_modrinth` is selected, GriefPrevention3D publishes one release containing the
+universal JAR for Bukkit-family loaders and Fabric. It uses the complete supported Minecraft
+version range and the combined `docs/GP3D/v<version>.md` release notes.
 
 ## Chess
 
@@ -78,7 +63,6 @@ Release notes live in this controller repository at:
 
 ```text
 docs/<project>/v<version>.md
-docs/<project>/v<version>-<loader>.md   # optional, per-listing
 ```
 
 For example, Axion `0.2.9` reads `docs/Axion/v0.2.9.md`. Axion and Chess releases fail when their
@@ -87,9 +71,8 @@ matching notes file is missing; other projects retain the existing fallback note
 The first line is the release title. Every publisher strips it from the changelog body, so the
 heading is not duplicated on GitHub, Modrinth, SpigotMC, or Hangar.
 
-The workflow stages `v<version>.md` plus every `v<version>-*.md` variant it finds, so a
-marketplace listing configured with `notes_suffix` can publish its own changelog. The GitHub
-release, SpigotMC, CurseForge, Hangar, and Discord notification always use `v<version>.md`.
+The workflow stages only `v<version>.md`. Every publisher for that release uses the same
+combined changelog.
 
 ## Required Secrets
 

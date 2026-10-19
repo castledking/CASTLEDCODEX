@@ -47,44 +47,27 @@
           "folia",
           "paper",
           "purpur",
-          "spigot"
+        "spigot",
+        "fabric"
         ],
         "version_type": "release",
         "version_number": "{version}",
         "name": "GriefPrevention3D v{version}",
-        "asset_pattern": "*/release-assets/GriefPrevention3D.jar"
-      },
-      {
-        "label": "GriefPrevention3D Fabric experimental",
-        "slug": "griefprevention-3d-subdivisions",
-        "project_id": "pqVXF7b5",
-        "game_versions": [
-          "1.21.2",
-          "1.21.3",
-          "1.21.4",
-          "1.21.5",
-          "1.21.6",
-          "1.21.7",
-          "1.21.8",
-          "1.21.9",
-          "1.21.10",
-          "1.21.11",
-          "26.1",
-          "26.1.1",
-          "26.1.2",
-          "26.2",
-          "26.3"
-        ],
-        "loaders": [
-          "fabric"
-        ],
+      "asset_pattern": "*/release-assets/GriefPrevention3D.jar",
         "environment": "dedicated_server_only",
-        "version_type": "beta",
-        "version_number": "{version}-fabric-beta",
-        "name": "GriefPrevention3D v{version} (Fabric beta)",
-        "asset_pattern": "*/modrinth-fabric-experimental/GriefPrevention3D.jar",
-        "notes_suffix": "-fabric",
         "dependencies": [
+        {
+          "dependency_type": "optional",
+          "project_id": "ayRaM8J7"
+        },
+        {
+          "dependency_type": "optional",
+          "project_id": "lKEzGugV"
+        },
+        {
+          "dependency_type": "optional",
+          "project_id": "ijC5dDkD"
+        },
           {
             "dependency_type": "required",
             "project_id": "P7dR8mSH"
