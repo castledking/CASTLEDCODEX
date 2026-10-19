@@ -4,7 +4,7 @@
 
 [![Discord](https://img.shields.io/badge/Discord-Community-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com/invite/pCKdCX6nYr) [![GitHub Repository](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github)](https://github.com/castledking/CrowBar) [![GitHub Issues](https://img.shields.io/badge/GitHub-Issues-181717?style=for-the-badge&logo=github)](https://github.com/castledking/CrowBar/issues) [![GitHub Wiki](https://img.shields.io/badge/GitHub-Wiki-181717?style=for-the-badge&logo=github)](https://github.com/castledking/CrowBar/wiki)
 
-CrowBar extends the vanilla locator bar with readable player name tags, skin markers, distance text, team-colored dots, and a self-view capture mode. On Minecraft 1.21–1.21.5, which have no locator bar, it draws the same markers over the experience bar. It is a client-side mod — neither the server nor other players need to install anything.
+CrowBar extends the vanilla locator bar with readable player name tags, skin markers, distance text, team-colored dots, and a self-view capture mode. On Minecraft 1.21–1.21.5, which have no locator bar, it draws the same markers over the experience bar. CrowBar runs on your client; other players do not need the mod. An optional server plugin or Allium can share player positions beyond the server's tracking range, especially on 1.21–1.21.5.
 
 ***
 
@@ -20,11 +20,11 @@ CrowBar extends the vanilla locator bar with readable player name tags, skin mar
 
 *   **Self-View Mode** Toggle a clean self-view mode for locator bar screenshots, with your own dot color. Hides hearts, hunger, armor, and the vanilla locator bar while active.
 
-*   **Minecraft 1.21–1.21.5** Markers drawn over the experience bar on versions before the locator bar, with the same names, faces and settings.
+*   **Minecraft 1.21–1.21.5** Markers drawn over the experience bar on versions before the locator bar, with the same names, faces and settings. On these versions, far-away players require Allium or the optional CrowBar server plugin.
 
-*   **Settings Screen** Open it with `\`, from Mod Menu on Fabric, or from the mod list on NeoForge. Every appearance option is off by default, so CrowBar keeps its original look until you change it.
+*   **Settings Screen** Open it with `\`, from Mod Menu on Fabric, or from the mod list on NeoForge. Appearance options are off by default, except Dim other labels, which stays on.
 
-*   **Appearance Options** Label backgrounds, a HUD that smoothly lifts hearts, hunger and chat out of the labels' way, overlap hiding, team-colored skin frames, and distance fading.
+*   **Appearance Options** Dark label backgrounds, a HUD that smoothly lifts hearts, hunger, the experience level and chat above labels, overlap hiding, team-colored skin frames, configurable dot colors, and distance fading. You can also change your own dot color in view-self mode.
 
 *   **Hold or Toggle Keys** Each feature key can toggle, or show the feature only while held.
 

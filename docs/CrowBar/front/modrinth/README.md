@@ -20,7 +20,7 @@ CrowBar is a client mod for Minecraft 1.21-1.21.11, 26.1.x, 26.2, and 26.3 that 
 - Brings player markers to Minecraft 1.21-1.21.5 by drawing them over the experience bar.
 - Settings screen on the `\` key, in Mod Menu on Fabric, and in the mod list on NeoForge.
 - Every feature key can toggle or work only while held.
-- Optional appearance settings: label backgrounds, a HUD that lifts out of the labels' way, overlap hiding, team-colored skin frames, dot colors, and distance fading.
+- Optional appearance settings: dark label backgrounds, a smoothly lifted HUD, overlap hiding, team-colored skin frames, configurable dot colors, and distance fading. Dim other labels remains on by default; the other appearance options are off by default.
 - Works as a client-side mod: neither the server nor other players need to install CrowBar.
 - Every jar is also an optional Paper, Spigot and Folia plugin that sends CrowBar players' positions and GriefPrevention claim markers. See [Server Plugin](#server-plugin).
 
@@ -28,7 +28,7 @@ CrowBar is a client mod for Minecraft 1.21-1.21.11, 26.1.x, 26.2, and 26.3 that 
 
 Minecraft added the locator bar in 1.21.6. On 1.21-1.21.5 CrowBar draws its markers over the experience bar instead, with the same names, faces, distances, colors and settings. In creative, where there is no experience bar, it draws a thin track for the markers to sit on.
 
-Only you need CrowBar. Nobody else on the server has to install it, and neither does the server. What changes is where the player positions come from, since these versions have no locator bar for the server to fill:
+Only you need CrowBar; other players do not need the client mod. A server plugin is optional. Because Minecraft 1.21-1.21.5 has no locator bar for the server to fill, CrowBar gets positions this way:
 
 - **Singleplayer and LAN hosts:** every player in your world, at any distance.
 - **Servers running the [CrowBar plugin](#server-plugin) or [Allium](#allium-servers):** every player the server shares, at any distance.
@@ -134,7 +134,7 @@ Each feature key (name tags, skins, distance, view self) can be set to **Toggle*
 
 ## Settings
 
-The settings screen has three tabs. The defaults keep CrowBar's original look, so every appearance setting is opt-in.
+The settings screen has three tabs. The defaults keep CrowBar's original look: appearance options are off by default, except Dim other labels, which stays on.
 
 **General:** name tags, skins, distance, view self, and height arrows.
 
@@ -147,7 +147,7 @@ The settings screen has three tabs. The defaults keep CrowBar's original look, s
 | Dim other labels | On | Draws every label except the one nearest your crosshair at reduced opacity. |
 | Hide overlapping labels | Off | Skips labels that would overlap one nearer your crosshair. |
 | Skin frame | Off | Draws faces inside a frame in the player's dot color, so team colors stay visible with skins on. |
-| Fade distant markers | Off | Fades markers out between 100 and 1000 blocks. |
+| Fade distant markers | Off | Fades markers between 100 and 1000 blocks. |
 | Dot colors | Team | Team color or a color unique to each player, a color per player ignoring teams, or one single color for everyone. |
 | Single color | White | The color used by the Single color mode. |
 | Your dot color | Automatic | Your own marker's color in view-self mode. Other players' screens are not affected. |
