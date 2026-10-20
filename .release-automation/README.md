@@ -41,10 +41,15 @@ IDs. This avoids selecting identically named Minecraft versions from incompatibl
 types and repeatedly uploading the JAR while probing alternate IDs.
 
 When `publish_modrinth` is selected, GriefPrevention3D publishes one release containing the
-universal JAR for Bukkit-family loaders and Fabric. It uses the complete supported Minecraft
-range shared with Fabric and the combined `docs/GP3D/v<version>.md` release notes. Modrinth
-requires one game-version list for all loaders on a version, so the listing advertises Fabric's
-supported targets; Bukkit compatibility still starts at Minecraft 1.8.
+universal JAR for Bukkit-family loaders and Fabric, using the complete supported Minecraft range
+and the combined `docs/GP3D/v<version>.md` release notes.
+
+Modrinth runs its loader rules only while a version is being uploaded: a version that lists
+Fabric may not include game versions older than `18w43b`, so `1.8.8` through `1.13.2` are
+rejected with a 400. The publisher therefore creates the version from `1.14` onward and then
+PATCHes the full configured range (`1.8.8`–`26.3`) onto it — the same edit the Modrinth site
+accepts by hand — so Bukkit servers still see the plugin in the download modal for the old
+versions. A release that cannot widen the listing fails instead of shipping a partial range.
 
 ## Chess
 
@@ -57,7 +62,7 @@ embedded `resourcepack.zip`, then stages the artifact as `Chess.jar`.
 Chess publishes to GitHub, Modrinth project `sAaLzYDy`, Hangar project `Chess`, and SpigotMC.
 CurseForge remains disabled because its publishing step is restricted to GriefPrevention3D.
 Modrinth advertises Folia, Paper, and Purpur for Minecraft 1.21.6-1.21.11, 26.1-26.1.2, and
-26.2, with ResourcePackManager (`jmQaa0X3`) recorded as an optional dependency.
+26.2-26.3, with ResourcePackManager (`jmQaa0X3`) recorded as an optional dependency.
 
 ## Release Notes
 
@@ -81,7 +86,9 @@ combined changelog.
 - `RELEASE_GITHUB_TOKEN`: fine-grained token with contents write access to the
   public repositories.
 - `MODRINTH_API_KEY` or `MODRINTH_TOKEN`: Modrinth publishing token for projects
-  that still publish there.
+  that still publish there. The token needs the `VERSION_WRITE` scope, which
+  GriefPrevention3D uses to widen a new version to its full Minecraft range after
+  upload.
 - `SPIGOT_USERNAME`, `SPIGOT_PASSWORD`, `SPIGOT_COOKIES`: SpigotMC publishing
   credentials. `SPIGOT_RESOURCE_IDS` is optional because resource IDs are stored
   in `src/spigot-resource-ids.json`.

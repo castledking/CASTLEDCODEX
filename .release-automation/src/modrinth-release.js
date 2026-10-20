@@ -1,7 +1,7 @@
 import { readFileSync, existsSync } from 'fs';
 import { execSync } from 'child_process';
 import { pathToFileURL } from 'url';
-import { releaseToModrinth } from './modrinth.js';
+import { editModrinthVersionGameVersions, releaseToModrinth } from './modrinth.js';
 
 function log(...args) {
   console.log(`[${new Date().toISOString()}] [Modrinth]`, ...args);
@@ -99,6 +99,61 @@ export function readChangelogBody(notesDir, version) {
   return content.split('\n').slice(1).join('\n').trim() || null;
 }
 
+// Labrinth rejects a version at upload time when any listed game version predates
+// Fabric's floor of `18w43b` (2018-10-10). `1.13.2` is older than that snapshot, so
+// `1.14` is the earliest Minecraft release that passes the check. Older targets are
+// still valid for the Bukkit-family loaders and are added after the version exists.
+const FABRIC_MIN_GAME_VERSION = '1.14';
+
+export function parseGameVersion(version) {
+  // Snapshots such as `17w47a` are deliberately unparsable: ordering them by their
+  // leading number would place them above Fabric's floor even though they predate it.
+  if (!/^\d+(?:\.\d+){0,2}$/.test(version)) return null;
+  const [major, minor = 0, patch = 0] = version.split('.').map(Number);
+  return [major, minor, patch];
+}
+
+export function compareGameVersions(left, right) {
+  const a = parseGameVersion(left);
+  const b = parseGameVersion(right);
+  if (!a || !b) return null;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return a[i] - b[i];
+  }
+  return 0;
+}
+
+/**
+ * Splits a version's game versions into the list used to create it and the full list
+ * that gets PATCHed on afterwards. Only Fabric's upload-time floor is handled here;
+ * the other loaders Labrinth checks (legacy-fabric, babric) are not used by any
+ * release config and would need range rules of their own.
+ */
+export function planGameVersions({ gameVersions, loaders = [] }) {
+  const noPatch = {
+    createGameVersions: gameVersions,
+    patchGameVersions: null,
+  };
+
+  if (!loaders.includes('fabric') || gameVersions.length === 0) return noPatch;
+
+  const createGameVersions = gameVersions.filter((gameVersion) => {
+    const order = compareGameVersions(gameVersion, FABRIC_MIN_GAME_VERSION);
+    return order !== null && order >= 0;
+  });
+
+  // Nothing survived the floor: hand the full list to the upload so the API reports
+  // the real problem instead of failing on an empty array.
+  if (createGameVersions.length === 0) return noPatch;
+
+  return {
+    createGameVersions,
+    patchGameVersions: createGameVersions.length === gameVersions.length
+      ? null
+      : gameVersions,
+  };
+}
+
 export function resolveProjectReleaseMetadata({ repoName, version, project, repoConfig, docsDependencies }) {
   const releaseVersion = formatReleaseField(project.version_number, { version, repoName }) || version;
   const releaseName = formatReleaseField(project.name, { version, releaseVersion, repoName }) ||
@@ -172,12 +227,22 @@ async function main() {
           repoConfig,
           docsDependencies: loadDocsDependencies(repoName),
         });
+        const plan = planGameVersions(metadata);
         const result = await releaseToModrinth({
           token,
           ...metadata,
+          gameVersions: plan.createGameVersions,
           changelogMd: defaultChangelogMd,
           jarPaths: resolvedJars,
         });
+        if (plan.patchGameVersions) {
+          log(`Widening the listing to the full ${plan.patchGameVersions.length} game versions`);
+          await editModrinthVersionGameVersions({
+            token,
+            versionId: result.id,
+            gameVersions: plan.patchGameVersions,
+          });
+        }
         log(`Released ${projectLabel}: ${result.id} (${result.version_number})`);
       } catch (err) {
         allErrors.push(`${projectLabel}: ${err.message}`);

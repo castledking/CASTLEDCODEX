@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import {
   filterJarPaths,
+  planGameVersions,
   readChangelogBody,
   resolveProjectReleaseMetadata,
 } from '../src/modrinth-release.js';
@@ -24,10 +25,10 @@ test('GriefPrevention3D publishes one release for Bukkit-family loaders and Fabr
 
   const [universal] = projects;
   assert.equal(universal.project_id, 'pqVXF7b5');
-  assert.deepEqual(universal.game_versions, [
-    '1.21.2', '1.21.3', '1.21.4', '1.21.5', '1.21.6', '1.21.7', '1.21.8',
-    '1.21.9', '1.21.10', '1.21.11', '26.1', '26.1.1', '26.1.2', '26.2', '26.3',
-  ]);
+  assert.equal(universal.game_versions.length, config.GriefPrevention3D.game_versions.length);
+  assert.equal(universal.game_versions[0], '1.8.8');
+  assert.ok(universal.game_versions.includes('1.21.1'));
+  assert.equal(universal.game_versions.at(-1), '26.3');
   assert.deepEqual(universal.loaders, ['bukkit', 'folia', 'paper', 'purpur', 'spigot', 'fabric']);
   assert.equal(universal.version_type, 'release');
   assert.equal(universal.version_number, '{version}');
@@ -82,4 +83,53 @@ test('the universal Modrinth version resolves release metadata for every support
     featured: false,
     status: 'listed',
   });
+});
+
+test('the upload stays inside Fabric floor and the release widens the listing', () => {
+  const universal = config.GriefPrevention3D.modrinth_releases[0];
+  const plan = planGameVersions({
+    gameVersions: universal.game_versions,
+    loaders: universal.loaders,
+  });
+
+  assert.equal(plan.createGameVersions[0], '1.14');
+  assert.ok(!plan.createGameVersions.includes('1.8.8'));
+  assert.ok(!plan.createGameVersions.includes('1.9'));
+  assert.ok(!plan.createGameVersions.includes('1.13.2'));
+  assert.ok(plan.createGameVersions.includes('1.14'));
+  assert.ok(plan.createGameVersions.includes('26.3'));
+  assert.deepEqual(plan.patchGameVersions, universal.game_versions);
+});
+
+test('listings that already clear Fabric floor publish in a single request', () => {
+  const withoutFabric = planGameVersions({
+    gameVersions: ['1.8.8', '1.21.11'],
+    loaders: ['paper', 'spigot'],
+  });
+  assert.deepEqual(withoutFabric.createGameVersions, ['1.8.8', '1.21.11']);
+  assert.equal(withoutFabric.patchGameVersions, null);
+
+  const fabricOnly = planGameVersions({
+    gameVersions: ['1.14', '26.3'],
+    loaders: ['fabric'],
+  });
+  assert.deepEqual(fabricOnly.createGameVersions, ['1.14', '26.3']);
+  assert.equal(fabricOnly.patchGameVersions, null);
+
+  const empty = planGameVersions({ gameVersions: [], loaders: ['fabric'] });
+  assert.deepEqual(empty.createGameVersions, []);
+  assert.equal(empty.patchGameVersions, null);
+
+  const snapshots = planGameVersions({
+    gameVersions: ['17w47a', '1.14'],
+    loaders: ['fabric'],
+  });
+  assert.deepEqual(snapshots.createGameVersions, ['1.14']);
+  assert.deepEqual(snapshots.patchGameVersions, ['17w47a', '1.14']);
+});
+
+test('the publisher PATCHes the widened range onto the created version', () => {
+  assert.match(changelogScript, /planGameVersions\(metadata\)/);
+  assert.match(changelogScript, /editModrinthVersionGameVersions\(\{/);
+  assert.match(changelogScript, /gameVersions: plan\.patchGameVersions/);
 });

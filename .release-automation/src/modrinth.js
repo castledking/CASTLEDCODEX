@@ -7,6 +7,40 @@ function log(...args) {
   console.log(`[${new Date().toISOString()}] [Modrinth]`, ...args);
 }
 
+// Labrinth only runs its loader/game-version rules while a version is created and its
+// files are uploaded. Editing the version afterwards (`PATCH /version/{id}`) writes the
+// `game_versions` field straight to the database, so a release can be created inside
+// Fabric's upload-time floor and then widened to the full advertised range.
+export async function editModrinthVersionGameVersions({ token, versionId, gameVersions }) {
+  log(`Extending version ${versionId} to ${gameVersions.length} game versions`);
+
+  const response = await fetch(`${API_BASE}/version/${versionId}`, {
+    method: 'PATCH',
+    headers: {
+      'Authorization': token,
+      'User-Agent': 'spigot-release-automation/1.0',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ game_versions: gameVersions }),
+  });
+
+  const responseText = await response.text();
+
+  if (!response.ok) {
+    let detail = responseText;
+    try {
+      const parsed = JSON.parse(responseText);
+      detail = parsed.description || parsed.error || responseText;
+    } catch {}
+    if (response.status === 401 || response.status === 403) {
+      detail = `${detail} (the Modrinth token needs the VERSION_WRITE scope to widen an existing version)`;
+    }
+    throw new Error(`Modrinth API ${response.status}: ${detail}`);
+  }
+
+  log(`Version ${versionId} now lists ${gameVersions.length} game versions`);
+}
+
 export async function releaseToModrinth({
   token,
   projectId,
