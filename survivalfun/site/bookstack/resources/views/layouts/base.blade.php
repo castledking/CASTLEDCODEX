@@ -32,7 +32,7 @@
     <meta name="mobile-web-app-capable" content="yes">
 
     <!-- OpenSearch -->
-    <link rel="search" type="application/opensearchdescription+xml" title="Survival Fun Wiki" href="{{ url('/opensearch.xml') }}">
+    <link rel="search" type="application/opensearchdescription+xml" title="{{ setting('app-name') }}" href="{{ url('/opensearch.xml') }}">
 
     <!-- Custom Styles & Head Content -->
     @include('layouts.parts.custom-styles')
@@ -60,12 +60,7 @@
     </div>
 
     @include('layouts.parts.footer')
-
-    <div component="back-to-top" class="back-to-top print-hidden">
-        <div class="inner">
-            @icon('chevron-up') <span>{{ trans('common.back_to_top') }}</span>
-        </div>
-    </div>
+    @include('layouts.parts.back-to-top')
 
     @if($cspNonce ?? false)
         <script src="{{ versioned_asset('dist/app.js') }}" type="module" nonce="{{ $cspNonce }}"></script>
