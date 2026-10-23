@@ -15,15 +15,21 @@ on:
           - GPExpansion
           - GPExpansion + CrowBar
           - GriefPrevention3D
+          - GriefPrevention3D + GPExpansion
           - Chess
           - Karasu
           - Cinchs_Missing_Blocks_Paperized
       version:
-        description: Version without the v prefix, for example 18.0.7 (the primary plugin's version in a combined release)
+        description: Version without the v prefix, for example 18.0.7 (the first plugin's version in a combined release)
         required: true
         type: string
       crowbar_version:
         description: CrowBar version for a combined release (Allium + CrowBar, GPExpansion + CrowBar). Leave blank to use the main version.
+        required: false
+        default: ''
+        type: string
+      gpexpansion_version:
+        description: GPExpansion version for a combined release (GriefPrevention3D + GPExpansion). Required for that release.
         required: false
         default: ''
         type: string
@@ -94,6 +100,16 @@ jobs:
               cv="${{ inputs.crowbar_version }}"
               [ -z "$cv" ] && cv="$pv"
               echo "matrix=[{\"repository\":\"$primary\",\"version\":\"$pv\"},{\"repository\":\"CrowBar\",\"version\":\"$cv\"}]" >> "$GITHUB_OUTPUT"
+              ;;
+            # GriefPrevention3D goes first: GPExpansion is its addon, so the addon follows the
+            # release it was checked against. Each has its own version.
+            "GriefPrevention3D + GPExpansion")
+              gv="${{ inputs.gpexpansion_version }}"
+              if [ -z "$gv" ]; then
+                echo "::error::Set gpexpansion_version for a GriefPrevention3D + GPExpansion release."
+                exit 1
+              fi
+              echo "matrix=[{\"repository\":\"GriefPrevention3D\",\"version\":\"${{ inputs.version }}\"},{\"repository\":\"GPExpansion\",\"version\":\"$gv\"}]" >> "$GITHUB_OUTPUT"
               ;;
             *)
               echo "matrix=[{\"repository\":\"${{ inputs.repository }}\",\"version\":\"${{ inputs.version }}\"}]" >> "$GITHUB_OUTPUT"

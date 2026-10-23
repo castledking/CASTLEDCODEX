@@ -133,3 +133,14 @@ test('the publisher PATCHes the widened range onto the created version', () => {
   assert.match(changelogScript, /editModrinthVersionGameVersions\(\{/);
   assert.match(changelogScript, /gameVersions: plan\.patchGameVersions/);
 });
+
+test('GriefPrevention3D and GPExpansion release together, GriefPrevention3D first', () => {
+  assert.match(workflow, /- GriefPrevention3D \+ GPExpansion\n/);
+  assert.match(workflow, /gpexpansion_version:/);
+  // max-parallel is 1, so matrix order is release order: the addon follows the release it was checked against.
+  assert.match(
+    workflow,
+    /"GriefPrevention3D \+ GPExpansion"\)[\s\S]*?\{\\"repository\\":\\"GriefPrevention3D\\",\\"version\\":\\"\$\{\{ inputs\.version \}\}\\"\},\{\\"repository\\":\\"GPExpansion\\",\\"version\\":\\"\$gv\\"\}/,
+  );
+  assert.match(workflow, /Set gpexpansion_version for a GriefPrevention3D \+ GPExpansion release/);
+});
