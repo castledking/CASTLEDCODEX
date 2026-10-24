@@ -8,7 +8,7 @@
 
 Stall shops are real blocks with real stock. There is no virtual storage, no client mod and no resource pack: what a shop sells is whatever sits in its barrel, and players on an unmodified client can use every part of it.
 
-**Stall supports Spigot, Paper and Purpur on Minecraft 26.3. All three use the same plugin jar.** It also runs as a Fabric mod on dedicated servers.
+**Stall supports Spigot, Paper, Purpur and Folia on Minecraft 26.3. All four use the same plugin jar.** It also runs as a Fabric mod on dedicated servers.
 
 ---
 
@@ -33,7 +33,7 @@ Stall shops are real blocks with real stock. There is no virtual storage, no cli
 - **Protected stock**: other players can't break or open a shop, and hoppers can't drain it.
 - **Saved with the world**: shops are kept in the world's own folder, so a world backup includes them.
 
-Explosions aren't blocked yet, and barrels are the only shop container so far. Both are coming in later versions.
+Explosions leave shop barrels and their stock intact. Missing containers are cleaned up automatically, with tokens waiting for `/stall reclaim`. Barrels are the only shop container so far; chests are planned next.
 
 ## Commands
 
@@ -58,11 +58,11 @@ Explosions aren't blocked yet, and barrels are the only shop container so far. B
 
 Players without a `stall.limit` tier can own 3 shops.
 
-## Supported Platforms: Spigot, Paper and Purpur 26.3, and Fabric dedicated servers.
-**Java 25. Folia is not supported.**
+## Supported Platforms: Spigot, Paper, Purpur and Folia 26.3, and Fabric dedicated servers.
+**Java 25. Folia uses the same plugin jar.**
 
 ## Download
-**[⬇ Download Stall on Modrinth.](https://modrinth.com/mod/Stall)** Pick `Stall-Paper-<version>.jar` for a Spigot, Paper or Purpur server.
+**[⬇ Download Stall on Modrinth.](https://modrinth.com/mod/Stall)** Pick `Stall-Paper-<version>.jar` for a Spigot, Paper, Purpur or Folia server.
 
 ## Documentation
 For setup and usage, see the [Stall Wiki](https://github.com/castledking/Stall/wiki).

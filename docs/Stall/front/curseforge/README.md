@@ -40,7 +40,7 @@ Running Spigot or Paper instead? The plugin is on [Modrinth](https://modrinth.co
 
 *   **Saved With the World** Shops are kept in the world's own folder, so a world backup includes them.
 
-Explosions aren't blocked yet, and barrels are the only shop container so far. Both are coming in later versions.
+Explosions leave shop barrels and their stock intact. Missing containers are cleaned up automatically, with tokens waiting for `/stall reclaim`. Barrels are the only shop container so far; chests are planned next.
 
 ## Requirements
 

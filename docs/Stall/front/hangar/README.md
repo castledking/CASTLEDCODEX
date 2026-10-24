@@ -40,12 +40,12 @@ Stall also runs as a Fabric mod on dedicated servers, from [Modrinth](https://mo
 - **Protected stock:** other players can't break or open a shop, and hoppers can't drain it.
 - **Saved with the world:** shops are kept in the world's own folder, so a world backup includes them.
 
-Explosions aren't blocked yet, and barrels are the only shop container so far. Both are coming in later versions.
+Explosions leave shop barrels and their stock intact. Missing containers are cleaned up automatically, with tokens waiting for `/stall reclaim`. Barrels are the only shop container so far; chests are planned next.
 
 ## Requirements
 
-- Spigot, Paper or Purpur 26.3, Java 25.
-- The same plugin jar works on Spigot, Paper and Purpur. Folia is not supported.
+- Spigot, Paper, Purpur or Folia 26.3, Java 25.
+- The same plugin jar works on Spigot, Paper, Purpur and Folia. Folia uses the same plugin jar.
 
 ## Commands
 

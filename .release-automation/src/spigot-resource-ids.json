@@ -1129,7 +1129,8 @@
         "loaders": [
           "spigot",
           "paper",
-          "purpur"
+          "purpur",
+          "folia"
         ],
         "environment": "dedicated_server_only",
         "version_type": "release",
@@ -1208,7 +1209,8 @@
     "loaders": [
       "spigot",
       "paper",
-      "purpur"
+      "purpur",
+      "folia"
     ]
   }
 }

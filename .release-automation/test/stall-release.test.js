@@ -40,8 +40,8 @@ test('Stall publishes a Paper and a Fabric version of one Modrinth project', () 
     assert.equal(entry.environment, 'dedicated_server_only');
   }
 
-  // Stall uses the shared Spigot API and is not Folia-safe.
-  assert.deepEqual(paper.loaders, ['spigot', 'paper', 'purpur']);
+  // Stall compiles against Spigot, with runtime adapters and ownership guards for Folia.
+  assert.deepEqual(paper.loaders, ['spigot', 'paper', 'purpur', 'folia']);
   assert.deepEqual(fabric.loaders, ['fabric']);
 
   const fabricApi = { dependency_type: 'required', project_id: 'P7dR8mSH' };
@@ -130,10 +130,10 @@ test('a Modrinth slug that does not resolve says to create the project', async (
   );
 });
 
-test('Stall goes to Hangar as the Paper jar without the Folia tag', () => {
+test('Stall goes to Hangar as the Paper jar with Folia support', () => {
   assert.deepEqual(config.Stall.hangar, { project_id: 'Stall', channel: 'Release' });
   assert.deepEqual(config.Stall.game_versions, ['26.3']);
-  assert.ok(!config.Stall.loaders.includes('folia'));
+  assert.ok(config.Stall.loaders.includes('folia'));
 
   // Hangar takes primary_jar, and Stall-Fabric sorts before Stall-Paper.
   assert.match(workflow, /primary_jar_override="\$assets_dir\/Stall-Paper-\$\{VERSION\}\.jar"/);

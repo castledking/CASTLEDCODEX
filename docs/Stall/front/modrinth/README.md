@@ -8,7 +8,7 @@
   <a href="https://castled.codes"><img alt="CASTLED CODEX" src="https://castled.codes/assets/logo-banner.png" width="140" height="35"></a>
 </p>
 
-**Stall** is a player shop system for Minecraft 26.3 servers. It runs as a plugin on Spigot, Paper and Purpur, and as a Fabric mod on dedicated servers. Players turn an ordinary barrel into a shop, stock it with items, and set up trades that other players buy with a click.
+**Stall** is a player shop system for Minecraft 26.3 servers. It runs as a plugin on Spigot, Paper, Purpur and Folia, and as a Fabric mod on dedicated servers. Players turn an ordinary barrel into a shop, stock it with items, and set up trades that other players buy with a click.
 
 Stall shops are real blocks with real stock. There is no virtual storage, no client mod and no resource pack: what a shop sells is whatever sits in its barrel, and players on an unmodified client can use every part of it.
 
@@ -34,7 +34,7 @@ Stall shops are real blocks with real stock. There is no virtual storage, no cli
 - **Vanilla clients:** nothing to install on the client, on either platform.
 - **One data format:** Paper and Fabric servers read and write the same shop files, kept in the world's own folder.
 
-Explosions aren't blocked yet, and barrels are the only shop container so far. Both are coming in later versions.
+Explosions leave shop barrels and their stock intact. Missing containers are cleaned up automatically, with tokens waiting for `/stall reclaim`. Barrels are the only shop container so far; chests are planned next.
 
 ## Downloads
 
@@ -42,10 +42,10 @@ Every Stall release has one jar per platform. Pick the one for your server:
 
 | File | Server | Requirements |
 | --- | --- | --- |
-| `Stall-Paper-<version>.jar` | Spigot, Paper or Purpur 26.3 | Java 25 |
+| `Stall-Paper-<version>.jar` | Spigot, Paper, Purpur or Folia 26.3 | Java 25 |
 | `Stall-Fabric-<version>.jar` | Fabric dedicated server, 26.3 | Java 25, Fabric Loader 0.19.3+, [Fabric API](https://modrinth.com/mod/fabric-api) |
 
-The same plugin jar works on Spigot, Paper and Purpur. Folia is not supported. [LuckPerms](https://modrinth.com/plugin/luckperms) is optional on both platforms.
+The same plugin jar works on Spigot, Paper, Purpur and Folia. Folia uses the same plugin jar. [LuckPerms](https://modrinth.com/plugin/luckperms) is optional on both platforms.
 
 ## Commands
 

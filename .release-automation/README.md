@@ -73,7 +73,7 @@ Fabric unit tests plus the check that keeps platform code out of the shared core
 the version in both jars' metadata. Stall ships two separate jars, not a universal one, and both
 are staged under their own names:
 
-- `Stall-Paper-<version>.jar`, the plugin for Spigot, Paper and Purpur;
+- `Stall-Paper-<version>.jar`, the plugin for Spigot, Paper, Purpur and Folia;
 - `Stall-Fabric-<version>.jar`, the Fabric dedicated-server mod.
 
 Where each one goes:
@@ -81,14 +81,13 @@ Where each one goes:
 | Target | Jar | Config |
 | --- | --- | --- |
 | GitHub | both | |
-| Modrinth | both, as two versions of one project: `<version>+paper` (Spigot, Paper, Purpur) and `<version>+fabric` (Fabric, with Fabric API required) | `modrinth` entries with slug `stall`; the project ID is looked up from the slug at release time |
+| Modrinth | both, as two versions of one project: `<version>+paper` (Spigot, Paper, Purpur, Folia) and `<version>+fabric` (Fabric, with Fabric API required) | `modrinth` entries with slug `stall`; the project ID is looked up from the slug at release time |
 | Hangar | Paper | `hangar.project_id` `Stall`. The build sets `primary_jar` to the Paper jar, because sorted order would pick the Fabric one |
 | CurseForge | Fabric, as a Mods project | `curseforge.project_id`, null until the CurseForge project exists |
 | SpigotMC | none; an external download link to `https://modrinth.com/mod/Stall` | `spigot`, null until the SpigotMC resource exists; the link is `spigot_download_url` |
 
-Stall supports Spigot, Paper and Purpur; its loaders are `spigot`, `paper` and `purpur`. Folia is
-unsupported, and the Hangar publisher leaves its `SUPPORTS_FOLIA` tag alone. That tag is now only added for projects
-that list `folia` among their loaders.
+Stall supports Spigot, Paper, Purpur and Folia; its loaders are `spigot`, `paper`, `purpur` and
+`folia`. The Hangar publisher adds `SUPPORTS_FOLIA` for this plugin.
 
 Until the CurseForge and SpigotMC IDs are filled in, those two steps fail with a message naming
 the missing ID; untick `publish_curseforge` or `publish_spigot` to release without them.
