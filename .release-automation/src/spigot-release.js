@@ -549,10 +549,14 @@ async function release() {
   }
 
   const finalResourceId = resourceId || String(repoConfig.spigot);
-  const modrinthSlug = repoConfig?.modrinth || null;
-  const downloadUrl = modrinthSlug
-    ? `https://modrinth.com/plugin/${modrinthSlug}#download`
-    : `https://github.com/${repoOwner}/${repoName}/releases/download/${releaseTag}/${repoName}.jar`;
+  // `modrinth` is a slug for single-listing projects and an array of release entries for the
+  // rest, so only a string can be turned into a project URL. spigot_download_url overrides both,
+  // for projects whose GitHub assets are not named <repo>.jar.
+  const modrinthSlug = typeof repoConfig?.modrinth === 'string' ? repoConfig.modrinth : null;
+  const downloadUrl = repoConfig?.spigot_download_url
+    || (modrinthSlug
+      ? `https://modrinth.com/plugin/${modrinthSlug}#download`
+      : `https://github.com/${repoOwner}/${repoName}/releases/download/${releaseTag}/${repoName}.jar`);
 
   log(`Releasing ${repoName} v${version}`);
   log(`SpigotMC resource: ${finalResourceId}`);

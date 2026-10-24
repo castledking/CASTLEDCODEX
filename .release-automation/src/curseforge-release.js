@@ -299,6 +299,11 @@ async function main() {
     return;
   }
 
+  // A project that is configured before its CurseForge listing exists has a null project_id.
+  // String(null) would send "null" and fail with an unhelpful API error, so say what is missing.
+  if (!curseforge.project_id && !process.env.CURSEFORGE_PROJECT_ID) {
+    die(`No CurseForge project_id for ${repoName}; set curseforge.project_id in spigot-resource-ids.json`);
+  }
   const projectId = env('CURSEFORGE_PROJECT_ID', String(curseforge.project_id));
   const gameVersionTypeIds = curseforge.game_version_type_ids || [];
   // CurseForge publishes the same Minecraft version name under a separate ID per

@@ -309,7 +309,13 @@ async function main() {
     );
     log(`Hangar upload complete: version ${result.version || version}`);
 
-    await ensureFoliaTag(session, projectId);
+    // Only projects that list Folia among their loaders get the tag. Tagging every project
+    // would advertise Folia support on plugins that do not have it.
+    if ((repoConfig.loaders || []).includes("folia")) {
+      await ensureFoliaTag(session, projectId);
+    } else {
+      log("Folia is not among this project's loaders; leaving the SUPPORTS_FOLIA tag alone");
+    }
   } catch (err) {
     die(err.message);
   }

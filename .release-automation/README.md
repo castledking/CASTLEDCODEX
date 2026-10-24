@@ -9,6 +9,7 @@ This directory contains the controller-side release tooling used by
 - GPExpansion
 - GriefPrevention3D
 - Chess
+- Stall
 
 Run the workflow manually from GitHub Actions, choose a repository and version,
 and optionally select a source ref. The workflow checks out the public repository,
@@ -64,6 +65,37 @@ CurseForge remains disabled because its publishing step is restricted to GriefPr
 Modrinth advertises Folia, Paper, and Purpur for Minecraft 1.21.6-1.21.11, 26.1-26.1.2, and
 26.2-26.3, with ResourcePackManager (`jmQaa0X3`) recorded as an optional dependency.
 
+## Stall
+
+Stall releases use Java 25 and the repository's Gradle wrapper. The controller checks that
+`gradle.properties` declares the requested version, runs `./gradlew clean build` (the core and
+Fabric unit tests plus the check that keeps platform code out of the shared core), and verifies
+the version in both jars' metadata. Stall ships two separate jars, not a universal one, and both
+are staged under their own names:
+
+- `Stall-Paper-<version>.jar`, the Paper plugin;
+- `Stall-Fabric-<version>.jar`, the Fabric dedicated-server mod.
+
+Where each one goes:
+
+| Target | Jar | Config |
+| --- | --- | --- |
+| GitHub | both | |
+| Modrinth | both, as two versions of one project: `<version>+paper` (Paper, Purpur) and `<version>+fabric` (Fabric, with Fabric API required) | `modrinth` entries with slug `stall`; the project ID is looked up from the slug at release time |
+| Hangar | Paper | `hangar.project_id` `Stall`. The build sets `primary_jar` to the Paper jar, because sorted order would pick the Fabric one |
+| CurseForge | Fabric, as a Mods project | `curseforge.project_id`, null until the CurseForge project exists |
+| SpigotMC | none; an external download link to `https://modrinth.com/mod/Stall` | `spigot`, null until the SpigotMC resource exists; the link is `spigot_download_url` |
+
+Stall supports neither Spigot nor Folia, so its loaders are `paper` and `purpur` only, and the
+Hangar publisher leaves its `SUPPORTS_FOLIA` tag alone. That tag is now only added for projects
+that list `folia` among their loaders.
+
+Until the CurseForge and SpigotMC IDs are filled in, those two steps fail with a message naming
+the missing ID; untick `publish_curseforge` or `publish_spigot` to release without them.
+
+Store-page sources live in `docs/Stall/front/<platform>/README.md`. The SpigotMC folder also
+has `DOCS.md` and ready-to-paste `README.bbcode` and `DOCS.bbcode` versions.
+
 ## Release Notes
 
 Release notes live in this controller repository at:
@@ -92,7 +124,7 @@ combined changelog.
 - `SPIGOT_USERNAME`, `SPIGOT_PASSWORD`, `SPIGOT_COOKIES`: SpigotMC publishing
   credentials. `SPIGOT_RESOURCE_IDS` is optional because resource IDs are stored
   in `src/spigot-resource-ids.json`.
-- `CURSEFORGE_API_TOKEN`: only needed for GriefPrevention3D CurseForge releases.
+- `CURSEFORGE_API_TOKEN`: needed for GriefPrevention3D, CrowBar, and Stall CurseForge releases.
 - `RELEASE_BOT_URL` and `RELEASE_BOT_SECRET`: URL and HMAC secret for the
   Discord release notification bot (runs in Docker, see `discord-bot/`).
 

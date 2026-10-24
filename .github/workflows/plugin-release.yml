@@ -19,6 +19,7 @@ on:
           - Chess
           - Karasu
           - Cinchs_Missing_Blocks_Paperized
+          - Stall
       version:
         description: Version without the v prefix, for example 18.0.7 (the first plugin's version in a combined release)
         required: true
@@ -58,7 +59,7 @@ on:
         default: true
         type: boolean
       publish_curseforge:
-        description: Publish to CurseForge. GriefPrevention3D and CrowBar have CurseForge config.
+        description: Publish to CurseForge. GriefPrevention3D, CrowBar, and Stall have CurseForge config.
         required: false
         default: true
         type: boolean
@@ -195,6 +196,12 @@ jobs:
               # The repository is named after the mod; the release notes live in docs/CMB.
               echo "docs_name=CMB" >> "$GITHUB_OUTPUT"
               ;;
+            Stall)
+              echo "default_ref=main" >> "$GITHUB_OUTPUT"
+              echo "java=25" >> "$GITHUB_OUTPUT"
+              echo "cache=gradle" >> "$GITHUB_OUTPUT"
+              echo "docs_name=Stall" >> "$GITHUB_OUTPUT"
+              ;;
             *)
               echo "::error::Unsupported repository: $REPO_NAME"
               exit 1
@@ -293,6 +300,10 @@ jobs:
           rm -rf "$assets_dir"
           mkdir -p "$assets_dir"
           : > "$artifacts_file"
+          # The single-jar publishers (Hangar, and the non-array Modrinth and CurseForge paths)
+          # take primary_jar, which is otherwise the first jar in sorted order. A repo that ships
+          # more than one jar sets this when sorted order would hand them the wrong one.
+          primary_jar_override=""
 
           case "$REPO_NAME" in
             Cinchs_Missing_Blocks_Paperized)
@@ -526,6 +537,55 @@ jobs:
               # All publishers receive this canonical universal artifact and public name.
               cp "$jar" "$assets_dir/GriefPrevention3D.jar"
               ;;
+            Stall)
+              declared_version=$(sed -n -E 's/^version[[:space:]]*=[[:space:]]*([^[:space:]]+).*/\1/p' gradle.properties)
+              if [ "$declared_version" != "$VERSION" ]; then
+                echo "::error::Stall gradle.properties declares v${declared_version}, but v${VERSION} was requested"
+                exit 1
+              fi
+
+              # build runs the core and Fabric unit tests and checkCoreBoundary, which fails if
+              # Paper, Fabric or Minecraft code creeps into the shared core.
+              chmod +x gradlew
+              ./gradlew clean build --no-daemon
+
+              # Two separate jars, one per platform; neither is universal. The Fabric jar nests
+              # the core as a jar-in-jar, the Paper jar merges it in.
+              paper_jar="stall-paper/build/libs/Stall-Paper-${VERSION}.jar"
+              fabric_jar="stall-fabric/build/libs/Stall-Fabric-${VERSION}.jar"
+              for jar in "$paper_jar" "$fabric_jar"; do
+                if [ ! -f "$jar" ]; then
+                  echo "::error::Stall release artifact not found: $jar"
+                  exit 1
+                fi
+              done
+
+              plugin_metadata=$(unzip -p "$paper_jar" plugin.yml) || {
+                echo "::error::$paper_jar is missing plugin.yml"
+                exit 1
+              }
+              if ! grep -Eq "^version: ['\"]?${VERSION}['\"]?$" <<< "$plugin_metadata"; then
+                echo "::error::$paper_jar plugin.yml does not declare v${VERSION}"
+                exit 1
+              fi
+              if unzip -l "$paper_jar" | grep -q 'fabric.mod.json'; then
+                echo "::error::$paper_jar contains fabric.mod.json; the Paper and Fabric jars must stay separate"
+                exit 1
+              fi
+              fabric_metadata=$(unzip -p "$fabric_jar" fabric.mod.json) || {
+                echo "::error::$fabric_jar is missing fabric.mod.json"
+                exit 1
+              }
+              # Loom writes fabric.mod.json minified, so allow for no space after the colon.
+              if ! grep -Eq "\"version\": ?\"${VERSION}\"" <<< "$fabric_metadata"; then
+                echo "::error::$fabric_jar fabric.mod.json does not declare v${VERSION}"
+                exit 1
+              fi
+
+              cp "$paper_jar" "$fabric_jar" "$assets_dir/"
+              # Stall-Fabric sorts before Stall-Paper, but Hangar only takes Paper plugins.
+              primary_jar_override="$assets_dir/Stall-Paper-${VERSION}.jar"
+              ;;
           esac
 
           find "$assets_dir" -type f -name "*.jar" | sort > "$artifacts_file"
@@ -534,7 +594,7 @@ jobs:
             exit 1
           fi
 
-          primary_jar=$(head -n1 "$artifacts_file")
+          primary_jar="${primary_jar_override:-$(head -n1 "$artifacts_file")}"
           jar_paths=$(paste -sd, "$artifacts_file")
 
           # Supplementary non-jar assets (Karasu's model archive) ride along on the GitHub release
@@ -687,7 +747,7 @@ jobs:
           path: /tmp/spigot-debug/
 
       - name: Publish to CurseForge
-        if: ${{ inputs.publish_curseforge && (matrix.repository == 'GriefPrevention3D' || matrix.repository == 'CrowBar') }}
+        if: ${{ inputs.publish_curseforge && (matrix.repository == 'GriefPrevention3D' || matrix.repository == 'CrowBar' || matrix.repository == 'Stall') }}
         env:
           CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
           JAR_PATH: ${{ steps.build.outputs.primary_jar }}

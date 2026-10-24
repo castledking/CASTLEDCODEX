@@ -1,7 +1,7 @@
 import { readFileSync, existsSync } from 'fs';
 import { execSync } from 'child_process';
 import { pathToFileURL } from 'url';
-import { editModrinthVersionGameVersions, releaseToModrinth } from './modrinth.js';
+import { editModrinthVersionGameVersions, releaseToModrinth, resolveModrinthProjectId } from './modrinth.js';
 
 function log(...args) {
   console.log(`[${new Date().toISOString()}] [Modrinth]`, ...args);
@@ -211,7 +211,8 @@ async function main() {
       const jars = project.asset_pattern
         ? filterJarPaths(envJars, project.asset_pattern, version)
         : [];
-      const resolvedJars = jars.length
+      // An explicit asset pattern must never fall back to another platform's jars.
+      const resolvedJars = project.asset_pattern
         ? jars
         : (project.jar_pattern ? findAllJars(jarDir, project.jar_pattern) : envJars);
       if (!resolvedJars.length) {
@@ -227,6 +228,10 @@ async function main() {
           repoConfig,
           docsDependencies: loadDocsDependencies(repoName),
         });
+        if (!metadata.projectId) {
+          if (!project.slug) throw new Error('the release config has neither project_id nor slug');
+          metadata.projectId = await resolveModrinthProjectId({ token, slug: project.slug });
+        }
         const plan = planGameVersions(metadata);
         const result = await releaseToModrinth({
           token,

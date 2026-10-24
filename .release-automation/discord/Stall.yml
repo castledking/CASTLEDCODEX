@@ -1,0 +1,18 @@
+message:
+  username: "Stall"
+  avatar_url: "https://castled.codes/assets/stall-square.png"
+embed:
+  author:
+    name: "Download on Modrinth"
+    url: "https://modrinth.com/mod/Stall"
+    icon_url: "https://castled.codes/assets/modrinth.png"
+  title: "Stall v1.0.0"
+  description: "Physical player shops for Paper and Fabric. Turn a barrel into a shop with a Stall token, stock it, and set up two-for-two item trades that other players buy with a click.\n\nShops are real blocks with real stock, every trade is all or nothing, and players on a vanilla 26.3 client need nothing installed."
+  color: 10950932
+  thumbnail:
+    url: "https://castled.codes/assets/stall-square.png"
+  footer:
+    text: "Released via GitHub Actions"
+timestamp: true
+edit:
+  message_id: ""

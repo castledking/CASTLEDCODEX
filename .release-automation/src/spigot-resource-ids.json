@@ -1115,5 +1115,98 @@
         "project_id": "tRX6FMfQ"
       }
     ]
+  },
+  "Stall": {
+    "spigot": null,
+    "spigot_download_url": "https://modrinth.com/mod/Stall",
+    "modrinth": [
+      {
+        "label": "Stall Paper",
+        "slug": "stall",
+        "game_versions": [
+          "26.3"
+        ],
+        "loaders": [
+          "paper",
+          "purpur"
+        ],
+        "environment": "dedicated_server_only",
+        "version_type": "release",
+        "version_number": "{version}+paper",
+        "name": "Stall v{version} (Paper)",
+        "asset_pattern": "Stall-Paper-{version}.jar",
+        "dependencies": [
+          {
+            "dependency_type": "optional",
+            "project_id": "Vebnzrzj"
+          }
+        ]
+      },
+      {
+        "label": "Stall Fabric",
+        "slug": "stall",
+        "game_versions": [
+          "26.3"
+        ],
+        "loaders": [
+          "fabric"
+        ],
+        "environment": "dedicated_server_only",
+        "version_type": "release",
+        "version_number": "{version}+fabric",
+        "name": "Stall v{version} (Fabric)",
+        "asset_pattern": "Stall-Fabric-{version}.jar",
+        "dependencies": [
+          {
+            "dependency_type": "required",
+            "project_id": "P7dR8mSH"
+          },
+          {
+            "dependency_type": "optional",
+            "project_id": "Vebnzrzj"
+          }
+        ]
+      }
+    ],
+    "hangar": {
+      "project_id": "Stall",
+      "channel": "Release"
+    },
+    "curseforge": {
+      "project_id": null,
+      "excluded_game_version_type_ids": [
+        1
+      ],
+      "environments": [
+        "Server"
+      ],
+      "files": [
+        {
+          "label": "Stall Fabric",
+          "loaders": [
+            "Fabric"
+          ],
+          "asset_pattern": "Stall-Fabric-{version}.jar",
+          "game_versions": [
+            "26.3"
+          ],
+          "relations": {
+            "projects": [
+              {
+                "slug": "fabric-api",
+                "type": "requiredDependency"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "game_versions": [
+      "26.3"
+    ],
+    "loaders": [
+      "paper",
+      "purpur"
+    ]
   }
 }

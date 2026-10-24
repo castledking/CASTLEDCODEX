@@ -41,6 +41,29 @@ export async function editModrinthVersionGameVersions({ token, versionId, gameVe
   log(`Version ${versionId} now lists ${gameVersions.length} game versions`);
 }
 
+// A release config can name its project by slug alone, before anyone has copied the project's
+// ID into it. Creating a version needs the ID, so it is looked up. The token goes along so a
+// draft project, which anonymous requests cannot see, still resolves.
+export async function resolveModrinthProjectId({ token, slug }) {
+  const response = await fetch(`${API_BASE}/project/${encodeURIComponent(slug)}`, {
+    headers: {
+      'Authorization': token,
+      'User-Agent': 'spigot-release-automation/1.0',
+    },
+  });
+
+  if (response.status === 404) {
+    throw new Error(`Modrinth project "${slug}" does not exist or the token cannot see it; create the project first`);
+  }
+  if (!response.ok) {
+    throw new Error(`Modrinth API ${response.status} while looking up project "${slug}"`);
+  }
+
+  const project = await response.json();
+  log(`Project "${slug}" is ${project.id}`);
+  return project.id;
+}
+
 export async function releaseToModrinth({
   token,
   projectId,
