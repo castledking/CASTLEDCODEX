@@ -1,6 +1,6 @@
 ![Stall](https://castled.codes/assets/stall-banner.png)
 
-# Physical player shops for Paper, with no client mod
+# Physical player shops for Spigot and Paper, with no client mod
 
 [![Stall](https://img.shields.io/badge/Discord-Community-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com/invite/pCKdCX6nYr)[![Stall](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github)](https://github.com/castledking/Stall)[![Stall](https://img.shields.io/badge/GitHub-Issues-181717?style=for-the-badge&logo=github)](https://github.com/castledking/Stall/issues)[![Stall](https://img.shields.io/badge/GitHub-Wiki-181717?style=for-the-badge&logo=github)](https://github.com/castledking/Stall/wiki)
 
@@ -8,7 +8,7 @@
 
 Stall shops are real blocks with real stock. There is no virtual storage, no client mod and no resource pack: what a shop sells is whatever sits in its barrel, and players on an unmodified client can use every part of it.
 
-**Stall needs Paper (or a Paper fork such as Purpur) on Minecraft 26.3. It does not run on Spigot.** It also runs as a Fabric mod on dedicated servers.
+**Stall supports Spigot, Paper and Purpur on Minecraft 26.3. All three use the same plugin jar.** It also runs as a Fabric mod on dedicated servers.
 
 ---
 
@@ -58,11 +58,11 @@ Explosions aren't blocked yet, and barrels are the only shop container so far. B
 
 Players without a `stall.limit` tier can own 3 shops.
 
-## Supported Platforms: Paper and Purpur 26.3, and Fabric dedicated servers.
-**Java 25. Spigot and Folia are not supported.**
+## Supported Platforms: Spigot, Paper and Purpur 26.3, and Fabric dedicated servers.
+**Java 25. Folia is not supported.**
 
 ## Download
-**[⬇ Download Stall on Modrinth.](https://modrinth.com/mod/Stall)** Pick `Stall-Paper-<version>.jar` for a Paper server.
+**[⬇ Download Stall on Modrinth.](https://modrinth.com/mod/Stall)** Pick `Stall-Paper-<version>.jar` for a Spigot, Paper or Purpur server.
 
 ## Documentation
 For setup and usage, see the [Stall Wiki](https://github.com/castledking/Stall/wiki).

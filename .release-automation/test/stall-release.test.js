@@ -40,8 +40,8 @@ test('Stall publishes a Paper and a Fabric version of one Modrinth project', () 
     assert.equal(entry.environment, 'dedicated_server_only');
   }
 
-  // Stall is built on Paper's API and is not Folia-safe.
-  assert.deepEqual(paper.loaders, ['paper', 'purpur']);
+  // Stall uses the shared Spigot API and is not Folia-safe.
+  assert.deepEqual(paper.loaders, ['spigot', 'paper', 'purpur']);
   assert.deepEqual(fabric.loaders, ['fabric']);
 
   const fabricApi = { dependency_type: 'required', project_id: 'P7dR8mSH' };
@@ -84,7 +84,7 @@ test('the Modrinth publisher refuses a missing platform jar instead of uploading
 
   assert.ifError(result.error);
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /Stall Paper: no matching JARs were found/);
+  assert.match(result.stderr, /Stall Spigot\/Paper: no matching JARs were found/);
   assert.doesNotMatch(result.stdout + result.stderr, /UNEXPECTED_NETWORK_REQUEST/);
 });
 
@@ -99,7 +99,7 @@ test('Stall Modrinth version numbers are told apart by platform', () => {
 
   assert.equal(paper.version, '1.0.0+paper');
   assert.equal(fabric.version, '1.0.0+fabric');
-  assert.equal(paper.name, 'Stall v1.0.0 (Paper)');
+  assert.equal(paper.name, 'Stall v1.0.0 (Spigot/Paper)');
   assert.equal(fabric.name, 'Stall v1.0.0 (Fabric)');
   assert.equal(paper.projectId, undefined);
 });

@@ -6,7 +6,7 @@
 
 Stall is a player shop system for Fabric dedicated servers on Minecraft 26.3. Players turn an ordinary barrel into a shop, stock it with items, and set up trades that other players buy with a click. Shops are real blocks with real stock, and players on a vanilla client need nothing installed: Stall runs entirely on the server.
 
-Running Paper instead? The Paper plugin is on [Modrinth](https://modrinth.com/mod/Stall) and the [GitHub releases](https://github.com/castledking/Stall/releases), and it reads the same shop files.
+Running Spigot or Paper instead? The plugin is on [Modrinth](https://modrinth.com/mod/Stall) and the [GitHub releases](https://github.com/castledking/Stall/releases), and it reads the same shop files.
 
 ***
 

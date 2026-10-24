@@ -8,7 +8,7 @@
   <a href="https://castled.codes"><img alt="CASTLED CODEX" src="https://castled.codes/assets/logo-banner.png" width="140" height="35"></a>
 </p>
 
-**Stall** is a player shop system for Minecraft 26.3 servers. It runs as a Paper plugin and as a Fabric mod on dedicated servers. Players turn an ordinary barrel into a shop, stock it with items, and set up trades that other players buy with a click.
+**Stall** is a player shop system for Minecraft 26.3 servers. It runs as a plugin on Spigot, Paper and Purpur, and as a Fabric mod on dedicated servers. Players turn an ordinary barrel into a shop, stock it with items, and set up trades that other players buy with a click.
 
 Stall shops are real blocks with real stock. There is no virtual storage, no client mod and no resource pack: what a shop sells is whatever sits in its barrel, and players on an unmodified client can use every part of it.
 
@@ -42,10 +42,10 @@ Every Stall release has one jar per platform. Pick the one for your server:
 
 | File | Server | Requirements |
 | --- | --- | --- |
-| `Stall-Paper-<version>.jar` | Paper or Purpur 26.3 | Java 25 |
+| `Stall-Paper-<version>.jar` | Spigot, Paper or Purpur 26.3 | Java 25 |
 | `Stall-Fabric-<version>.jar` | Fabric dedicated server, 26.3 | Java 25, Fabric Loader 0.19.3+, [Fabric API](https://modrinth.com/mod/fabric-api) |
 
-Stall uses Paper's API, so it doesn't run on Spigot. Folia isn't supported yet. [LuckPerms](https://modrinth.com/plugin/luckperms) is optional on both platforms.
+The same plugin jar works on Spigot, Paper and Purpur. Folia is not supported. [LuckPerms](https://modrinth.com/plugin/luckperms) is optional on both platforms.
 
 ## Commands
 

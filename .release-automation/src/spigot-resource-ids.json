@@ -1121,19 +1121,20 @@
     "spigot_download_url": "https://modrinth.com/mod/Stall",
     "modrinth": [
       {
-        "label": "Stall Paper",
+        "label": "Stall Spigot/Paper",
         "slug": "stall",
         "game_versions": [
           "26.3"
         ],
         "loaders": [
+          "spigot",
           "paper",
           "purpur"
         ],
         "environment": "dedicated_server_only",
         "version_type": "release",
         "version_number": "{version}+paper",
-        "name": "Stall v{version} (Paper)",
+        "name": "Stall v{version} (Spigot/Paper)",
         "asset_pattern": "Stall-Paper-{version}.jar",
         "dependencies": [
           {
@@ -1205,6 +1206,7 @@
       "26.3"
     ],
     "loaders": [
+      "spigot",
       "paper",
       "purpur"
     ]

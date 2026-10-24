@@ -2,7 +2,7 @@
 <img alt="Stall" width=100% height=auto src="https://castled.codes/assets/stall-banner.png">
 </p>
 
-# <p align="center">Physical player shops for Paper, with no client mod</p>
+# <p align="center">Physical player shops for Spigot and Paper, with no client mod</p>
 
 <p align="center">
   <a href="https://discord.com/invite/pCKdCX6nYr"><img alt="Discord" src="https://img.shields.io/badge/Discord-Community-5865F2?style=for-the-badge&logo=discord&logoColor=white"></a>
@@ -44,8 +44,8 @@ Explosions aren't blocked yet, and barrels are the only shop container so far. B
 
 ## Requirements
 
-- Paper or Purpur 26.3, Java 25.
-- Stall uses Paper's API, so it doesn't run on Spigot. Folia isn't supported yet.
+- Spigot, Paper or Purpur 26.3, Java 25.
+- The same plugin jar works on Spigot, Paper and Purpur. Folia is not supported.
 
 ## Commands
 
