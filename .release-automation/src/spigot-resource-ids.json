@@ -1132,7 +1132,6 @@
           "purpur",
           "folia"
         ],
-        "environment": "dedicated_server_only",
         "version_type": "release",
         "version_number": "{version}+paper",
         "name": "Stall v{version} (Spigot/Paper)",

@@ -35,12 +35,13 @@ test('Stall publishes a Paper and a Fabric version of one Modrinth project', () 
     assert.equal(entry.slug, 'stall');
     assert.equal(entry.project_id, 'bxDVZ6UT');
     assert.deepEqual(entry.game_versions, ['26.3']);
-    assert.equal(entry.environment, 'dedicated_server_only');
   }
 
   // Stall compiles against Spigot, with runtime adapters and ownership guards for Folia.
   assert.deepEqual(paper.loaders, ['spigot', 'paper', 'purpur', 'folia']);
   assert.deepEqual(fabric.loaders, ['fabric']);
+  assert.equal(paper.environment, undefined);
+  assert.equal(fabric.environment, 'dedicated_server_only');
 
   const fabricApi = { dependency_type: 'required', project_id: 'P7dR8mSH' };
   assert.ok(fabric.dependencies.some(d => d.project_id === fabricApi.project_id

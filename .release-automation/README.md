@@ -95,6 +95,15 @@ Stall is configured for every release destination. The existing Discord service 
 subscriptions. No subscription selections are backfilled. Release insertion and audience enqueueing
 share one SQLite transaction; duplicate events and duplicate project/version pairs are ignored.
 
+Modrinth's `environment` field is loader specific: Stall's Fabric entry sets
+`dedicated_server_only`; its Spigot/Paper entry omits it. GP3D's universal entry can set it because
+Fabric is among its loaders. These are separate Stall versions, not a universal jar.
+
+On a retry, the publisher looks up the configured project/version with authentication. A matching
+upload is reused only when its file names, SHA-512 hashes, primary file and release metadata match.
+Different files or a failed lookup stop the upload rather than creating a duplicate. This allows a
+partial two-platform release to resume after one platform succeeds.
+
 Store-page sources live in `docs/Stall/front/<platform>/README.md`. The SpigotMC folder also
 has `DOCS.md` and ready-to-paste `README.bbcode` and `DOCS.bbcode` versions.
 

@@ -1,5 +1,6 @@
 import { readFileSync, statSync } from 'fs';
 import { resolve } from 'path';
+import { createHash } from 'node:crypto';
 
 const API_BASE = 'https://api.modrinth.com/v3';
 
@@ -82,6 +83,33 @@ export async function releaseToModrinth({
 }) {
   const files = jarPaths ? (Array.isArray(jarPaths) ? jarPaths : [jarPaths]) : (jarPath ? [jarPath] : []);
   if (!files.length) throw new Error('No jar files provided');
+
+  // A platform may have succeeded before another platform failed. Authenticate the lookup
+  // so draft projects work, and only reuse a completed upload when the files really match.
+  const lookup = await fetch(`${API_BASE}/project/${encodeURIComponent(projectId)}/version/${encodeURIComponent(version)}`, {
+    headers: { Authorization: token, 'User-Agent': 'spigot-release-automation/1.0' },
+  });
+  if (lookup.ok) {
+    const existing = await lookup.json();
+    const sameLoaders = existing.loaders?.length === loaders.length
+      && loaders.every(loader => existing.loaders.includes(loader));
+    const sameTargets = gameVersions.every(target => existing.game_versions?.includes(target));
+    const sameFiles = existing.files?.length === files.length && files.every((file, index) => {
+      const hash = createHash('sha512').update(readFileSync(file)).digest('hex');
+      return existing.files.some(remote => remote.filename === file.split('/').pop()
+        && remote.hashes?.sha512 === hash && (index !== 0 || remote.primary));
+    });
+    if (existing.version_number !== version || !sameLoaders || !sameTargets || !sameFiles
+        || existing.version_type !== versionType || existing.status !== status
+        || (environment && existing.environment !== environment)) {
+      throw new Error(`Version ${version} already exists with different files or release metadata; refusing to upload a duplicate`);
+    }
+    log(`Reusing existing version ${existing.id} (${version}); files and metadata match`);
+    return existing;
+  }
+  if (lookup.status !== 404) {
+    throw new Error(`Modrinth API ${lookup.status} during version lookup for ${version}`);
+  }
 
   log(`Creating version ${version} for project ${projectId}`);
   log(`Game versions: ${gameVersions.join(', ')}`);
