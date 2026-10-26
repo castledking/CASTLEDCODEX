@@ -5,10 +5,14 @@ import { projectReleaseLabel } from './downloads.js';
 
 export function buildGlobalMessage(latest, catalog = projects) {
   const latestMap = new Map(latest.map(r => [r.project_id, r]));
+  const mostRecent = latest.filter(release => Object.hasOwn(catalog, release.project_id))
+    .sort((a, b) => (Date.parse(b.published_at) || 0) - (Date.parse(a.published_at) || 0))[0];
+  const description = ['Pick a project to get its download link.'];
+  if (mostRecent) description.push(`Last release: ${projectReleaseLabel(catalog[mostRecent.project_id], mostRecent).replace(' · ', ' ')}`);
 
   const embed = new EmbedBuilder()
     .setTitle('Latest Releases')
-    .setDescription('Pick a project to get its download link.')
+    .setDescription(description.join('\n'))
     .setColor(0x5865F2)
     .setTimestamp(new Date())
     .setFooter({ text: 'Click Subscribe to pick projects and get DMs' });
