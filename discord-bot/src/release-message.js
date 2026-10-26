@@ -1,53 +1,32 @@
-import { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
+import { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } from 'discord.js';
 import { stmts } from './db.js';
 import { projects } from './config.js';
+import { projectReleaseLabel } from './downloads.js';
 
-export async function updateGlobalMessage(client) {
-  const projectIds = Object.keys(projects);
-  if (!projectIds.length) return;
-
-  const channelId = projects[projectIds[0]].channel_id;
-  const channel = await client.channels.fetch(channelId);
-  if (!channel?.isTextBased()) throw new Error(`Channel ${channelId} not text-based`);
-
-  const latest = stmts.latestPerProject.all();
+export function buildGlobalMessage(latest, catalog = projects) {
   const latestMap = new Map(latest.map(r => [r.project_id, r]));
 
   const embed = new EmbedBuilder()
     .setTitle('Latest Releases')
+    .setDescription('Pick a project to get its download link.')
     .setColor(0x5865F2)
     .setTimestamp(new Date())
     .setFooter({ text: 'Click Subscribe to pick projects and get DMs' });
 
-  for (const id of projectIds) {
-    const cfg = projects[id];
-    const rel = latestMap.get(id);
-
-    if (rel) {
-      const notesUrl = cfg.notes_url?.replace('{version}', rel.version) || rel.release_url;
-      const dl = cfg.download_links.find(l => /modrinth/i.test(l.label)) || cfg.download_links[0];
-      const dlUrl = dl?.url || rel.release_url;
-
-      const lines = [
-        `[v${rel.version}](${notesUrl})`,
-        `[Download](${dlUrl})`,
-      ];
-
-      embed.addFields({
-        name: cfg.name,
-        value: lines.join('\n'),
-        inline: true,
-      });
-    } else {
-      embed.addFields({
-        name: cfg.name,
-        value: '*No releases yet*',
-        inline: true,
-      });
-    }
-  }
-
+  const options = Object.entries(catalog).map(([id, project]) => ({
+    label: projectReleaseLabel(project, latestMap.get(id)).slice(0, 100),
+    value: id,
+    ...(project.emoji ? { emoji: project.emoji } : {}),
+  }));
   const components = [
+    new ActionRowBuilder().addComponents(
+      new StringSelectMenuBuilder()
+        .setCustomId('release:download')
+        .setPlaceholder('Choose a project to download')
+        .setMinValues(1)
+        .setMaxValues(1)
+        .addOptions(options),
+    ),
     new ActionRowBuilder().addComponents(
       new ButtonBuilder()
         .setCustomId('release:subscribe')
@@ -57,6 +36,18 @@ export async function updateGlobalMessage(client) {
     ),
   ];
 
+  return { embeds: [embed], components };
+}
+
+export async function updateGlobalMessage(client) {
+  const projectIds = Object.keys(projects);
+  if (!projectIds.length) return;
+
+  const channelId = projects[projectIds[0]].channel_id;
+  const channel = await client.channels.fetch(channelId);
+  if (!channel?.isTextBased()) throw new Error(`Channel ${channelId} not text-based`);
+  const payload = buildGlobalMessage(stmts.latestPerProject.all());
+
   const ROLE_MENTION = '<@&1400394882727673906>';
 
   const messageId = stmts.getConfig.get('global_message_id')?.value;
@@ -65,7 +56,7 @@ export async function updateGlobalMessage(client) {
   if (messageId) {
     try {
       message = await channel.messages.fetch(messageId);
-      await message.edit({ content: ROLE_MENTION, embeds: [embed], components });
+      await message.edit({ content: ROLE_MENTION, ...payload, allowedMentions: { parse: [] } });
       if (!message.pinned) {
         try {
           await message.pin();
@@ -81,7 +72,7 @@ export async function updateGlobalMessage(client) {
     }
   }
 
-  message = await channel.send({ content: ROLE_MENTION, embeds: [embed], components });
+  message = await channel.send({ content: ROLE_MENTION, ...payload, allowedMentions: { parse: [] } });
   try { await message.pin(); } catch (err) {
     console.warn('[Release] Could not pin global message:', err.message);
   }

@@ -13,10 +13,6 @@
           "url": "https://modrinth.com/plugin/allium-essentials"
         },
         {
-          "label": "SpigotMC",
-          "url": "https://www.spigotmc.org/resources/allium.118494/"
-        },
-        {
           "label": "Hangar",
           "url": "https://hangar.papermc.io/Allium/Allium"
         },
@@ -24,7 +20,11 @@
           "label": "GitHub",
           "url": "https://github.com/castledking/Allium/releases"
         }
-      ]
+      ],
+      "emoji": {
+        "id": "1564092025446473758",
+        "name": "project_allium"
+      }
     },
     "axion": {
       "name": "Axion",
@@ -38,7 +38,11 @@
           "label": "Downloads",
           "url": "https://castled.codes/axion/downloads"
         }
-      ]
+      ],
+      "emoji": {
+        "id": "1564092027610726472",
+        "name": "project_axion"
+      }
     },
     "crowbar": {
       "name": "CrowBar",
@@ -56,7 +60,11 @@
           "label": "GitHub",
           "url": "https://github.com/castledking/CrowBar/releases"
         }
-      ]
+      ],
+      "emoji": {
+        "id": "1564092030156800021",
+        "name": "project_crowbar"
+      }
     },
     "chess": {
       "name": "Chess",
@@ -71,10 +79,6 @@
           "url": "https://modrinth.com/plugin/chess-plugin"
         },
         {
-          "label": "SpigotMC",
-          "url": "https://www.spigotmc.org/resources/chess.137914/"
-        },
-        {
           "label": "Hangar",
           "url": "https://hangar.papermc.io/castledking/Chess"
         },
@@ -82,31 +86,36 @@
           "label": "GitHub",
           "url": "https://github.com/castledking/Chess/releases"
         }
-      ]
+      ],
+      "emoji_image_url": "https://cdn.modrinth.com/data/sAaLzYDy/b897be1544f2c272ed5a950ac7feaef2f5519594_96.webp",
+      "emoji": {
+        "id": "1564092259467661432",
+        "name": "project_chess"
+      }
     },
     "gpexpansion": {
       "name": "GPExpansion",
       "channel_id": "1528335612526985296",
       "github_repo": "GPExpansion",
-      "avatar_url": "https://www.spigotmc.org/data/resource_icons/131/131358.jpg",
+      "avatar_url": "https://castled.codes/assets/GPX.png",
       "color": 5763715,
       "notes_url": "https://modrinth.com/plugin/gpexpansion/version/{version}",
       "download_links": [
         {
           "label": "Modrinth",
           "url": "https://modrinth.com/plugin/gpexpansion"
-        },
-        {
-          "label": "SpigotMC",
-          "url": "https://www.spigotmc.org/resources/gpexpansion.113866/"
         }
-      ]
+      ],
+      "emoji": {
+        "id": "1564092261430726779",
+        "name": "project_gpexpansion"
+      }
     },
     "griefprevention3d": {
       "name": "GriefPrevention 3D",
       "channel_id": "1528335612526985296",
       "github_repo": "GriefPrevention3D",
-      "avatar_url": "https://www.spigotmc.org/data/resource_icons/127/127137.jpg",
+      "avatar_url": "https://castled.codes/assets/GP3D.png",
       "color": 1474606,
       "notes_url": "https://modrinth.com/plugin/griefprevention-3d-subdivisions/version/{version}",
       "download_links": [
@@ -122,7 +131,11 @@
           "label": "Hangar",
           "url": "https://hangar.papermc.io/GriefPrevention3D/GriefPrevention3D"
         }
-      ]
+      ],
+      "emoji": {
+        "id": "1564092263431151686",
+        "name": "project_griefprevention3d"
+      }
     },
     "karasu": {
       "name": "Karasu",
@@ -138,10 +151,6 @@
           "url": "https://modrinth.com/plugin/karasu"
         },
         {
-          "label": "SpigotMC",
-          "url": "https://www.spigotmc.org/resources/karasu.138705/"
-        },
-        {
           "label": "Hangar",
           "url": "https://hangar.papermc.io/castledking/Karasu"
         },
@@ -149,7 +158,12 @@
           "label": "GitHub",
           "url": "https://github.com/castledking/Karasu/releases"
         }
-      ]
+      ],
+      "emoji_image_url": "https://cdn.modrinth.com/data/W95YYJyW/9dee799f5e801148cc1ba88f956f885dfcee7fc6_96.webp",
+      "emoji": {
+        "id": "1564092264559411320",
+        "name": "project_karasu"
+      }
     },
     "cinchs_missing_blocks_paperized": {
       "name": "CMB Paperized",
@@ -160,14 +174,13 @@
       "notes_url": "https://modrinth.com/plugin/cinchs-missing-blocks-paperized/version/{version}",
       "download_links": [
         {
-          "label": "Modrinth",
-          "url": "https://modrinth.com/plugin/cinchs-missing-blocks-paperized"
-        },
-        {
           "label": "GitHub",
-          "url": "https://github.com/castledking/Cinchs_Missing_Blocks_Paperized/releases"
+          "url": "https://github.com/castledking/Cinchs_Missing_Blocks_Paperized/releases/latest"
         }
-      ]
+      ],
+      "emoji": {
+        "name": "🧱"
+      }
     },
     "stall": {
       "name": "Stall",
@@ -182,10 +195,6 @@
           "url": "https://modrinth.com/mod/Stall"
         },
         {
-          "label": "SpigotMC",
-          "url": "https://www.spigotmc.org/resources/stall.139940/"
-        },
-        {
           "label": "Hangar",
           "url": "https://hangar.papermc.io/castledking/Stall"
         },
@@ -194,7 +203,11 @@
           "url": "https://github.com/castledking/Stall/releases"
         }
       ],
-      "global_send_version": "1.0.1"
+      "global_send_version": "1.0.1",
+      "emoji": {
+        "id": "1564092266828533780",
+        "name": "project_stall"
+      }
     }
   }
 }

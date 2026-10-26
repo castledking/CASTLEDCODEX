@@ -4,6 +4,7 @@ import {
 import { stmts } from './db.js';
 import { projects } from './config.js';
 import { SUBSCRIBE_ROLE_ID } from './constants.js';
+import { buildDownloadReply } from './downloads.js';
 
 const pendingSelections = new Map();
 
@@ -97,6 +98,15 @@ export async function handleInteraction(interaction) {
 
   const [prefix, action] = interaction.customId.split(':');
   if (prefix !== 'release') return false;
+
+  if (action === 'download' && interaction.isStringSelectMenu()) {
+    const projectId = interaction.values.length === 1 ? interaction.values[0] : null;
+    const project = Object.hasOwn(projects, projectId) ? projects[projectId] : null;
+    await interaction.reply(project
+      ? buildDownloadReply(project, stmts.latestRelease.get(projectId))
+      : { content: 'That project is no longer available. Open the project picker again.', flags: 64 });
+    return true;
+  }
 
   const userId = interaction.user.id;
 
