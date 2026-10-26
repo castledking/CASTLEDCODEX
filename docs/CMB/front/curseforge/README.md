@@ -10,7 +10,14 @@
 
 ## What you get
 
-**996 pieces** across every family the mod has — **347 blocks** and **649 furniture** — all of them placeable, alongside **1,822 items** and **1,383 recipes**. All 381 of the mod's own blocks are served.
+**996 pieces** across every family the mod has — **347 blocks** and **649 furniture** — all of them placeable, alongside **1,822 items** and **1,535 recipes**. Of the mod's **381 registered types**, **379 are served**; the polished deepslate button and pressure plate remain unavailable.
+
+These are the bundle's counts; the installed set follows the config. Vertical slabs,
+horizontal stairs and all warped wart generation default to off. Terracotta and
+concrete variants and furniture fallback default to on. Recipe discovery follows
+the mod's prerequisite items and works with vanilla advancement and recipe grants.
+`cheaper-nether-brick-recipe` defaults to `true` for four coloured brick items per
+craft; set it to `false` for two. Existing configs are preserved on upgrade.
 
 ### Blocks — real CraftEngine blocks with vanilla collision
 
@@ -65,10 +72,10 @@ The five nether brick fences are the exception and are served as **blocks**, dra
 ```
   features:
     vertical-slabs:
-      doubles: both
+      doubles: furniture
 ```
 
-Accepts `block` (a real block — mining time, cracks, pistons), `furniture` (breaks in one hit like the slab) or `both`. That is two *representations* of one piece, which is why the counts above do not add it twice.
+Accepts `block` (a real block — mining time, cracks, pistons) or `furniture` (the default). Both representations are bundled, and each server selects one.
 
 *   **Generated from the mod's own data.** Drops, loot tables, mining tags and creative categories all come from ChinChy's Missing Blocks itself, so the pack matches the mod rather than approximating it.
 
@@ -76,14 +83,14 @@ Accepts `block` (a real block — mining time, cracks, pistons), `furniture` (br
 
 ### Trade-offs worth knowing
 
-Furniture is not blocks. There are no redstone or neighbour updates, and each piece is an entity. For decorative building that's exactly what you want, but it's why the furniture families are **opt-in**:
+Furniture has no redstone or neighbour updates, and each piece is an entity. Furniture fallback stays on to supply the mod's normal shaped blocks:
 
 ```
   features:
     furniture-fallback: true
 ```
 
-Accepts `true`, `false` (no stairs, slabs, walls, fences or panes at all), or a list of names to serve only those (e.g. `[calcite_slab]`). The plain blocks, stairs and slabs are always on.
+Set to `false` to omit the furniture fallback families. Extra vertical slabs and horizontal stairs have their own switches and default to off.
 
 ***
 

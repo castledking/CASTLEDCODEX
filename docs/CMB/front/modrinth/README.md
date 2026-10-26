@@ -44,9 +44,16 @@ These **347** are the ids in the pack's block tree. Every doubled slab also appe
 
 A doubled slab is **one piece, not two**, and it is a real block: place two in a cell and you get a block with its own hardness, mining tags, sounds and loot. The pack also ships a furniture representation of the same doubled slab, so `features.vertical-slabs.doubles` lets a server pick between them — the block form mines like a block and takes pistons, the furniture form breaks in one hit like the slab. Two representations of one piece, so the counts above do not add it twice.
 
-All **381** of the mod's blocks ship: 347 as blocks, fences among them, and walls, panes, stairs and slabs as furniture instead, for the reason below. Alongside them come **1,822 items** and **1,383 recipes**, with drops, loot tables, mining tags and creative categories generated from the mod's own data.
+Of the mod's **381 registered types**, **379 are served**. The polished deepslate button and pressure plate remain unavailable. Alongside the building pieces come **1,822 items** and **1,535 recipes**, with drops, loot tables, mining tags and creative categories generated from the mod's own data.
 
-## Nothing vanilla changes
+These are the bundle's counts; the installed set follows the config. Vertical slabs,
+horizontal stairs and all warped wart generation default to off. Terracotta and
+concrete variants and furniture fallback default to on. Recipe discovery follows
+the mod's prerequisite items and works with vanilla advancement and recipe grants.
+`cheaper-nether-brick-recipe` defaults to `true` for four coloured brick items per
+craft; set it to `false` for two. Existing configs are preserved on upgrade.
+
+## Vanilla blocks keep their appearance
 
 Many CraftEngine packs borrow vanilla block states that real blocks also use, which is why a barrel or a crafter can suddenly look like something else. **This pack never does that.** Every state a block uses is one CraftEngine has already freed from vanilla — real blocks in that state are always drawn as an identical-looking twin, so no real block in your world ever changes appearance.
 
@@ -76,7 +83,10 @@ Stacking two matching slabs merges them into a full block, and breaking that blo
 
 ## Trade-offs worth knowing
 
-Furniture is not blocks. No redstone or neighbour updates, and each piece is an entity. For building blocks that's exactly what you want, but it's why the furniture families are **opt-in** — flip `features.vertical-slabs`, `features.horizontal-stairs` and `features.furniture-fallback` in the plugin config. The plain blocks, stairs and slabs are always on.
+Furniture has no redstone or neighbour updates, and each piece is an entity.
+`features.furniture-fallback` stays on to supply the mod's stairs, slabs, walls and
+panes. Extra vertical slabs and horizontal stairs are opt-in through
+`features.vertical-slabs` and `features.horizontal-stairs`.
 
 ## Requirements
 
