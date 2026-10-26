@@ -182,10 +182,19 @@
           "url": "https://modrinth.com/mod/Stall"
         },
         {
+          "label": "SpigotMC",
+          "url": "https://www.spigotmc.org/resources/stall.139940/"
+        },
+        {
+          "label": "Hangar",
+          "url": "https://hangar.papermc.io/castledking/Stall"
+        },
+        {
           "label": "GitHub",
           "url": "https://github.com/castledking/Stall/releases"
         }
-      ]
+      ],
+      "global_send_version": "1.0.1"
     }
   }
 }

@@ -8,33 +8,33 @@
   <a href="https://castled.codes"><img alt="CASTLED CODEX" src="https://castled.codes/assets/logo-banner.png" width="140" height="35"></a>
 </p>
 
-**Stall** is a player shop system for Minecraft 26.3 servers. It runs as a plugin on Spigot, Paper, Purpur and Folia, and as a Fabric mod on dedicated servers. Players turn an ordinary barrel into a shop, stock it with items, and set up trades that other players buy with a click.
+**Stall** is a player shop system for Minecraft 26.3 servers. It runs as a plugin on Spigot, Paper, Purpur and Folia, and as a Fabric mod on dedicated servers. Players turn an ordinary barrel or chest into a shop, stock it with items, and set up trades that other players buy with a click.
 
-Stall shops are real blocks with real stock. There is no virtual storage, no client mod and no resource pack: what a shop sells is whatever sits in its barrel, and players on an unmodified client can use every part of it.
+Stall shops are real blocks with real stock. There is no client mod or resource pack: stock lives in the shop container, with large barrels’ extra slots saved on the block itself, and players on an unmodified client can use every part of it.
 
 ## How it works
 
 1. **Get a Stall token** with `/stall token`.
-2. **Use the token on a barrel** you're allowed to open. The barrel becomes your shop, and whatever is inside is your stock.
-3. **Set up offers.** Sneak and right-click your shop with empty hands, then click items from your inventory into an offer: up to two items the buyer pays, and up to two they get. Your items stay with you; the menu only holds copies.
+2. **Use the token on a barrel or chest** you're allowed to open. It becomes your shop, and whatever is inside is your stock.
+3. **Set up offers.** Sneak and right-click your shop with empty hands, then click items from your inventory into an offer: up to two items the buyer pays, and up to three they get. Your items stay with you; the menu only holds copies.
 4. **Players buy with a click.** Anyone else who right-clicks your shop sees your offers and can buy any offer the shop has stock for.
 5. **Move it whenever you like.** Break your shop or use `/stall remove`, and the token comes back to you.
 
 ## Features
 
-- **Physical shops:** a shop is a vanilla barrel, and its contents are the shop's stock. Payments go into the same barrel.
-- **Two-for-two trades:** every offer has two payment slots and two reward slots, each up to one stack of its item. For example, *1 emerald → 16 cobblestone + 4 coal*, or *1 diamond + 2 gold ingots → 8 iron ingots*.
+- **Physical shops:** a shop is a vanilla barrel, chest or trapped chest, and its contents are the shop's stock. Payments go into the same container.
+- **Two-for-three trades:** every offer has two payment slots and three reward slots, each up to one stack of its item. For example, *1 emerald → 16 cobblestone + 4 coal*, or *1 diamond + 2 gold ingots → 8 iron ingots*.
 - **Up to six offers per shop,** one row each, all on one page.
 - **Clear availability:** each offer shows whether it's in stock, whether you can afford it, and whether the shop has room for your payment, and lists what's missing.
 - **All-or-nothing trades:** every trade is checked in full before anything moves. No partial trades and no lost items when an inventory is almost full.
 - **Exact item matching:** enchantments, names, durability and potion types all count, so a renamed or damaged item is never mistaken for the one an offer asks for.
 - **Shop limits by permission:** tiers such as `stall.limit.5`, working with LuckPerms on both Paper and Fabric.
-- **Claim friendly:** shops can only go where their owner could open the barrel anyway, so GriefPrevention and other protection plugins and mods decide where shops can go. Buyers can still use shops inside claims they aren't trusted in.
+- **Claim friendly:** shops can only go where their owner could open the container anyway, so GriefPrevention and other protection plugins and mods decide where shops can go. Buyers can still use shops inside claims they aren't trusted in.
 - **Protected stock:** other players can't break or open a shop, and hoppers can't drain it.
 - **Vanilla clients:** nothing to install on the client, on either platform.
 - **One data format:** Paper and Fabric servers read and write the same shop files, kept in the world's own folder.
 
-Explosions leave shop barrels and their stock intact. Missing containers are cleaned up automatically, with tokens waiting for `/stall reclaim`. Barrels are the only shop container so far; chests are planned next.
+Explosions leave shop containers and their stock intact. Missing containers are cleaned up automatically, with tokens waiting for `/stall reclaim`. Double chests are one shop covering both halves, with 54 slots of stock. Copper chests are excluded because copper golems can remove their contents.
 
 ## Downloads
 
@@ -66,10 +66,11 @@ The same plugin jar works on Spigot, Paper, Purpur and Folia. Folia uses the sam
 | Permission | Default | |
 | --- | --- | --- |
 | `stall.use` | everyone | Open shops and buy from them. |
-| `stall.create` | everyone | Turn a barrel into a shop with a token. |
+| `stall.create` | everyone | Turn a barrel or chest into a shop with a token. |
 | `stall.token` | everyone | Use `/stall token`. |
 | `stall.limit.<n>` | none | Own up to `n` shops, from 0 to 100. The highest tier you have wins. |
 | `stall.limit.unlimited` | op | Own any number of shops. |
+| `stall.barrel.large` | none | Barrel shops have 54 stock slots instead of 27. |
 | `stall.admin` | op | Edit and remove any shop, list anyone's shops, and use `/stall admin`. |
 
 Players without a `stall.limit` tier can own 3 shops.
@@ -80,3 +81,5 @@ Players without a `stall.limit` tier can own 3 shops.
 - Source and full README: [GitHub](https://github.com/castledking/Stall)
 - Issues: [GitHub Issues](https://github.com/castledking/Stall/issues)
 - Website: [castled.codes](https://castled.codes)
+
+Large barrels use one vanilla 54-slot menu: 27 ordinary slots and 27 attached slots. Hoppers and comparators see only the ordinary slots. Empty the extra slots before `/stall remove`, uninstalling Stall, or moving a world between Fabric and Spigot/Paper; breaking the barrel drops its extra items.

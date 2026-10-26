@@ -117,9 +117,11 @@ test('Chess Discord notifications use canonical Modrinth links', () => {
   // An inaugural release can be broadcast to every subscriber when the project pins
   // global_send_version to that version; everything else still goes to the project's own
   // subscribers. Both branches must exist or the override is either missing or permanent.
-  assert.match(discordServer, /global_send_version === p\.version/);
-  assert.match(discordServer, /if \(broadcast\) \{[\s\S]*enqueueAllSubscribers\.run\(p\.eventId\)/);
-  assert.match(discordServer, /\} else \{[\s\S]*enqueueProjectSubscribers\.run\(p\.eventId, p\.projectId\)/);
+  const queue = readFileSync(new URL('../../discord-bot/src/release-queue.js', import.meta.url), 'utf8');
+  assert.match(discordServer, /enqueueRelease\(p, projectCfg\?\.global_send_version\)/);
+  assert.match(queue, /globalSendVersion === release\.version/);
+  assert.match(queue, /if \(broadcast\) \{[\s\S]*enqueueAllSubscribers\.run\(release\.eventId\)/);
+  assert.match(queue, /\} else \{[\s\S]*enqueueProjectSubscribers\.run\(release\.eventId, release\.projectId\)/);
   assert.match(discordReleaseMessage, /if \(!message\.pinned\) \{[\s\S]*await message\.pin\(\)/);
   assert.match(discordDmWorker, /release\.project_id === 'chess'[\s\S]*CHESS_DM_COLOR/);
   assert.match(discordDmWorker, /const CHESS_DM_COLOR = 0x241F31/);

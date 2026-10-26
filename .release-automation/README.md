@@ -81,16 +81,19 @@ Where each one goes:
 | Target | Jar | Config |
 | --- | --- | --- |
 | GitHub | both | |
-| Modrinth | both, as two versions of one project: `<version>+paper` (Spigot, Paper, Purpur, Folia) and `<version>+fabric` (Fabric, with Fabric API required) | `modrinth` entries with slug `stall`; the project ID is looked up from the slug at release time |
+| Modrinth | both, as two versions of one project: `<version>+paper` (Spigot, Paper, Purpur, Folia) and `<version>+fabric` (Fabric, with Fabric API required) | `modrinth` entries with project ID `bxDVZ6UT` and slug `stall` |
 | Hangar | Paper | `hangar.project_id` `Stall`. The build sets `primary_jar` to the Paper jar, because sorted order would pick the Fabric one |
-| CurseForge | Fabric, as a Mods project | `curseforge.project_id`, null until the CurseForge project exists |
-| SpigotMC | none; an external download link to `https://modrinth.com/mod/Stall` | `spigot`, null until the SpigotMC resource exists; the link is `spigot_download_url` |
+| CurseForge | Fabric, as a Mods project | `curseforge.project_id` `1762648` |
+| SpigotMC | none; an external download link to `https://modrinth.com/mod/Stall` | `spigot` `139940`; the link is `spigot_download_url` |
 
 Stall supports Spigot, Paper, Purpur and Folia; its loaders are `spigot`, `paper`, `purpur` and
 `folia`. The Hangar publisher adds `SUPPORTS_FOLIA` for this plugin.
 
-Until the CurseForge and SpigotMC IDs are filled in, those two steps fail with a message naming
-the missing ID; untick `publish_curseforge` or `publish_spigot` to release without them.
+Stall is configured for every release destination. The existing Discord service maintains the pinned
+`#updates` message and delivers queued DMs. `discord-bot/projects.json` sets `global_send_version` to
+`1.0.1`: that version reaches all updates subscribers once, and later versions use only Stall
+subscriptions. No subscription selections are backfilled. Release insertion and audience enqueueing
+share one SQLite transaction; duplicate events and duplicate project/version pairs are ignored.
 
 Store-page sources live in `docs/Stall/front/<platform>/README.md`. The SpigotMC folder also
 has `DOCS.md` and ready-to-paste `README.bbcode` and `DOCS.bbcode` versions.

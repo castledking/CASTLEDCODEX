@@ -7,6 +7,7 @@ import { stmts } from './db.js';
 import { projects } from './config.js';
 import { updateGlobalMessage } from './release-message.js';
 import { SUBSCRIBE_ROLE_ID } from './constants.js';
+import { enqueueRelease } from './release-queue.js';
 
 const releaseSchema = z.object({
   eventId: z.string().min(1).max(200),
@@ -115,13 +116,6 @@ export function startServer(client) {
       return res.status(400).json({ error: `Unknown project: ${p.projectId}` });
     }
 
-    const inserted = stmts.insertRelease.run(
-      p.eventId, p.projectId, p.version, p.title, p.description, p.releaseUrl, p.downloadUrl, p.publishedAt,
-    );
-    if (inserted.changes === 0) {
-      return res.status(200).json({ accepted: false, duplicate: true, eventId: p.eventId });
-    }
-
     // A newly configured project may not exist in members' saved selections yet. Sync the
     // Updates role before enqueueing so its first release reaches those subscribers too.
     await syncRoleSubscribers(client, p.projectId);
@@ -132,15 +126,13 @@ export function startServer(client) {
     // is for. Opt in per project with global_send_version, which is a single version so the
     // override is spent after one release rather than becoming the project's permanent rule.
     const projectCfg = projects[p.projectId];
-    const broadcast = projectCfg?.global_send_version === p.version;
-    if (broadcast) {
-      stmts.enqueueAllSubscribers.run(p.eventId);
+    const queued = enqueueRelease(p, projectCfg?.global_send_version);
+    if (!queued.accepted) return res.status(200).json(queued);
+    if (queued.broadcast) {
       console.log(`[Release] ${p.projectId} v${p.version} is its global_send_version: notifying all subscribers`);
-    } else {
-      stmts.enqueueProjectSubscribers.run(p.eventId, p.projectId);
     }
 
-    res.status(202).json({ accepted: true, eventId: p.eventId, broadcast });
+    res.status(202).json(queued);
 
     // Update the global pinned embed on Discord
     updateGlobalMessage(client).catch(err => {

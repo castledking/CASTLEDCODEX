@@ -21,7 +21,6 @@ const workflow = readFileSync(
 );
 const hangarSource = readFileSync(new URL('../src/hangar-release.js', import.meta.url), 'utf8');
 const spigotSource = readFileSync(new URL('../src/spigot-release.js', import.meta.url), 'utf8');
-const curseforgeSource = readFileSync(new URL('../src/curseforge-release.js', import.meta.url), 'utf8');
 
 // What the workflow's Stall build case stages in release-assets.
 const stagedJars = [
@@ -34,8 +33,7 @@ test('Stall publishes a Paper and a Fabric version of one Modrinth project', () 
 
   for (const entry of [paper, fabric]) {
     assert.equal(entry.slug, 'stall');
-    // No ID is stored; it is looked up from the slug, so the config cannot drift from it.
-    assert.equal(entry.project_id, undefined);
+    assert.equal(entry.project_id, 'bxDVZ6UT');
     assert.deepEqual(entry.game_versions, ['26.3']);
     assert.equal(entry.environment, 'dedicated_server_only');
   }
@@ -101,7 +99,7 @@ test('Stall Modrinth version numbers are told apart by platform', () => {
   assert.equal(fabric.version, '1.0.0+fabric');
   assert.equal(paper.name, 'Stall v1.0.0 (Spigot/Paper)');
   assert.equal(fabric.name, 'Stall v1.0.0 (Fabric)');
-  assert.equal(paper.projectId, undefined);
+  assert.equal(paper.projectId, 'bxDVZ6UT');
 });
 
 test('a Modrinth slug resolves to its project ID with the token', async (t) => {
@@ -161,11 +159,11 @@ test('Stall goes to CurseForge as the Fabric mod', () => {
     [stagedJars[0]],
   );
   assert.match(workflow, /Publish to CurseForge[^\n]*\n[^\n]*matrix\.repository == 'Stall'/);
-  // Until the project exists the ID is null, and the publisher must say so plainly.
-  assert.match(curseforgeSource, /No CurseForge project_id for \$\{repoName\}/);
+  assert.equal(curseforge.project_id, 1762648);
 });
 
 test('the SpigotMC listing links to Modrinth instead of a GitHub asset', () => {
+  assert.equal(config.Stall.spigot, 139940);
   assert.equal(config.Stall.spigot_download_url, 'https://modrinth.com/mod/Stall');
   assert.match(spigotSource, /repoConfig\?\.spigot_download_url/);
   // An array of Modrinth releases is not a slug and must never become part of a URL.
@@ -189,6 +187,7 @@ test('Stall is known to the Discord release bot', () => {
 
   // The workflow sends the lowercased repository name as the project ID.
   assert.equal(stall.github_repo, 'Stall');
+  assert.equal(stall.global_send_version, '1.0.1');
   assert.equal(
     stall.download_links.find(link => link.label === 'Modrinth')?.url,
     'https://modrinth.com/mod/Stall',

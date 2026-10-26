@@ -1117,7 +1117,7 @@
     ]
   },
   "Stall": {
-    "spigot": null,
+    "spigot": 139940,
     "spigot_download_url": "https://modrinth.com/mod/Stall",
     "modrinth": [
       {
@@ -1142,7 +1142,8 @@
             "dependency_type": "optional",
             "project_id": "Vebnzrzj"
           }
-        ]
+        ],
+        "project_id": "bxDVZ6UT"
       },
       {
         "label": "Stall Fabric",
@@ -1167,7 +1168,8 @@
             "dependency_type": "optional",
             "project_id": "Vebnzrzj"
           }
-        ]
+        ],
+        "project_id": "bxDVZ6UT"
       }
     ],
     "hangar": {
@@ -1175,7 +1177,7 @@
       "channel": "Release"
     },
     "curseforge": {
-      "project_id": null,
+      "project_id": 1762648,
       "excluded_game_version_type_ids": [
         1
       ],

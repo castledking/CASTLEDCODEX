@@ -6,8 +6,8 @@ embed:
     name: "Download on Modrinth"
     url: "https://modrinth.com/mod/Stall"
     icon_url: "https://castled.codes/assets/modrinth.png"
-  title: "Stall v1.0.0"
-  description: "Physical player shops for Spigot, Paper, Folia and Fabric. Turn a barrel into a shop with a Stall token, stock it, and set up two-for-two item trades that other players buy with a click.\n\nShops are real blocks with real stock, every trade is all or nothing, and players on a vanilla 26.3 client need nothing installed."
+  title: "Stall v1.0.1"
+  description: "Physical player shops for Spigot, Paper, Folia and Fabric. Turn a barrel or chest into a shop with a Stall token, stock it, and offer up to three reward items per trade. Double chests hold 54 slots, and barrel shops can too with the stall.barrel.large permission.\n\nShops are real blocks with real stock, every trade is all or nothing, and players on a vanilla 26.3 client need nothing installed."
   color: 10950932
   thumbnail:
     url: "https://castled.codes/assets/stall-square.png"
