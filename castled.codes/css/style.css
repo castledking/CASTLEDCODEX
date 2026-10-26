@@ -1362,6 +1362,142 @@ img.logo-icon {
   padding-top: 2px;
 }
 
+/* Search-in-files overlay (Ctrl+Shift+F) */
+.editor-global-find {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(520px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  padding: 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+  font-size: 0.85rem;
+}
+.editor-global-find-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.editor-global-title {
+  color: var(--text);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.editor-global-scope {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-muted);
+  font-family: ui-monospace, monospace;
+  font-size: 0.78rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.editor-global-row .editor-find-input {
+  flex: 1;
+}
+.editor-global-find-status {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  margin: 0 2px;
+}
+.editor-global-find-status.error {
+  color: var(--danger, #f87171);
+}
+.editor-global-find-results {
+  overflow-y: auto;
+  min-height: 40px;
+  max-height: 100%;
+  border-top: 1px solid var(--border);
+  padding-top: 4px;
+}
+.editor-global-file {
+  margin-bottom: 4px;
+}
+.editor-global-file-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: space-between;
+  background: var(--bg-hover);
+  border-radius: 5px;
+  padding: 3px 6px;
+  position: sticky;
+  top: 0;
+}
+.editor-global-file-name {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: var(--accent, #38bdf8);
+  font-family: ui-monospace, monospace;
+  font-size: 0.8rem;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.editor-global-file-name:hover {
+  text-decoration: underline;
+}
+.editor-global-hit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 6px 1px 14px;
+  border-radius: 4px;
+}
+.editor-global-hit:hover {
+  background: var(--bg-hover);
+}
+.editor-global-hit-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: var(--text);
+  font-family: ui-monospace, monospace;
+  font-size: 0.78rem;
+  text-align: left;
+  cursor: pointer;
+}
+.editor-global-hit-line {
+  flex-shrink: 0;
+  min-width: 3.2em;
+  text-align: right;
+  color: var(--text-muted);
+}
+.editor-global-hit-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.editor-global-mark {
+  background: rgba(234, 179, 8, 0.35);
+  color: var(--text);
+  border-radius: 2px;
+  padding: 0 1px;
+}
+.editor-global-hit-replace {
+  height: 22px;
+  font-size: 0.72rem;
+}
+
 /* Find match highlights inside CodeMirror */
 .find-highlight {
   background: rgba(234, 179, 8, 0.3);
@@ -1515,8 +1651,11 @@ img.logo-icon {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-start;
-  padding: 2rem 1rem 4rem;
+  /* Short pages (the project-picker home) render the hero dead-centre of the
+     viewport instead of stacked under the header; long pages are their own
+     height anyway, so this is a no-op for them. */
+  justify-content: center;
+  padding: 5rem 1rem 4rem;
   box-sizing: border-box;
 }
 

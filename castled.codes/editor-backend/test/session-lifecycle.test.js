@@ -115,3 +115,94 @@ test("folder creation is forwarded to the plugin", async () => {
   assert.deepEqual(request.payload, { path: "plugins/Test/new-folder" });
   ws.close();
 });
+
+test("find in files is forwarded to the plugin", async () => {
+  const token = "find-files-session";
+  let request;
+  const ws = await connect(token, (incoming) => {
+    request = incoming;
+    return {
+      success: true,
+      dir: incoming.payload.dir,
+      files: [{ path: "plugins/Allium/harvest/crops/potato.yml", count: 2, hits: [] }],
+      count: 2,
+      fileCount: 1,
+    };
+  });
+
+  const response = await fetch(`${baseUrl}/api/editor/find?token=${token}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ dir: "plugins/Allium", query: "requires-water", caseSensitive: false }),
+  });
+
+  assert.equal(request.type, "FIND_IN_FILES");
+  assert.deepEqual(request.payload, { dir: "plugins/Allium", query: "requires-water", caseSensitive: false });
+  const payload = await response.json();
+  assert.equal(payload.success, true);
+  assert.equal(payload.count, 2);
+  assert.equal(payload.files[0].path, "plugins/Allium/harvest/crops/potato.yml");
+  ws.close();
+});
+
+test("replace ops are forwarded to the plugin", async () => {
+  const token = "replace-session";
+  const requests = [];
+  const ws = await connect(token, (incoming) => {
+    requests.push(incoming);
+    return { success: true, count: 3, path: incoming.payload.path };
+  });
+
+  const replaceAll = await fetch(`${baseUrl}/api/editor/replace-all?token=${token}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ path: "plugins/Allium/harvest/crops/potato.yml", query: "requires-water: true", replaceWith: "requires-water: false" }),
+  });
+  assert.equal(requests[0].type, "REPLACE_ALL_IN_FILE");
+  assert.deepEqual(requests[0].payload, {
+    path: "plugins/Allium/harvest/crops/potato.yml",
+    query: "requires-water: true",
+    replaceWith: "requires-water: false",
+  });
+  assert.deepEqual(await replaceAll.json(), { success: true, count: 3, path: "plugins/Allium/harvest/crops/potato.yml" });
+
+  const replaceOne = await fetch(`${baseUrl}/api/editor/replace-one?token=${token}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ path: "plugins/Allium/harvest/crops/potato.yml", line: 4, start: 6, end: 21, expect: "requires-water", replaceWith: "auto-water" }),
+  });
+  assert.equal(requests[1].type, "REPLACE_ONE_IN_FILE");
+  assert.deepEqual(requests[1].payload, {
+    path: "plugins/Allium/harvest/crops/potato.yml",
+    line: 4,
+    start: 6,
+    end: 21,
+    expect: "requires-water",
+    replaceWith: "auto-water",
+  });
+  const onePayload = await replaceOne.json();
+  assert.equal(onePayload.success, true);
+  assert.equal(onePayload.count, 3);
+  ws.close();
+});
+
+test("find without a query is rejected before reaching the plugin", async () => {
+  const token = "find-empty-session";
+  let sawRequest = false;
+  const ws = await connect(token, () => {
+    sawRequest = true;
+    return { success: true };
+  });
+
+  const response = await fetch(`${baseUrl}/api/editor/find?token=${token}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ dir: "plugins" }),
+  });
+
+  assert.equal(response.status, 400);
+  const payload = await response.json();
+  assert.equal(payload.success, false);
+  assert.equal(sawRequest, false);
+  ws.close();
+});

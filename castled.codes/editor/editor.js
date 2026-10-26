@@ -1216,7 +1216,7 @@
     var menu = el("editor-context-menu");
     if (!menu) return;
     menu.innerHTML = "";
-    var isArchive = /\.(tar\.gz|tgz|zip)$/i.test(path);
+    var isArchive = /\.(tar\.gz|tgz|zip|rar)$/i.test(path);
     var items = [];
     if (!isFolder) {
       items.push({ label: "Open", fn: function () { openFile(path); } });
@@ -1697,26 +1697,63 @@
       return;
     }
     hideContextMenu();
-    apiPostJson("/api/editor/download", { paths: paths }).then(function (res) {
-      if (!res || !res.success || !res.data) {
-        showToast((res && res.error) || "Download failed.");
-        return;
+    showToast("Preparing download…");
+    fetch(apiBase + "/api/editor/download?token=" + encodeURIComponent(token), {
+      method: "POST",
+      credentials: "omit",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ paths: paths })
+    }).then(function (res) {
+      var apiError = function () {
+        return res.json().catch(function () { return null; }).then(function (err) {
+          throw new Error((err && err.error) || ("Download failed (" + res.status + ")"));
+        });
+      };
+      var contentType = res.headers.get("content-type") || "";
+      if (!res.ok) {
+        return apiError().then(function () { return null; });
       }
-      var bytes = atob(res.data);
-      var arr = new Uint8Array(bytes.length);
-      for (var i = 0; i < bytes.length; i++) arr[i] = bytes.charCodeAt(i);
-      var blob = new Blob([arr], { type: res.archive ? "application/gzip" : "application/octet-stream" });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement("a");
-      a.href = url;
-      a.download = res.filename || (paths.length === 1 ? baseName(paths[0]) : "archive.tar.gz");
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      var disposition = res.headers.get("content-disposition") || "";
+      var match = /filename="?([^";]+)"?/i.exec(disposition);
+      var filename = match ? decodeURIComponent(match[1]) : (paths.length === 1 ? baseName(paths[0]) : "archive.tar.gz");
+      var asBlob = function (parts, type) {
+        return new Blob(parts, { type: type });
+      };
+      if (contentType.indexOf("application/json") < 0) {
+        // Streamed binary download.
+        return res.blob().then(function (blob) {
+          saveDownload(blob, filename);
+          return { ok: true };
+        });
+      }
+      // Legacy plugin: single base64 JSON blob.
+      return res.json().then(function (data) {
+        if (!data || !data.success || !data.data) {
+          throw new Error((data && data.error) || "Download failed.");
+        }
+        var bytes = atob(data.data);
+        var arr = new Uint8Array(bytes.length);
+        for (var i = 0; i < bytes.length; i++) arr[i] = bytes.charCodeAt(i);
+        saveDownload(asBlob([arr], data.archive ? "application/gzip" : "application/octet-stream"), data.filename || filename);
+        return { ok: true };
+      });
+    }).then(function (done) {
+      if (done) showToast("Download complete.");
     }).catch(function (err) {
+      if (err && err.message === "The user aborted a request.") return;
       showToast("Download failed: " + err.message);
     });
+  }
+
+  function saveDownload(blob, filename) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
   }
 
   function initDropUpload() {
@@ -2532,6 +2569,336 @@
     });
   }
 
+  // ——— Search in files (Ctrl+Shift+F) ———
+
+  var globalFindState = null;
+
+  function initGlobalFind() {
+    var queryInput = el("editor-global-find-input");
+    var replaceInput = el("editor-global-replace-input");
+    if (queryInput) {
+      queryInput.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          runGlobalFind();
+        }
+      });
+    }
+    if (replaceInput) {
+      replaceInput.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" && !e.shiftKey) e.preventDefault();
+      });
+    }
+    var wire = function (id, fn) {
+      var btn = el(id);
+      if (btn) btn.addEventListener("click", fn);
+    };
+    wire("editor-global-find-go", runGlobalFind);
+    wire("editor-global-find-case", toggleGlobalFindCase);
+    wire("editor-global-replace-all", replaceGlobalAll);
+    wire("editor-global-find-close", closeGlobalFind);
+  }
+
+  function openGlobalFind() {
+    var panel = el("editor-global-find");
+    if (!panel) return;
+    globalFindState = {
+      query: "",
+      caseSensitive: false,
+      files: [],
+      resultCount: 0,
+      truncated: false
+    };
+    panel.classList.remove("hidden");
+    updateGlobalFindScope();
+    var input = el("editor-global-find-input");
+    // Pre-fill from the in-file find bar or the editor's current selection.
+    if (input && !input.value) {
+      var cm = getActiveEditor();
+      var selection = cm ? cm.getSelection() : "";
+      var existing = el("editor-find-input") ? el("editor-find-input").value : "";
+      if (selection && selection.length <= 300 && selection.indexOf("\n") === -1) input.value = selection;
+      else if (existing) input.value = existing;
+    }
+    if (input) { input.focus(); input.select(); }
+    if (input && input.value) runGlobalFind();
+  }
+
+  function closeGlobalFind() {
+    var panel = el("editor-global-find");
+    if (panel) panel.classList.add("hidden");
+    globalFindState = null;
+  }
+
+  function toggleGlobalFind() {
+    if (globalFindState) {
+      closeGlobalFind();
+      return;
+    }
+    openGlobalFind();
+  }
+
+  function toggleGlobalFindCase() {
+    if (!globalFindState) return;
+    globalFindState.caseSensitive = !globalFindState.caseSensitive;
+    var btn = el("editor-global-find-case");
+    if (btn) {
+      btn.classList.toggle("active", globalFindState.caseSensitive);
+      btn.setAttribute("aria-pressed", globalFindState.caseSensitive ? "true" : "false");
+    }
+    if (globalFindState.query) runGlobalFind();
+  }
+
+  function updateGlobalFindScope() {
+    var scope = el("editor-global-find-scope");
+    if (scope) scope.textContent = "/" + (currentPath || "");
+  }
+
+  function setGlobalFindStatus(text, isError) {
+    var status = el("editor-global-find-status");
+    if (!status) return;
+    status.textContent = text || "";
+    status.classList.toggle("error", !!isError);
+  }
+
+  function runGlobalFind() {
+    if (!globalFindState) return;
+    var query = (el("editor-global-find-input") || {}).value || "";
+    if (!query) {
+      setGlobalFindStatus("Type something to search.");
+      var results = el("editor-global-find-results");
+      if (results) results.innerHTML = "";
+      return;
+    }
+    if (isDemo) {
+      setGlobalFindStatus("Demo – search is not available in the demo.", true);
+      return;
+    }
+    globalFindState.query = query;
+    updateGlobalFindScope();
+    setGlobalFindStatus("Searching /" + (currentPath || "") + " …");
+    apiPostJson("/api/editor/find", {
+      dir: currentPath,
+      query: query,
+      caseSensitive: globalFindState.caseSensitive
+    }).then(function (res) {
+      if (!globalFindState) return;
+      if (!res || res.success === false) {
+        setGlobalFindStatus((res && res.error) || "Search failed.", true);
+        return;
+      }
+      globalFindState.files = (res.files || []).filter(function (f) { return f.hits; });
+      globalFindState.resultCount = res.count | 0;
+      globalFindState.truncated = !!res.truncated;
+      renderGlobalFindResults();
+    }).catch(function (err) {
+      setGlobalFindStatus("Search failed: " + err.message, true);
+    });
+  }
+
+  /** Builds the flagged search row markup (used by the render step below). */
+  function globalFindHitRow(fileRel, hit) {
+    var lineText = hit.text || "";
+    var col = hit.col | 0;
+    var len = hit.len | 0;
+    var before = lineText.slice(0, col);
+    var match = lineText.substring(col, Math.min(col + len, lineText.length));
+    var after = lineText.slice(col + match.length);
+    var row = document.createElement("div");
+    row.className = "editor-global-hit";
+    var open = document.createElement("button");
+    open.type = "button";
+    open.className = "editor-global-hit-open";
+    open.innerHTML =
+      '<span class="editor-global-hit-line">' + (hit.line + 1) + "</span>" +
+      '<span class="editor-global-hit-text">' +
+      escapeHtml(before) + '<mark class="editor-global-mark">' + escapeHtml(match) + "</mark>" + escapeHtml(after) +
+      "</span>";
+    open.title = "Open this file at the match";
+    open.addEventListener("click", function () {
+      openGlobalHit(fileRel, hit);
+    });
+    var replace = document.createElement("button");
+    replace.type = "button";
+    replace.className = "editor-find-btn editor-find-action editor-global-hit-replace";
+    replace.textContent = "Replace";
+    replace.title = "Replace just this occurrence";
+    replace.addEventListener("click", function () {
+      replaceGlobalHit(fileRel, hit);
+    });
+    row.appendChild(open);
+    row.appendChild(replace);
+    return row;
+  }
+
+  function renderGlobalFindResults() {
+    var container = el("editor-global-find-results");
+    if (!container || !globalFindState) return;
+    container.innerHTML = "";
+    var summary = globalFindState.resultCount + " result" + (globalFindState.resultCount === 1 ? "" : "s") +
+      " in " + globalFindState.files.length + " file" + (globalFindState.files.length === 1 ? "" : "s");
+    if (globalFindState.truncated) summary += " (showing the first hits)";
+    setGlobalFindStatus(summary, false);
+
+    globalFindState.files.forEach(function (file) {
+      var group = document.createElement("div");
+      group.className = "editor-global-file";
+      var head = document.createElement("div");
+      head.className = "editor-global-file-head";
+      var name = document.createElement("button");
+      name.type = "button";
+      name.className = "editor-global-file-name";
+      name.textContent = file.path + "  (" + file.count + ")";
+      name.title = "Open " + file.path;
+      name.addEventListener("click", function () { openGlobalHit(file.path, file.hits[0]); });
+      head.appendChild(name);
+      var replaceFileBtn = document.createElement("button");
+      replaceFileBtn.type = "button";
+      replaceFileBtn.className = "editor-find-btn editor-find-action";
+      replaceFileBtn.textContent = "Replace file";
+      replaceFileBtn.title = "Replace every occurrence in this file";
+      replaceFileBtn.addEventListener("click", function () { replaceGlobalFile(file.path); });
+      head.appendChild(replaceFileBtn);
+      group.appendChild(head);
+      (file.hits || []).forEach(function (hit) {
+        group.appendChild(globalFindHitRow(file.path, hit));
+      });
+      container.appendChild(group);
+    });
+  }
+
+  function jumpToGlobalHit(relPath, hit) {
+    var attempts = 0;
+    var tryJump = function () {
+      var ta = el("editor-content");
+      var cm = getActiveEditor();
+      if (cm && ta.dataset.path === relPath) {
+        var at = function (ch) { return { line: hit.line, ch: ch }; };
+        var from = at(hit.col | 0);
+        var to = at((hit.col | 0) + (hit.len | 0));
+        cm.setCursor(from);
+        cm.setSelection(from, to);
+        cm.scrollIntoView({ from: from, to: to }, 100);
+        cm.focus();
+        return;
+      }
+      if (attempts++ < 25) setTimeout(tryJump, 80);
+    };
+    openFile(relPath);
+    tryJump();
+  }
+
+  function openGlobalHit(relPath, hit) {
+    if (!hit) return;
+    jumpToGlobalHit(relPath, hit);
+  }
+
+  function globalReplaceWith() {
+    var input = el("editor-global-replace-input");
+    return input ? input.value : "";
+  }
+
+  function replaceGlobalHit(relPath, hit) {
+    if (!globalFindState) return;
+    if (isDemo) {
+      showToast("Demo – replace is not available in the demo.");
+      return;
+    }
+    var full = (hit.text || "").substring(hit.col | 0, (hit.col | 0) + (hit.len | 0));
+    if (full.length < (hit.len | 0)) full = globalFindState.query;
+    apiPostJson("/api/editor/replace-one", {
+      path: relPath,
+      line: hit.line,
+      start: hit.col | 0,
+      end: (hit.col | 0) + (hit.len | 0),
+      expect: full,
+      replaceWith: globalReplaceWith()
+    }).then(function (res) {
+      if (!res || res.success === false) {
+        showToast((res && res.error) || "Replace failed.");
+      } else {
+        showToast("Replaced 1 occurrence.");
+        invalidateOpenPaths([relPath]);
+        runGlobalFind();
+      }
+    }).catch(function (err) {
+      showToast("Replace failed: " + err.message);
+    });
+  }
+
+  function replaceGlobalFile(relPath) {
+    if (!globalFindState) return;
+    if (isDemo) {
+      showToast("Demo – replace is not available in the demo.");
+      return;
+    }
+    apiPostJson("/api/editor/replace-all", {
+      path: relPath,
+      query: globalFindState.query,
+      replaceWith: globalReplaceWith()
+    }).then(function (res) {
+      var count = res && res.count ? res.count : 0;
+      if (!res || res.success === false) {
+        showToast((res && res.error) || "Replace failed.");
+      } else if (count === 0) {
+        showToast("No occurrences left in " + baseName(relPath) + ".");
+      } else {
+        showToast("Replaced " + count + " occurrence(s) in " + baseName(relPath) + ".");
+      }
+      invalidateOpenPaths([relPath]);
+      runGlobalFind();
+    }).catch(function (err) {
+      showToast("Replace failed: " + err.message);
+    });
+  }
+
+  function replaceGlobalAll() {
+    if (!globalFindState) return;
+    if (isDemo) {
+      showToast("Demo – replace is not available in the demo.");
+      return;
+    }
+    var files = globalFindState.files.filter(function (f) { return (f.count | 0) > 0; });
+    if (files.length === 0) {
+      showToast("Nothing to replace.");
+      return;
+    }
+    var replaceWith = globalReplaceWith();
+    var totalHits = 0;
+    files.forEach(function (f) { totalHits += f.count | 0; });
+    showModal(
+      "Replace " + totalHits + " occurrence(s) of \u201C" + globalFindState.query + "\u201D with \u201C" +
+      (replaceWith || "(nothing)") + "\u201D in " + files.length + " file(s)?",
+      "Replace"
+    ).then(function (confirmed) {
+      if (!confirmed) return;
+      var pathsChanged = [];
+      var index = 0;
+      var failures = 0;
+      setGlobalFindStatus("Replacing …");
+      var next = function () {
+        if (index >= files.length) {
+          updateGlobalFindScope();
+          if (failures) showToast(files.length - failures + " file(s) updated, " + failures + " failed.");
+          else showToast("Replaced in " + pathsChanged.length + " file(s).");
+          invalidateOpenPaths(pathsChanged);
+          runGlobalFind();
+          return;
+        }
+        var file = files[index++];
+        apiPostJson("/api/editor/replace-all", {
+          path: file.path,
+          query: globalFindState.query,
+          replaceWith: replaceWith
+        }).then(function (res) {
+          if (!res || res.success === false) { failures++; }
+          else if ((res.count | 0) > 0) { pathsChanged.push(file.path); }
+        }).catch(function () { failures++; }).then(next);
+      };
+      next();
+    });
+  }
+
   function init() {
     if (!parseUrl()) return;
     var sessionBlock = el("editor-session");
@@ -2544,10 +2911,23 @@
     var applyBtn = el("editor-apply-btn");
     if (applyBtn) applyBtn.addEventListener("click", doApply);
     initFindBar();
+    initGlobalFind();
     document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape" && findState) {
+      if (e.key === "Escape") {
+        if (globalFindState) {
+          e.preventDefault();
+          closeGlobalFind();
+          return;
+        }
+        if (findState) {
+          e.preventDefault();
+          closeFind();
+          return;
+        }
+      }
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === "f" || e.key === "F")) {
         e.preventDefault();
-        closeFind();
+        toggleGlobalFind();
         return;
       }
       if ((e.ctrlKey || e.metaKey) && e.key === "f") {

@@ -1,0 +1,1030 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>PandoraLauncher-Enhanced — Native Minecraft Launcher</title>
+        <meta
+            name="description"
+            content="PandoraLauncher-Enhanced is a free, native Minecraft launcher with fast instance management, cross-instance file syncing, mod deduplication, and in-launcher Modrinth and CurseForge browsing."
+        />
+
+        <link rel="icon" type="image/svg+xml" href="/assets/pandora.svg" />
+        <!-- Shared castled.codes styles -->
+        <link rel="stylesheet" href="/css/style.css?v=24" />
+        <style>
+            .pd-hero {
+                width: 100%;
+                box-sizing: border-box;
+                text-align: center;
+                padding: 4rem 1.5rem 2.5rem;
+                max-width: 780px;
+                margin: 0 auto;
+            }
+            .pd-hero__logo {
+                width: 84px;
+                height: 84px;
+                border-radius: 20px;
+                border: 1px solid var(--border);
+                background: var(--bg-card);
+                object-fit: contain;
+                display: block;
+                margin: 0 auto 1.25rem;
+                transition: border-color 0.2s, box-shadow 0.2s;
+            }
+            .pd-hero__logo:hover {
+                border-color: rgba(97, 241, 255, 0.6);
+                box-shadow: 0 0 30px rgba(97, 241, 255, 0.12);
+            }
+            .pd-hero__kicker {
+                display: inline-flex;
+                align-items: center;
+                padding: 0.25rem 0.7rem;
+                border-radius: 999px;
+                font-size: 0.7rem;
+                font-weight: 700;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                background: rgba(97, 241, 255, 0.1);
+                border: 1px solid rgba(97, 241, 255, 0.28);
+                color: #61f1ff;
+                margin-bottom: 1rem;
+            }
+            .pd-hero h1 {
+                margin: 0 0 0.75rem;
+                font-size: clamp(2.1rem, 5vw, 3.2rem);
+                letter-spacing: -0.04em;
+                line-height: 1.1;
+            }
+            .pd-hero h1 span {
+                color: #61f1ff;
+            }
+            .pd-hero p {
+                margin: 0 auto;
+                max-width: 620px;
+                color: var(--text-muted);
+                font-size: 1.05rem;
+                line-height: 1.7;
+            }
+            .pd-hero__ctas {
+                display: flex;
+                justify-content: center;
+                gap: 0.75rem;
+                flex-wrap: wrap;
+                margin-top: 1.75rem;
+            }
+            .pd-btn {
+                display: inline-flex;
+                align-items: center;
+                gap: 0.5rem;
+                padding: 0.65rem 1.2rem;
+                border-radius: 10px;
+                font-size: 0.92rem;
+                font-weight: 600;
+                border: 1px solid transparent;
+                transition: background 0.2s, border-color 0.2s, color 0.2s;
+                text-decoration: none;
+            }
+            .pd-btn svg {
+                width: 16px;
+                height: 16px;
+                flex-shrink: 0;
+            }
+            .pd-btn--primary {
+                background: var(--accent-dim);
+                border-color: #2ea043;
+                color: #fff;
+            }
+            .pd-btn--primary:hover {
+                background: var(--accent);
+                color: #fff;
+                text-decoration: none;
+            }
+            .pd-btn--secondary {
+                background: var(--btn-bg);
+                border-color: var(--btn-border);
+                color: var(--text);
+            }
+            .pd-btn--secondary:hover {
+                background: var(--btn-hover-bg);
+                border-color: rgba(97, 241, 255, 0.4);
+                color: var(--text);
+                text-decoration: none;
+            }
+            .pd-hero__badge {
+                display: inline-flex;
+                align-items: center;
+                gap: 0.45rem;
+                margin-top: 1.5rem;
+                padding: 0.35rem 0.7rem;
+                border: 1px solid var(--border);
+                border-radius: 999px;
+                background: var(--bg-card);
+                font-size: 0.8rem;
+                color: var(--text-muted);
+            }
+            .pd-hero__badge svg {
+                width: 13px;
+                height: 13px;
+                flex-shrink: 0;
+            }
+            .pd-hero__badge code {
+                font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                color: var(--text);
+                font-size: 0.78rem;
+            }
+
+            .pd-banner {
+                width: 100%;
+                max-width: 1000px;
+                padding: 0 1.5rem;
+                margin: 0 0 3.5rem;
+            }
+            .pd-banner img {
+                width: 100%;
+                display: block;
+                border: 1px solid var(--border);
+                border-radius: 16px;
+                background: var(--bg-card);
+            }
+
+            .pd-section {
+                width: 100%;
+                max-width: 1000px;
+                margin: 0 auto;
+                padding: 0 1.5rem 3.5rem;
+            }
+            .pd-section__label {
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+                font-size: 0.78rem;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.08em;
+                color: var(--text-muted);
+                margin-bottom: 0.75rem;
+            }
+            .pd-section__title {
+                margin: 0 0 0.5rem;
+                font-size: clamp(1.5rem, 3vw, 2rem);
+                letter-spacing: -0.03em;
+                line-height: 1.2;
+            }
+            .pd-section__subtitle {
+                margin: 0;
+                color: var(--text-muted);
+                font-size: 0.98rem;
+                line-height: 1.65;
+                max-width: 640px;
+            }
+
+            .pd-grid {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 1.25rem;
+                margin-top: 2rem;
+            }
+            .pd-card {
+                background: var(--bg-card);
+                border: 1px solid var(--border);
+                border-radius: 16px;
+                padding: 1.5rem;
+                transition: border-color 0.2s, box-shadow 0.2s,
+                    transform 0.2s;
+            }
+            .pd-card:hover {
+                border-color: rgba(97, 241, 255, 0.35);
+                box-shadow: 0 16px 48px rgba(0, 0, 0, 0.3);
+                transform: translateY(-3px);
+            }
+            .pd-card__icon {
+                display: block;
+                font-size: 1.5rem;
+                line-height: 1;
+                margin-bottom: 0.85rem;
+            }
+            .pd-card h3 {
+                margin: 0 0 0.4rem;
+                font-size: 1.05rem;
+                letter-spacing: -0.01em;
+            }
+            .pd-card p {
+                margin: 0;
+                color: var(--text-muted);
+                font-size: 0.9rem;
+                line-height: 1.6;
+            }
+
+            .pd-shot {
+                display: grid;
+                grid-template-columns: 1fr 1.35fr;
+                gap: 1.75rem;
+                align-items: center;
+                margin-top: 2.5rem;
+            }
+            .pd-shot--flip .pd-shot__text {
+                order: 2;
+            }
+            .pd-shot--flip .pd-shot__media {
+                order: 1;
+            }
+            .pd-shot__text h3 {
+                margin: 0.4rem 0 0.5rem;
+                font-size: 1.35rem;
+                letter-spacing: -0.02em;
+            }
+            .pd-shot__text p {
+                margin: 0;
+                color: var(--text-muted);
+                font-size: 0.95rem;
+                line-height: 1.7;
+            }
+            .pd-shot__media {
+                margin: 0;
+                background: var(--bg-card);
+                border: 1px solid var(--border);
+                border-radius: 16px;
+                padding: 0.75rem;
+                transition: border-color 0.2s;
+            }
+            .pd-shot__text code,
+            .pd-note code {
+                font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                font-size: 0.85em;
+                background: rgba(0, 0, 0, 0.35);
+                border: 1px solid var(--border);
+                border-radius: 4px;
+                padding: 1px 5px;
+            }
+            .pd-shot__media:hover {
+                border-color: rgba(97, 241, 255, 0.35);
+            }
+            .pd-shot__media img {
+                width: 100%;
+                display: block;
+                border-radius: 10px;
+            }
+
+            .pd-dl-card {
+                background: var(--bg-card);
+                border: 1px solid var(--border);
+                border-radius: 16px;
+                padding: 1.5rem;
+                display: flex;
+                flex-direction: column;
+                gap: 0.6rem;
+            }
+            .pd-dl-card__os {
+                display: flex;
+                align-items: center;
+                gap: 0.6rem;
+                font-size: 1.05rem;
+                font-weight: 700;
+                letter-spacing: -0.01em;
+                margin-bottom: 0.35rem;
+            }
+            .pd-dl-card__os span[aria-hidden] {
+                font-size: 1.2rem;
+                line-height: 1;
+            }
+            .pd-dl-card__arch {
+                margin-left: auto;
+                font-size: 0.68rem;
+                font-weight: 700;
+                letter-spacing: 0.06em;
+                text-transform: uppercase;
+                color: var(--text-muted);
+                border: 1px solid var(--border);
+                border-radius: 999px;
+                padding: 0.12rem 0.5rem;
+            }
+            .pd-dl-link {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 0.75rem;
+                padding: 0.6rem 0.85rem;
+                border-radius: 10px;
+                background: var(--btn-bg);
+                border: 1px solid var(--btn-border);
+                color: var(--text);
+                font-size: 0.88rem;
+                font-weight: 600;
+                transition: background 0.2s, border-color 0.2s;
+            }
+            .pd-dl-link:hover {
+                background: var(--bg-hover);
+                border-color: rgba(97, 241, 255, 0.4);
+                color: var(--text);
+                text-decoration: none;
+            }
+            .pd-dl-link svg {
+                width: 14px;
+                height: 14px;
+                flex-shrink: 0;
+                color: var(--accent);
+            }
+            .pd-dl-link__meta {
+                display: inline-flex;
+                align-items: center;
+                gap: 0.5rem;
+                color: var(--text-muted);
+                font-size: 0.75rem;
+                font-weight: 500;
+            }
+
+            .pd-dl-more {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                flex-wrap: wrap;
+                gap: 1rem;
+                margin-top: 1.5rem;
+                padding: 1rem 1.25rem;
+                background: var(--bg-card);
+                border: 1px solid var(--border);
+                border-radius: 12px;
+                font-size: 0.88rem;
+                color: var(--text-muted);
+                line-height: 1.6;
+            }
+            .pd-dl-more a {
+                font-weight: 600;
+            }
+            .pd-note {
+                margin-top: 1.25rem;
+                padding: 1rem 1.25rem;
+                background: var(--bg-card);
+                border: 1px solid var(--border);
+                border-radius: 12px;
+                font-size: 0.88rem;
+                color: var(--text-muted);
+                line-height: 1.7;
+            }
+
+            .pd-footer-links {
+                display: flex;
+                gap: 1.25rem;
+                flex-wrap: wrap;
+            }
+            .pd-footer-links a {
+                color: var(--text-muted);
+            }
+            .pd-footer-links a:hover {
+                color: var(--accent);
+            }
+
+            @media (max-width: 860px) {
+                .pd-grid {
+                    grid-template-columns: 1fr 1fr;
+                }
+                .pd-shot {
+                    grid-template-columns: 1fr;
+                    gap: 1rem;
+                }
+                .pd-shot--flip .pd-shot__text,
+                .pd-shot--flip .pd-shot__media {
+                    order: 0;
+                }
+            }
+            @media (max-width: 540px) {
+                .pd-grid {
+                    grid-template-columns: 1fr;
+                }
+                .pd-hero {
+                    padding: 3rem 1rem 2rem;
+                }
+                .pd-dl-more {
+                    flex-direction: column;
+                    align-items: flex-start;
+                }
+            }
+        </style>
+    </head>
+    <body class="profile-page">
+        <!-- HEADER -->
+        <header class="site-header">
+            <div class="header-left">
+                <a href="/" class="logo-wrap">
+                    <span class="logo-icon-wrap"
+                        ><img
+                            src="/assets/logo.svg"
+                            alt=""
+                            class="logo-icon"
+                            width="40"
+                            height="40"
+                    /></span>
+                    <span class="logo-text">CASTLED CODEX</span>
+                </a>
+            </div>
+            <nav class="header-nav">
+                <a href="#downloads" class="nav-link">Downloads</a>
+                <a
+                    href="https://github.com/castledking/PandoraLauncher-Enhanced"
+                    class="header-icon-link"
+                    aria-label="GitHub"
+                    target="_blank"
+                    rel="noopener"
+                    ><svg
+                        width="20"
+                        height="20"
+                        viewBox="0 0 16 16"
+                        fill="currentColor"
+                    >
+                        <path
+                            d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"
+                        /></svg
+                ></a>
+                <a
+                    href="https://discord.com/invite/pCKdCX6nYr"
+                    class="nav-link"
+                    aria-label="Discord"
+                    target="_blank"
+                    rel="noopener"
+                    ><svg
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                    >
+                        <path
+                            d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z"
+                        />
+                    </svg>
+                    Discord</a
+                >
+            </nav>
+        </header>
+
+        <div class="profile-bg" aria-hidden="true"></div>
+
+        <main class="profile-main">
+            <!-- HERO -->
+            <section class="pd-hero">
+                <img
+                    src="/assets/pandora.png"
+                    alt=""
+                    class="pd-hero__logo"
+                    width="84"
+                    height="84"
+                />
+                <span class="pd-hero__kicker">Native · Open Source · Free</span>
+                <h1>Pandora <span>Enhanced</span></h1>
+                <p>
+                    PandoraLauncher-Enhanced is a native Minecraft launcher
+                    that balances ease-of-use with powerful instance
+                    management — no Electron, no bloat, and no third-party
+                    metadata servers.
+                </p>
+                <div class="pd-hero__ctas">
+                    <a href="#downloads" class="pd-btn pd-btn--primary">
+                        <svg viewBox="0 0 16 16" fill="currentColor">
+                            <path
+                                d="M2.75 14A1.75 1.75 0 0 1 1 12.25v-2.5a.75.75 0 0 1 1.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25v-2.5a.75.75 0 0 1 1.5 0v2.5A1.75 1.75 0 0 1 13.25 14H2.75z"
+                            />
+                            <path
+                                d="M7.25 7.689V2a.75.75 0 0 1 1.5 0v5.689l1.97-1.97a.75.75 0 1 1 1.06 1.06l-3.25 3.25a.75.75 0 0 1-1.06 0L4.22 6.78a.75.75 0 0 1 1.06-1.06l1.97 1.97z"
+                            />
+                        </svg>
+                        Download
+                    </a>
+                    <a
+                        href="https://github.com/castledking/PandoraLauncher-Enhanced/releases"
+                        class="pd-btn pd-btn--secondary"
+                        target="_blank"
+                        rel="noopener"
+                    >
+                        <svg viewBox="0 0 16 16" fill="currentColor">
+                            <path
+                                d="M1 7.775V2.75C1 1.784 1.784 1 2.75 1h5.025c.464 0 .91.184 1.238.513l6.25 6.25a1.75 1.75 0 0 1 0 2.474l-5.026 5.026a1.75 1.75 0 0 1-2.474 0l-6.25-6.25A1.752 1.752 0 0 1 1 7.775zm1.5 0c0 .064.025.125.073.173l6.25 6.25a.25.25 0 0 0 .354 0l5.025-5.025a.25.25 0 0 0 0-.354l-6.25-6.25a.25.25 0 0 0-.177-.073H2.75a.25.25 0 0 0-.25.25v5.025zM6 5a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"
+                            />
+                        </svg>
+                        GitHub Releases
+                    </a>
+                </div>
+                <div class="pd-hero__badge">
+                    <svg viewBox="0 0 16 16" fill="#8b949e">
+                        <path
+                            d="M1 7.775V2.75C1 1.784 1.784 1 2.75 1h5.025c.464 0 .91.184 1.238.513l6.25 6.25a1.75 1.75 0 0 1 0 2.474l-5.026 5.026a1.75 1.75 0 0 1-2.474 0l-6.25-6.25A1.752 1.752 0 0 1 1 7.775zm1.5 0c0 .064.025.125.073.173l6.25 6.25a.25.25 0 0 0 .354 0l5.025-5.025a.25.25 0 0 0 0-.354l-6.25-6.25a.25.25 0 0 0-.177-.073H2.75a.25.25 0 0 0-.25.25v5.025zM6 5a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"
+                        />
+                    </svg>
+                    Latest release: <code id="pd-version">v4.0.7</code>
+                </div>
+            </section>
+
+            <!-- BANNER -->
+            <div class="pd-banner">
+                <img
+                    src="/assets/PE/pe-banner.png"
+                    alt="PandoraLauncher-Enhanced banner"
+                    onerror="this.style.display='none'"
+                />
+            </div>
+
+            <!-- FEATURES -->
+            <section class="pd-section">
+                <div class="pd-section__label">
+                    <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 16 16"
+                        fill="currentColor"
+                    >
+                        <path
+                            d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8zm6.5-.25a.75.75 0 0 1 .75.75v1h1a.75.75 0 0 1 0 1.5h-1v1a.75.75 0 0 1-1.5 0v-1h-1a.75.75 0 0 1 0-1.5h1v-1a.75.75 0 0 1 .75-.75z"
+                        />
+                    </svg>
+                    Why Pandora
+                </div>
+                <h2 class="pd-section__title">
+                    Everything a launcher should do
+                </h2>
+                <p class="pd-section__subtitle">
+                    Built in Rust as a native app — fast to start, light on
+                    memory, and focused on managing instances and content
+                    instead of getting in the way.
+                </p>
+
+                <div class="pd-grid">
+                    <div class="pd-card">
+                        <span class="pd-card__icon">⚡</span>
+                        <h3>Instance Management</h3>
+                        <p>
+                            Create, clone, and switch instances without folder
+                            gymnastics. Modpacks are first-class, so updating
+                            one is a single click.
+                        </p>
+                    </div>
+                    <div class="pd-card">
+                        <span class="pd-card__icon">🔄</span>
+                        <h3>Cross-Instance File Syncing</h3>
+                        <p>
+                            options.txt, servers.dat, saves, and mod configs
+                            stay in sync across instances — your settings
+                            follow you.
+                        </p>
+                    </div>
+                    <div class="pd-card">
+                        <span class="pd-card__icon">🧩</span>
+                        <h3>Mod Deduplication</h3>
+                        <p>
+                            Shared mods, resource packs, and libraries are
+                            deduplicated with reflinks or hard links when your
+                            filesystem supports them.
+                        </p>
+                    </div>
+                    <div class="pd-card">
+                        <span class="pd-card__icon">🛒</span>
+                        <h3>Content Browser</h3>
+                        <p>
+                            Browse and install mods and modpacks straight from
+                            Modrinth and CurseForge without ever leaving the
+                            launcher.
+                        </p>
+                    </div>
+                    <div class="pd-card">
+                        <span class="pd-card__icon">📜</span>
+                        <h3>Live Game Output</h3>
+                        <p>
+                            Uncapped, responsive game logs with search and
+                            mclo.gs upload — plus automatic redaction of
+                            access tokens and secrets.
+                        </p>
+                    </div>
+                    <div class="pd-card">
+                        <span class="pd-card__icon">🔒</span>
+                        <h3>Secure by Design</h3>
+                        <p>
+                            Credentials live in your platform keyring, optional
+                            sandboxing keeps mods away from your system, and
+                            there's no Electron runtime.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SHOWCASE -->
+            <section class="pd-section">
+                <div class="pd-section__label">
+                    <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 16 16"
+                        fill="currentColor"
+                    >
+                        <path
+                            d="M1.75 2.5A.75.75 0 0 0 1 3.25v9.5c0 .414.336.75.75.75h12.5a.75.75 0 0 0 .75-.75v-9.5a.75.75 0 0 0-.75-.75H1.75zM0 3.25C0 2.007 1.007 1 2.25 1h11.5C14.993 1 16 2.007 16 3.25v9.5c0 1.243-1.007 2.25-2.25 2.25H2.25C1.007 15 0 13.993 0 12.75v-9.5zM5.5 6a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm-3.25 6.313c0-.62.507-1.125 1.125-1.125h9.25c.618 0 1.125.507 1.125 1.125v.437L9.825 9.11a.75.75 0 0 0-.93.022l-3.02 2.416-1.44-1.8a.75.75 0 0 0-.99-.107L2.25 12.313z"
+                        />
+                    </svg>
+                    Screenshots
+                </div>
+                <h2 class="pd-section__title">Inside the launcher</h2>
+                <p class="pd-section__subtitle">
+                    A clean, native interface for jumping into worlds,
+                    managing servers, and changing how you look — without
+                    the browser tab detour.
+                </p>
+
+                <div class="pd-shot">
+                    <div class="pd-shot__text">
+                        <div class="pd-section__label">Quick Play</div>
+                        <h3>One click from playing</h3>
+                        <p>
+                            Recent instances and worlds sit up front so you can
+                            jump straight back in. No hunting through menus or
+                            folders to find the pack you were playing last
+                            night.
+                        </p>
+                    </div>
+                    <figure class="pd-shot__media">
+                        <img
+                            src="/assets/PE/quickplay.png"
+                            alt="PandoraLauncher-Enhanced quick play screen"
+                            loading="lazy"
+                        />
+                    </figure>
+                </div>
+
+                <div class="pd-shot pd-shot--flip">
+                    <div class="pd-shot__text">
+                        <div class="pd-section__label">Servers</div>
+                        <h3>Your server list, sorted</h3>
+                        <p>
+                            Multiplayer servers stay synced across instances,
+                            so editing the list never means digging around for
+                            <code>servers.dat</code> by hand.
+                        </p>
+                    </div>
+                    <figure class="pd-shot__media">
+                        <img
+                            src="/assets/PE/servers.png"
+                            alt="PandoraLauncher-Enhanced server list"
+                            loading="lazy"
+                        />
+                    </figure>
+                </div>
+
+                <div class="pd-shot">
+                    <div class="pd-shot__text">
+                        <div class="pd-section__label">Skins</div>
+                        <h3>Skins without the tab switch</h3>
+                        <p>
+                            Browse and switch skins from inside the launcher,
+                            so changing how you look doesn't mean alt-tabbing
+                            to a website and back.
+                        </p>
+                    </div>
+                    <figure class="pd-shot__media">
+                        <img
+                            src="/assets/PE/skins.png"
+                            alt="PandoraLauncher-Enhanced skins view"
+                            loading="lazy"
+                        />
+                    </figure>
+                </div>
+
+                <div class="pd-shot pd-shot--flip">
+                    <div class="pd-shot__text">
+                        <div class="pd-section__label">Appearance</div>
+                        <h3>Tune it to taste</h3>
+                        <p>
+                            Themes and appearance settings are a first-class
+                            part of the UI — dial in a look that fits, then
+                            get back to launching.
+                        </p>
+                    </div>
+                    <figure class="pd-shot__media">
+                        <img
+                            src="/assets/PE/settings.png"
+                            alt="PandoraLauncher-Enhanced appearance settings"
+                            loading="lazy"
+                        />
+                    </figure>
+                </div>
+            </section>
+
+            <!-- DOWNLOADS -->
+            <section class="pd-section" id="downloads">
+                <div class="pd-section__label">
+                    <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 16 16"
+                        fill="currentColor"
+                    >
+                        <path
+                            d="M2.75 14A1.75 1.75 0 0 1 1 12.25v-2.5a.75.75 0 0 1 1.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25v-2.5a.75.75 0 0 1 1.5 0v2.5A1.75 1.75 0 0 1 13.25 14H2.75z"
+                        />
+                        <path
+                            d="M7.25 7.689V2a.75.75 0 0 1 1.5 0v5.689l1.97-1.97a.75.75 0 1 1 1.06 1.06l-3.25 3.25a.75.75 0 0 1-1.06 0L4.22 6.78a.75.75 0 0 1 1.06-1.06l1.97 1.97z"
+                        />
+                    </svg>
+                    Downloads
+                </div>
+                <h2 class="pd-section__title">Grab the latest release</h2>
+                <p class="pd-section__subtitle">
+                    Free for Windows, Linux, and macOS. Every build below
+                    comes straight from the
+                    <a
+                        href="https://github.com/castledking/PandoraLauncher-Enhanced/releases"
+                        target="_blank"
+                        rel="noopener"
+                        >GitHub Releases</a
+                    >
+                    page.
+                </p>
+
+                <div class="pd-grid">
+                    <div class="pd-dl-card">
+                        <div class="pd-dl-card__os">
+                            <span aria-hidden="true">🪟</span>
+                            Windows
+                            <span class="pd-dl-card__arch">x86_64</span>
+                        </div>
+                        <a
+                            class="pd-dl-link"
+                            data-asset="^PandoraLauncher-Windows.*Setup\.exe$"
+                            href="https://github.com/castledking/PandoraLauncher-Enhanced/releases/download/v4.0.7/PandoraLauncher-Windows-x86_64-Setup.exe"
+                            >Installer
+                            <span class="pd-dl-link__meta"
+                                ><span data-size></span
+                                ><svg
+                                    viewBox="0 0 16 16"
+                                    fill="currentColor"
+                                >
+                                    <path
+                                        d="M2.75 14A1.75 1.75 0 0 1 1 12.25v-2.5a.75.75 0 0 1 1.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25v-2.5a.75.75 0 0 1 1.5 0v2.5A1.75 1.75 0 0 1 13.25 14H2.75z"
+                                    />
+                                    <path
+                                        d="M7.25 7.689V2a.75.75 0 0 1 1.5 0v5.689l1.97-1.97a.75.75 0 1 1 1.06 1.06l-3.25 3.25a.75.75 0 0 1-1.06 0L4.22 6.78a.75.75 0 0 1 1.06-1.06l1.97 1.97z"
+                                    />
+                                </svg> </span
+                        ></a>
+                        <a
+                            class="pd-dl-link"
+                            data-asset="^PandoraLauncher-Windows.*Portable\.exe$"
+                            href="https://github.com/castledking/PandoraLauncher-Enhanced/releases/download/v4.0.7/PandoraLauncher-Windows-x86_64-Portable.exe"
+                            >Portable .exe
+                            <span class="pd-dl-link__meta"
+                                ><span data-size></span
+                                ><svg
+                                    viewBox="0 0 16 16"
+                                    fill="currentColor"
+                                >
+                                    <path
+                                        d="M2.75 14A1.75 1.75 0 0 1 1 12.25v-2.5a.75.75 0 0 1 1.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25v-2.5a.75.75 0 0 1 1.5 0v2.5A1.75 1.75 0 0 1 13.25 14H2.75z"
+                                    />
+                                    <path
+                                        d="M7.25 7.689V2a.75.75 0 0 1 1.5 0v5.689l1.97-1.97a.75.75 0 1 1 1.06 1.06l-3.25 3.25a.75.75 0 0 1-1.06 0L4.22 6.78a.75.75 0 0 1 1.06-1.06l1.97 1.97z"
+                                    />
+                                </svg> </span
+                        ></a>
+                    </div>
+
+                    <div class="pd-dl-card">
+                        <div class="pd-dl-card__os">
+                            <span aria-hidden="true">🐧</span>
+                            Linux
+                            <span class="pd-dl-card__arch">x86_64</span>
+                        </div>
+                        <a
+                            class="pd-dl-link"
+                            data-asset="\.deb$"
+                            href="https://github.com/castledking/PandoraLauncher-Enhanced/releases/download/v4.0.7/PandoraLauncher-Linux-x86_64_4.0.7_amd64.deb"
+                            >Debian .deb
+                            <span class="pd-dl-link__meta"
+                                ><span data-size></span
+                                ><svg
+                                    viewBox="0 0 16 16"
+                                    fill="currentColor"
+                                >
+                                    <path
+                                        d="M2.75 14A1.75 1.75 0 0 1 1 12.25v-2.5a.75.75 0 0 1 1.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25v-2.5a.75.75 0 0 1 1.5 0v2.5A1.75 1.75 0 0 1 13.25 14H2.75z"
+                                    />
+                                    <path
+                                        d="M7.25 7.689V2a.75.75 0 0 1 1.5 0v5.689l1.97-1.97a.75.75 0 1 1 1.06 1.06l-3.25 3.25a.75.75 0 0 1-1.06 0L4.22 6.78a.75.75 0 0 1 1.06-1.06l1.97 1.97z"
+                                    />
+                                </svg> </span
+                        ></a>
+                        <a
+                            class="pd-dl-link"
+                            data-asset="\.AppImage$"
+                            href="https://github.com/castledking/PandoraLauncher-Enhanced/releases/download/v4.0.7/PandoraLauncher-Linux-x86_64.AppImage"
+                            >AppImage
+                            <span class="pd-dl-link__meta"
+                                ><span data-size></span
+                                ><svg
+                                    viewBox="0 0 16 16"
+                                    fill="currentColor"
+                                >
+                                    <path
+                                        d="M2.75 14A1.75 1.75 0 0 1 1 12.25v-2.5a.75.75 0 0 1 1.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25v-2.5a.75.75 0 0 1 1.5 0v2.5A1.75 1.75 0 0 1 13.25 14H2.75z"
+                                    />
+                                    <path
+                                        d="M7.25 7.689V2a.75.75 0 0 1 1.5 0v5.689l1.97-1.97a.75.75 0 1 1 1.06 1.06l-3.25 3.25a.75.75 0 0 1-1.06 0L4.22 6.78a.75.75 0 0 1 1.06-1.06l1.97 1.97z"
+                                    />
+                                </svg> </span
+                        ></a>
+                        <a
+                            class="pd-dl-link"
+                            data-asset="^PandoraLauncher-Linux-x86_64-Portable$"
+                            href="https://github.com/castledking/PandoraLauncher-Enhanced/releases/download/v4.0.7/PandoraLauncher-Linux-x86_64-Portable"
+                            >Portable
+                            <span class="pd-dl-link__meta"
+                                ><span data-size></span
+                                ><svg
+                                    viewBox="0 0 16 16"
+                                    fill="currentColor"
+                                >
+                                    <path
+                                        d="M2.75 14A1.75 1.75 0 0 1 1 12.25v-2.5a.75.75 0 0 1 1.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25v-2.5a.75.75 0 0 1 1.5 0v2.5A1.75 1.75 0 0 1 13.25 14H2.75z"
+                                    />
+                                    <path
+                                        d="M7.25 7.689V2a.75.75 0 0 1 1.5 0v5.689l1.97-1.97a.75.75 0 1 1 1.06 1.06l-3.25 3.25a.75.75 0 0 1-1.06 0L4.22 6.78a.75.75 0 0 1 1.06-1.06l1.97 1.97z"
+                                    />
+                                </svg> </span
+                        ></a>
+                    </div>
+
+                    <div class="pd-dl-card">
+                        <div class="pd-dl-card__os">
+                            <span aria-hidden="true">🍎</span>
+                            macOS
+                            <span class="pd-dl-card__arch">Universal</span>
+                        </div>
+                        <a
+                            class="pd-dl-link"
+                            data-asset="\.dmg$"
+                            href="https://github.com/castledking/PandoraLauncher-Enhanced/releases/download/v4.0.7/PandoraLauncher.dmg"
+                            >Installer .dmg
+                            <span class="pd-dl-link__meta"
+                                ><span data-size></span
+                                ><svg
+                                    viewBox="0 0 16 16"
+                                    fill="currentColor"
+                                >
+                                    <path
+                                        d="M2.75 14A1.75 1.75 0 0 1 1 12.25v-2.5a.75.75 0 0 1 1.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25v-2.5a.75.75 0 0 1 1.5 0v2.5A1.75 1.75 0 0 1 13.25 14H2.75z"
+                                    />
+                                    <path
+                                        d="M7.25 7.689V2a.75.75 0 0 1 1.5 0v5.689l1.97-1.97a.75.75 0 1 1 1.06 1.06l-3.25 3.25a.75.75 0 0 1-1.06 0L4.22 6.78a.75.75 0 0 1 1.06-1.06l1.97 1.97z"
+                                    />
+                                </svg> </span
+                        ></a>
+                        <a
+                            class="pd-dl-link"
+                            data-asset="^PandoraLauncher-macOS-Universal-Portable$"
+                            href="https://github.com/castledking/PandoraLauncher-Enhanced/releases/download/v4.0.7/PandoraLauncher-macOS-Universal-Portable"
+                            >Portable
+                            <span class="pd-dl-link__meta"
+                                ><span data-size></span
+                                ><svg
+                                    viewBox="0 0 16 16"
+                                    fill="currentColor"
+                                >
+                                    <path
+                                        d="M2.75 14A1.75 1.75 0 0 1 1 12.25v-2.5a.75.75 0 0 1 1.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25v-2.5a.75.75 0 0 1 1.5 0v2.5A1.75 1.75 0 0 1 13.25 14H2.75z"
+                                    />
+                                    <path
+                                        d="M7.25 7.689V2a.75.75 0 0 1 1.5 0v5.689l1.97-1.97a.75.75 0 1 1 1.06 1.06l-3.25 3.25a.75.75 0 0 1-1.06 0L4.22 6.78a.75.75 0 0 1 1.06-1.06l1.97 1.97z"
+                                    />
+                                </svg> </span
+                        ></a>
+                    </div>
+                </div>
+
+                <div class="pd-dl-more">
+                    <span
+                        >Looking for an older build or the full changelog?
+                        <a
+                            href="https://github.com/castledking/PandoraLauncher-Enhanced/releases"
+                            target="_blank"
+                            rel="noopener"
+                            >All releases on GitHub →</a
+                        ></span
+                    >
+                    <a
+                        href="https://github.com/castledking/PandoraLauncher-Enhanced/issues"
+                        target="_blank"
+                        rel="noopener"
+                        >Report an issue</a
+                    >
+                </div>
+
+                <div class="pd-note">
+                    PandoraLauncher-Enhanced is an open-source enhancement of
+                    <a
+                        href="https://pandora.moulberry.com/"
+                        target="_blank"
+                        rel="noopener"
+                        >Moulberry's Pandora</a
+                    >
+                    — all credit for the original launcher. Source lives at
+                    <a
+                        href="https://github.com/castledking/PandoraLauncher-Enhanced"
+                        target="_blank"
+                        rel="noopener"
+                        >github.com/castledking/PandoraLauncher-Enhanced</a
+                    >. Not affiliated with Mojang Studios or Microsoft.
+                </div>
+            </section>
+        </main>
+
+        <!-- FOOTER -->
+        <footer class="site-footer">
+            <span>castled.codes</span>
+            <nav class="pd-footer-links">
+                <a href="/">Home</a>
+                <a
+                    href="https://github.com/castledking/PandoraLauncher-Enhanced/releases"
+                    target="_blank"
+                    rel="noopener"
+                    >Releases</a
+                >
+                <a
+                    href="https://github.com/castledking/PandoraLauncher-Enhanced"
+                    target="_blank"
+                    rel="noopener"
+                    >GitHub</a
+                >
+                <a
+                    href="https://discord.com/invite/pCKdCX6nYr"
+                    target="_blank"
+                    rel="noopener"
+                    >Discord</a
+                >
+            </nav>
+            <span>Copyright © 2026</span>
+        </footer>
+
+        <script>
+            (function () {
+                var REPO = 'castledking/PandoraLauncher-Enhanced';
+
+                function formatSize(bytes) {
+                    if (!bytes) return '';
+                    var units = ['B', 'KB', 'MB', 'GB'];
+                    var i = 0;
+                    var value = bytes;
+                    while (value >= 1024 && i < units.length - 1) {
+                        value /= 1024;
+                        i++;
+                    }
+                    return (
+                        (value >= 10 || i === 0
+                            ? Math.round(value)
+                            : value.toFixed(1)) +
+                        ' ' +
+                        units[i]
+                    );
+                }
+
+                fetch(
+                    'https://api.github.com/repos/' + REPO + '/releases/latest'
+                )
+                    .then(function (response) {
+                        if (!response.ok) {
+                            throw new Error(response.status);
+                        }
+                        return response.json();
+                    })
+                    .then(function (release) {
+                        var versionEl = document.getElementById('pd-version');
+                        if (versionEl && release.tag_name) {
+                            versionEl.textContent = release.tag_name;
+                        }
+
+                        var assets = release.assets || [];
+                        var links = document.querySelectorAll('[data-asset]');
+                        for (var i = 0; i < links.length; i++) {
+                            var pattern = links[i].getAttribute('data-asset');
+                            var asset = null;
+                            for (var j = 0; j < assets.length; j++) {
+                                if (
+                                    new RegExp(pattern).test(assets[j].name)
+                                ) {
+                                    asset = assets[j];
+                                    break;
+                                }
+                            }
+                            if (!asset) continue;
+
+                            links[i].href = asset.browser_download_url;
+                            var sizeEl = links[i].querySelector('[data-size]');
+                            if (sizeEl) {
+                                sizeEl.textContent = formatSize(asset.size);
+                            }
+                        }
+                    })
+                    .catch(function (error) {
+                        // Static fallback links already point at the pinned release.
+                        console.error(
+                            'Could not load latest Pandora release:',
+                            error
+                        );
+                    });
+            })();
+        </script>
+    </body>
+</html>

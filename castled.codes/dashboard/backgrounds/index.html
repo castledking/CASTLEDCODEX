@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>castled.codes Dashboard - Backgrounds</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/logo.svg" />
+  <link rel="stylesheet" href="/css/style.css?v=23" />
+  <style>
+    .bg-picker-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+      gap: 0.75rem;
+      margin-top: 1.25rem;
+    }
+    .bg-picker-option {
+      position: relative;
+      display: block;
+      padding: 0;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      text-align: left;
+      color: var(--text);
+      font: inherit;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .bg-picker-option:hover,
+    .bg-picker-option:focus-visible {
+      border-color: rgba(97, 241, 255, 0.4);
+      outline: none;
+    }
+    .bg-picker-option.is-selected {
+      border-color: rgba(97, 241, 255, 0.75);
+      box-shadow: 0 0 0 2px rgba(97, 241, 255, 0.22);
+    }
+    .bg-picker-option:focus-visible {
+      box-shadow: 0 0 0 3px rgba(97, 241, 255, 0.16);
+    }
+    .bg-picker-preview {
+      display: block;
+      width: 100%;
+      height: 92px;
+      background: #0d1117;
+      border-bottom: 1px solid var(--border);
+    }
+    .bg-picker-preview--none {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      font-size: 2rem;
+      font-weight: 300;
+    }
+    .bg-picker-name {
+      display: block;
+      padding: 0.55rem 0.7rem 0.65rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.25;
+    }
+    .bg-picker-live {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      padding: 0.1rem 0.4rem;
+      border-radius: 999px;
+      background: rgba(13, 17, 23, 0.75);
+      border: 1px solid rgba(97, 241, 255, 0.35);
+      color: #61f1ff;
+      font-size: 0.6rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      opacity: 0;
+      transition: opacity 0.15s;
+      pointer-events: none;
+    }
+    .bg-picker-option:hover .bg-picker-live,
+    .bg-picker-option.is-playing .bg-picker-live {
+      opacity: 1;
+    }
+    .bg-picker-current-badge {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      padding: 0.1rem 0.4rem;
+      border-radius: 999px;
+      background: rgba(35, 134, 54, 0.8);
+      color: #7ee787;
+      font-size: 0.6rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      pointer-events: none;
+      display: none;
+    }
+    .bg-picker-option.is-current .bg-picker-current-badge {
+      display: inline-block;
+    }
+    .bg-picker-footer {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-top: 1.25rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }
+    .bg-picker-quality {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+    .bg-picker-quality select {
+      background: var(--bg-card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.35rem 0.55rem;
+      font: inherit;
+      font-size: 0.85rem;
+    }
+    .bg-picker-quality select:focus-visible {
+      outline: none;
+      border-color: rgba(97, 241, 255, 0.5);
+    }
+    .bg-picker-status {
+      margin: 0.75rem 0 0;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      min-height: 1.2em;
+    }
+    .bg-picker-status.is-success { color: #7ee787; }
+    .bg-picker-status.is-error { color: #f85149; }
+  </style>
+</head>
+<body class="dashboard-page" data-dashboard-route="backgrounds">
+  <div class="dashboard-shell">
+    <aside class="dashboard-sidebar">
+      <a href="/" class="dashboard-brand">
+        <span class="logo-icon-wrap"><img src="/assets/logo.svg" alt="" class="logo-icon" width="40" height="40" /></span>
+        <span>
+          <strong>castled.codes</strong>
+          <small>Admin dashboard</small>
+        </span>
+      </a>
+
+      <div class="dashboard-sidebar-block">
+        <span class="dashboard-sidebar-label">Signed in as</span>
+        <strong class="dashboard-sidebar-email" id="dashboard-email">Checking session...</strong>
+      </div>
+
+      <nav class="dashboard-nav" aria-label="Dashboard features">
+        <a class="dashboard-tab" data-route-link="home" href="/dashboard/home/">Home</a>
+        <a class="dashboard-tab" data-route-link="backgrounds" href="/dashboard/backgrounds/">Backgrounds</a>
+        <a class="dashboard-tab" data-route-link="embed" href="/dashboard/embed/">Embed Generator</a>
+        <a class="dashboard-tab" data-route-link="converter" href="/dashboard/converter/">Converter</a>
+        <a class="dashboard-tab" data-route-link="audio" href="/dashboard/audio/">Audio Replacer</a>
+        <a class="dashboard-tab" data-route-link="video" href="/dashboard/video/">Video Transformer</a>
+        <a class="dashboard-tab" data-route-link="bannercraft" href="/dashboard/bannercraft/">Banner Craft</a>
+        <a class="dashboard-tab" data-route-link="wiki" href="/dashboard/wiki/">Wiki Editor</a>
+        <a class="dashboard-tab" data-route-link="cheatsheet" href="/dashboard/cheatsheet/">Cheatsheet</a>
+        <a class="dashboard-tab" data-route-link="media" href="/dashboard/media/">Media</a>
+        <a class="dashboard-tab" data-route-link="chess" href="/dashboard/chess/">Chess</a>
+      </nav>
+
+      <div class="dashboard-sidebar-spacer"></div>
+
+      <div class="dashboard-sidebar-actions">
+        <a href="/editor" class="dashboard-sidebar-link">Open web editor</a>
+        <button type="button" class="dashboard-logout-btn" id="dashboard-logout-btn">Sign out</button>
+      </div>
+    </aside>
+
+    <main class="dashboard-workspace">
+      <div class="dashboard-alert" id="dashboard-alert" hidden></div>
+
+      <section class="dashboard-panel">
+        <div class="dashboard-panel-head">
+          <div>
+            <p class="dashboard-panel-kicker">Site</p>
+            <h1>Background</h1>
+            <p class="dashboard-panel-copy">Pick the animated background every visitor sees on the castled.codes home page. Hover a tile to preview it live.</p>
+          </div>
+        </div>
+
+        <div class="bg-picker-grid" id="bg-picker-grid"></div>
+
+        <div class="bg-picker-footer">
+          <label class="bg-picker-quality" for="bg-quality">
+            Quality
+            <select id="bg-quality">
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+            </select>
+          </label>
+          <button type="button" class="dashboard-tool-btn" id="bg-save-btn">Apply for everyone</button>
+        </div>
+        <p class="bg-picker-status" id="bg-status">Loading current background...</p>
+      </section>
+    </main>
+  </div>
+
+  <script src="/js/dashboard.js"></script>
+  <script src="/js/background-effect.js"></script>
+  <script src="/js/dashboard-backgrounds.js"></script>
+</body>
+</html>

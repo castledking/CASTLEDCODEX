@@ -9,7 +9,11 @@
         <style>
             .home-hero {
                 text-align: center;
-                padding: 5rem 1.5rem 3rem;
+                padding: 0rem 1.5rem 2rem;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
             }
             .home-hero__logo {
                 width: 72px;
@@ -38,168 +42,236 @@
                 line-height: 1.65;
             }
 
-            .home-products {
-                max-width: 1000px;
-                margin: 0 auto;
-                padding: 0 1.5rem 4rem;
-                display: grid;
-                grid-template-columns: repeat(3, 1fr);
-                gap: 1.25rem;
-            }
-            .home-product-card {
-                position: relative;
+            .home-picker {
                 display: flex;
-                flex-direction: column;
+                justify-content: center;
+                padding: 0 1.5rem 4.5rem;
+            }
+            .picker {
+                position: relative;
+                width: min(720px, 100%);
+                font-size: 0.9rem;
+            }
+            .picker__trigger {
+                display: flex;
+                align-items: center;
+                gap: 0.7rem;
+                width: 100%;
+                padding: 0.62rem 0.95rem;
                 background: var(--bg-card);
                 border: 1px solid var(--border);
-                border-radius: 16px;
-                padding: 1.75rem;
-                text-decoration: none;
-                color: var(--text);
-                transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
-                overflow: hidden;
-            }
-            .home-product-card:hover {
-                border-color: rgba(97, 241, 255, 0.35);
-                box-shadow: 0 16px 48px rgba(0, 0, 0, 0.3);
-                transform: translateY(-3px);
-                text-decoration: none;
-                color: var(--text);
-            }
-            .home-product-card__icon {
-                width: 48px;
-                height: 48px;
                 border-radius: 12px;
-                object-fit: contain;
-                margin-bottom: 1rem;
-                background: var(--bg);
-                border: 1px solid var(--border);
-                padding: 6px;
+                color: var(--text);
+                font: inherit;
+                font-weight: 600;
+                letter-spacing: -0.01em;
+                text-align: left;
+                cursor: pointer;
+                transition: border-color 0.15s, box-shadow 0.15s;
             }
-            .home-product-card__kicker {
+            .picker__trigger:hover,
+            .picker__trigger:focus-visible,
+            .picker.is-open .picker__trigger {
+                border-color: rgba(97, 241, 255, 0.45);
+                box-shadow: 0 0 0 3px rgba(97, 241, 255, 0.08);
+                outline: none;
+            }
+            .picker__trigger-icon {
+                width: 22px;
+                height: 22px;
+                border-radius: 6px;
+                flex-shrink: 0;
+            }
+            .picker__trigger-count {
+                flex: 1;
+                color: var(--text-muted);
+                font-size: 0.8rem;
+                font-weight: 500;
+            }
+            .picker__chevron {
+                color: var(--text-muted);
+                flex-shrink: 0;
+                transition: transform 0.18s;
+            }
+            .picker.is-open .picker__chevron {
+                transform: rotate(180deg);
+            }
+            .header-support {
                 display: inline-flex;
                 align-items: center;
-                width: fit-content;
-                padding: 0.2rem 0.55rem;
+                gap: 0.4rem;
+                padding: 0.4rem 0.75rem;
+                color: #f472b6;
+                font-size: 0.85rem;
+                font-weight: 500;
+                border-radius: 6px;
+                text-decoration: none;
+                transition: background 0.15s, color 0.15s;
+            }
+            .header-support:hover,
+            .header-support:focus-visible {
+                background: rgba(244, 114, 182, 0.1);
+                color: #f9a8d4;
+                text-decoration: none;
+                outline: none;
+            }
+            .header-support svg {
+                width: 14px;
+                height: 14px;
+                flex-shrink: 0;
+            }
+
+            .profile-bg-canvas {
+                position: fixed;
+                inset: 0;
+                width: 100%;
+                height: 100%;
+                z-index: 0;
+                opacity: 0;
+                pointer-events: none;
+                transition: opacity 0.4s ease;
+            }
+            .profile-bg-canvas.is-on {
+                opacity: 1;
+            }
+            .picker__menu {
+                position: absolute;
+                top: calc(100% + 8px);
+                left: 0;
+                right: 0;
+                z-index: 50;
+                display: none;
+                padding: 0.35rem 0;
+                background: var(--bg-card);
+                border: 1px solid var(--border);
+                border-radius: 14px;
+                box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+                overflow-y: auto;
+                max-height: min(70vh, 540px);
+            }
+            .picker.is-open .picker__menu {
+                display: block;
+                animation: picker-in 0.16s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+                transform-origin: top center;
+            }
+            @keyframes picker-in {
+                from {
+                    opacity: 0;
+                    transform: translateY(-6px) scale(0.985);
+                }
+            }
+            .picker__divider {
+                height: 1px;
+                margin: 0.35rem 0;
+                background: var(--border);
+            }
+            .picker__item {
+                display: flex;
+                align-items: center;
+                gap: 0.7rem;
+                padding: 0.5rem 1rem;
+                color: var(--text-muted);
+                text-decoration: none;
+                box-shadow: inset 2px 0 0 transparent;
+                transition: background 0.12s, color 0.12s, box-shadow 0.12s;
+            }
+            .picker__item:hover,
+            .picker__item:focus-visible {
+                background: var(--bg-hover);
+                color: var(--text);
+                text-decoration: none;
+                box-shadow: inset 2px 0 0 rgba(97, 241, 255, 0.7);
+                outline: none;
+            }
+            .picker__item img {
+                width: 24px;
+                height: 24px;
+                border-radius: 6px;
+                object-fit: cover;
+                flex-shrink: 0;
+                background: var(--bg);
+            }
+            .picker__item-name {
+                display: flex;
+                align-items: center;
+                gap: 0.45rem;
+                font-weight: 600;
+                color: var(--text);
+                white-space: nowrap;
+            }
+            .picker__item-desc {
+                flex: 1;
+                min-width: 0;
+                font-size: 0.82rem;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .picker__item-go {
+                flex-shrink: 0;
+                color: var(--text);
+                opacity: 0.3;
+                transition: opacity 0.12s, transform 0.12s;
+            }
+            .picker__item-go--push {
+                margin-left: auto;
+            }
+            .picker__item:hover .picker__item-go {
+                opacity: 0.85;
+                transform: translateX(2px);
+            }
+            .chip {
+                display: inline-flex;
+                align-items: center;
+                padding: 0.12rem 0.42rem;
+                border: 1px solid var(--border);
                 border-radius: 999px;
-                font-size: 0.7rem;
+                font-size: 0.62rem;
                 font-weight: 700;
-                letter-spacing: 0.08em;
+                line-height: 1.2;
+                letter-spacing: 0.04em;
                 text-transform: uppercase;
-                margin-bottom: 0.6rem;
+                white-space: nowrap;
+                flex-shrink: 0;
             }
-            .home-product-card__kicker--fabric {
-                background: rgba(129, 140, 248, 0.12);
-                border: 1px solid rgba(129, 140, 248, 0.25);
-                color: #a5b4fc;
-            }
-            .home-product-card__kicker--paper {
-                background: rgba(63, 185, 80, 0.12);
-                border: 1px solid rgba(63, 185, 80, 0.25);
-                color: #7ee787;
-            }
-            .home-product-card__kicker--client {
+            .chip--client {
                 background: rgba(249, 115, 22, 0.12);
                 border: 1px solid rgba(249, 115, 22, 0.25);
                 color: #fdba74;
             }
-            .home-product-card__kicker--crowbar {
-                background: rgba(171, 15, 23, 0.12);
+            .chip--fabric {
+                background: rgba(129, 140, 248, 0.12);
+                border: 1px solid rgba(129, 140, 248, 0.25);
+                color: #a5b4fc;
+            }
+            .chip--paper {
+                background: rgba(63, 185, 80, 0.12);
+                border: 1px solid rgba(63, 185, 80, 0.25);
+                color: #7ee787;
+            }
+            .chip--crowbar {
+                background: rgba(238, 69, 69, 0.12);
                 border: 1px solid rgba(249, 22, 22, 0.25);
                 color: #ee4545;
             }
-            .home-product-card h2 {
-                margin: 0 0 0.4rem;
-                font-size: 1.35rem;
-                letter-spacing: -0.02em;
+            .chip--pandora {
+                background: rgba(97, 241, 255, 0.1);
+                border: 1px solid rgba(97, 241, 255, 0.28);
+                color: #61f1ff;
             }
-            .home-product-card p {
-                margin: 0;
-                color: var(--text-muted);
-                font-size: 0.92rem;
-                line-height: 1.6;
-                flex: 1;
-            }
-            .home-product-card__footer {
-                display: flex;
-                align-items: center;
-                gap: 0.5rem;
-                margin-top: 1.25rem;
-                padding-top: 1rem;
-                border-top: 1px solid var(--border);
-                font-size: 0.85rem;
-                font-weight: 600;
-                color: var(--accent);
-            }
-            .home-product-card__footer svg {
-                transition: transform 0.2s;
-            }
-            .home-product-card:hover .home-product-card__footer svg {
-                transform: translateX(3px);
-            }
-
-            .home-plugins {
-                width: 100%;
-                max-width: 1000px;
-                margin: 0 auto;
-                padding: 0 1.5rem 4rem;
-                box-sizing: border-box;
-            }
-            .home-plugins__label {
-                display: flex;
-                align-items: center;
-                gap: 0.5rem;
-                font-size: 0.78rem;
-                font-weight: 700;
-                text-transform: uppercase;
-                letter-spacing: 0.08em;
-                color: var(--text-muted);
-                margin-bottom: 1rem;
-            }
-            .home-plugins__grid {
-                display: grid;
-                grid-template-columns: repeat(4, 1fr);
-                gap: 0.75rem;
-            }
-            .home-plugin-chip {
-                display: flex;
-                align-items: center;
-                gap: 0.6rem;
-                padding: 0.75rem 1rem;
-                background: var(--bg-card);
-                border: 1px solid var(--border);
-                border-radius: 12px;
-                text-decoration: none;
-                color: var(--text);
-                font-size: 0.88rem;
-                font-weight: 600;
-                transition: border-color 0.2s, background 0.2s;
-            }
-            .home-plugin-chip:hover {
-                border-color: var(--accent);
-                background: var(--bg-hover);
-                text-decoration: none;
-                color: var(--text);
-            }
-            .home-plugin-chip img {
-                width: 22px;
-                height: 22px;
-                border-radius: 4px;
-                flex-shrink: 0;
-            }
-            .plugin-beta-tag {
-                display: inline-flex;
-                align-items: center;
-                padding: 0.15rem 0.45rem;
-                border: 1px solid rgba(234, 179, 8, 0.45);
-                border-radius: 999px;
+            .chip--beta {
                 background: rgba(234, 179, 8, 0.12);
+                border: 1px solid rgba(234, 179, 8, 0.45);
                 color: #facc15;
-                font-size: 0.65rem;
-                font-weight: 700;
-                line-height: 1;
-                letter-spacing: 0.04em;
-                text-transform: uppercase;
+            }
+            .chip--premium {
+                background: linear-gradient(
+                    135deg,
+                    rgba(234, 179, 8, 0.18),
+                    rgba(250, 204, 21, 0.07)
+                );
+                border: 1px solid rgba(250, 204, 21, 0.5);
+                color: #fde047;
             }
 
             .header-profile-trigger {
@@ -232,12 +304,29 @@
             }
 
             @media (max-width: 800px) {
-                .home-products { grid-template-columns: 1fr; }
-                .home-plugins__grid { grid-template-columns: 1fr 1fr; }
+                .home-picker {
+                    padding: 0 1rem 3.5rem;
+                }
             }
-            @media (max-width: 540px) {
-                .home-plugins__grid { grid-template-columns: 1fr; }
-                .home-hero { padding: 3.5rem 1rem 2rem; }
+            @media (max-width: 560px) {
+                .picker__item {
+                    flex-wrap: wrap;
+                    row-gap: 0.3rem;
+                }
+                .picker__item-desc {
+                    display: none;
+                }
+                .picker__item-name {
+                    flex: 1 1 auto;
+                    flex-wrap: wrap;
+                    white-space: normal;
+                }
+                .picker__item-go {
+                    margin-left: auto;
+                }
+                .home-hero {
+                    padding: 3.5rem 1rem 2rem;
+                }
             }
         </style>
     </head>
@@ -254,6 +343,20 @@
                             height="40"
                     /></span>
                     <span class="logo-text">CASTLED CODEX</span>
+                </a>
+                <a
+                    href="https://www.paypal.com/ncp/payment/GU2G67R85XEBA"
+                    class="header-support"
+                    target="_blank"
+                    rel="noopener"
+                    aria-label="Support castled.codes via PayPal"
+                >
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path
+                            d="M12 21.593c-5.727-4.673-9-7.634-9-11.193 0-2.57 2.032-4.4 4.6-4.4 1.556 0 3.025.715 4.4 2.222 1.375-1.507 2.844-2.222 4.4-2.222 2.568 0 4.6 1.83 4.6 4.4 0 3.559-3.273 6.52-9 11.193z"
+                        />
+                    </svg>
+                    Support
                 </a>
             </div>
             <nav class="header-nav">
@@ -366,6 +469,13 @@
         </header>
 
         <div class="profile-bg" aria-hidden="true"></div>
+        <canvas
+            class="profile-bg-canvas"
+            id="nebula-background-effect"
+            data-base="1"
+            aria-hidden="true"
+            hidden
+        ></canvas>
 
         <main class="profile-main">
             <!-- HERO -->
@@ -385,232 +495,243 @@
                 </p>
             </section>
 
-            <!-- PRODUCT CARDS -->
-            <section class="home-products">
-                <!-- Arboretum -->
-                <a
-                    href="https://modrinth.com/mod/Arboretum"
-                    class="home-product-card"
-                    target="_blank"
-                    rel="noopener"
-                >
-                    <img
-                        src="/assets/arboretum.png"
-                        alt=""
-                        class="home-product-card__icon"
-                        onerror="this.outerHTML='<div class=&quot;home-product-card__icon&quot; style=&quot;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:#f97316;background:rgba(249,115,22,0.1);border:1px solid rgba(249,115,22,0.3)&quot;>🔨</div>'"
-                    />
-                    <span class="home-product-card__kicker home-product-card__kicker--client"
-                        >Mod + Plugin</span
+            <!-- PROJECT PICKER -->
+            <section class="home-picker">
+                <div class="picker" id="project-picker">
+                    <button
+                        type="button"
+                        class="picker__trigger"
+                        aria-haspopup="true"
+                        aria-expanded="false"
+                        aria-controls="project-menu"
                     >
-                    <h2>Arboretum</h2>
-                    <p>
-                        Brings diversity of real-world trees into
-                        the overworld through distinctive bark,
-                        foliage, and carefully curated species.
-                    </p>
-                    <span class="home-product-card__footer">
-                        Modrinth
-                        <svg
-                            width="14"
-                            height="14"
-                            viewBox="0 0 16 16"
-                            fill="currentColor"
-                        >
-                            <path
-                                d="M3.75 2h8.5a.75.75 0 0 1 .75.75v8.5a.75.75 0 0 1-.75.75h-8.5a.75.75 0 0 1-.75-.75v-8.5a.75.75 0 0 1 .75-.75zM2 13.25V2.75A.75.75 0 0 1 2.75 2h8.5A.75.75 0 0 1 12 2.75v10.5a.75.75 0 0 1-.75.75h-8.5a.75.75 0 0 1-.75-.75z"
-                            />
-                            <path
-                                d="M8 5.75a.75.75 0 0 1 .75.75v2.69l1.72-1.72a.75.75 0 1 1 1.06 1.06l-3 3a.75.75 0 0 1-1.06 0l-3-3a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L7.25 8.94V6.5A.75.75 0 0 1 8 5.75z"
-                            />
-                        </svg>
-                    </span>
-                </a>
-                <!-- Axion -->
-                <a href="/axion/" class="home-product-card">
-                    <img
-                        src="/assets/axion-icon.svg"
-                        alt=""
-                        class="home-product-card__icon"
-                        onerror="this.style.background='rgba(129,140,248,0.15)';this.style.border='1px solid rgba(129,140,248,0.3)';this.alt='A';this.outerHTML='<div class=&quot;home-product-card__icon&quot; style=&quot;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:#818cf8;background:rgba(129,140,248,0.1);border:1px solid rgba(129,140,248,0.3)&quot;>A</div>'"
-                    />
-                    <span class="home-product-card__kicker home-product-card__kicker--fabric"
-                        >Mod + Plugin</span
-                    >
-                    <h2>Axion</h2>
-                    <p>
-                        Advanced building tool with live previews, symmetry,
-                        Magic Select, hotbar tools, and multiplayer support via
-                        Paper.
-                    </p>
-                    <span class="home-product-card__footer">
-                        Downloads
-                        <svg
-                            width="14"
-                            height="14"
-                            viewBox="0 0 16 16"
-                            fill="currentColor"
-                        >
-                            <path
-                                d="M8.22 2.97a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042l2.97-2.97H3.75a.75.75 0 0 1 0-1.5h7.44L8.22 4.03a.75.75 0 0 1 0-1.06z"
-                            />
-                        </svg>
-                    </span>
-                </a>
-
-                <!-- Sugarcane -->
-                <a href="/sugarcane/" class="home-product-card">
-                    <img
-                        src="/assets/sugar_cane.png"
-                        alt=""
-                        class="home-product-card__icon"
-                    />
-                    <span class="home-product-card__kicker home-product-card__kicker--paper"
-                        >Paper Fork</span
-                    >
-                    <h2>Sugarcane</h2>
-                    <p>
-                        Vanilla-faithful Paper fork that restores technical
-                        mechanics. TNT cannons, redstone, cross-chunk
-                        interactions — all unthrottled.
-                    </p>
-                    <span class="home-product-card__footer">
-                        Downloads
-                        <svg
-                            width="14"
-                            height="14"
-                            viewBox="0 0 16 16"
-                            fill="currentColor"
-                        >
-                            <path
-                                d="M8.22 2.97a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042l2.97-2.97H3.75a.75.75 0 0 1 0-1.5h7.44L8.22 4.03a.75.75 0 0 1 0-1.06z"
-                            />
-                        </svg>
-                    </span>
-                </a>
-
-                <!-- CrowBar -->
-                <a
-                    href="https://modrinth.com/mod/CrowBar"
-                    class="home-product-card"
-                    target="_blank"
-                    rel="noopener"
-                >
-                    <img
-                        src="/assets/crowbar.png"
-                        alt=""
-                        class="home-product-card__icon"
-                        onerror="this.outerHTML='<div class=&quot;home-product-card__icon&quot; style=&quot;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:#f97316;background:rgba(249,115,22,0.1);border:1px solid rgba(249,115,22,0.3)&quot;>🔨</div>'"
-                    />
-                    <span class="home-product-card__kicker home-product-card__kicker--crowbar"
-                        >Mod + Plugin</span
-                    >
-                    <h2>CrowBar</h2>
-                    <p>
-                        Extends the player locator bar with readable name tags,
-                        skin markers, distance text, and team colors. Client-side
-                        only.
-                    </p>
-                    <span class="home-product-card__footer">
-                        Modrinth
-                        <svg
-                            width="14"
-                            height="14"
-                            viewBox="0 0 16 16"
-                            fill="currentColor"
-                        >
-                            <path
-                                d="M3.75 2h8.5a.75.75 0 0 1 .75.75v8.5a.75.75 0 0 1-.75.75h-8.5a.75.75 0 0 1-.75-.75v-8.5a.75.75 0 0 1 .75-.75zM2 13.25V2.75A.75.75 0 0 1 2.75 2h8.5A.75.75 0 0 1 12 2.75v10.5a.75.75 0 0 1-.75.75h-8.5a.75.75 0 0 1-.75-.75z"
-                            />
-                            <path
-                                d="M8 5.75a.75.75 0 0 1 .75.75v2.69l1.72-1.72a.75.75 0 1 1 1.06 1.06l-3 3a.75.75 0 0 1-1.06 0l-3-3a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L7.25 8.94V6.5A.75.75 0 0 1 8 5.75z"
-                            />
-                        </svg>
-                    </span>
-                </a>
-            </section>
-
-            <!-- PLUGINS -->
-            <section class="home-plugins">
-                <div class="home-plugins__label">
-                    <svg
-                        width="12"
-                        height="12"
-                        viewBox="0 0 16 16"
-                        fill="currentColor"
-                    >
-                        <path
-                            d="M3.75 2h8.5a.75.75 0 0 1 .75.75v8.5a.75.75 0 0 1-.75.75h-8.5a.75.75 0 0 1-.75-.75v-8.5a.75.75 0 0 1 .75-.75zM2 13.25V2.75A.75.75 0 0 1 2.75 2h8.5A.75.75 0 0 1 12 2.75v10.5a.75.75 0 0 1-.75.75h-8.5a.75.75 0 0 1-.75-.75z"
+                        <img
+                            src="/assets/logo.svg"
+                            alt=""
+                            class="picker__trigger-icon"
                         />
-                    </svg>
-                    Free Spigot Plugins
-                </div>
-                <div class="home-plugins__grid">
-                    <a
-                        href="https://www.spigotmc.org/resources/allium.126462/"
-                        class="home-plugin-chip"
-                        target="_blank"
-                        rel="noopener"
+                        Browse projects
+                        <span class="picker__trigger-count">12 projects</span>
+                        <svg
+                            class="picker__chevron"
+                            width="14"
+                            height="14"
+                            viewBox="0 0 16 16"
+                            fill="currentColor"
+                        >
+                            <path
+                                d="M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z"
+                            />
+                        </svg>
+                    </button>
+                    <div
+                        class="picker__menu"
+                        id="project-menu"
+                        role="menu"
+                        aria-label="Projects"
                     >
-                        <img src="/assets/allium.svg" alt="" />
-                        Allium
-                    </a>
-                    <a
-                        href="https://www.spigotmc.org/resources/griefprevention-3d-subdivisions-%E2%9C%85-folia-support.127137/"
-                        class="home-plugin-chip"
-                        target="_blank"
-                        rel="noopener"
-                    >
-                        <img src="/assets/GP3D.svg" alt="" />
-                        GriefPrevention 3D
-                    </a>
-                    <a
-                        href="https://www.spigotmc.org/resources/gpexpansion-%E2%9C%85-folia-support.131358/"
-                        class="home-plugin-chip"
-                        target="_blank"
-                        rel="noopener"
-                    >
-                        <img src="/assets/GPX.svg" alt="" />
-                        GPExpansion
-                    </a>
-                    <a href="/chess/dl" class="home-plugin-chip">
-                        <img src="/assets/chess.png" alt="" style="object-fit: cover" />
-                        Chess
-                    </a>
-                    <a href="/karasu/dl" class="home-plugin-chip">
-                        <img src="/assets/karasu.png" alt="" style="object-fit: cover" />
-                        Karasu
-                    </a>
+                        <a
+                            href="/axion/"
+                            class="picker__item"
+                            role="menuitem"
+                        >
+                            <img src="/assets/axion-icon.svg" alt="" loading="lazy" />
+                            <span class="picker__item-name">
+                                Axion
+                                <span class="chip chip--fabric">Mod + Plugin</span>
+                            </span>
+                            <span class="picker__item-desc">
+                                Advanced building tool with live previews, symmetry,
+                                Magic Select and multiplayer support via Paper.
+                            </span>
+                            <svg class="picker__item-go" width="13" height="13" viewBox="0 0 16 16" fill="currentColor">
+                                <path d="M8.22 2.97a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042l2.97-2.97H3.75a.75.75 0 0 1 0-1.5h7.44L8.22 4.03a.75.75 0 0 1 0-1.06z" />
+                            </svg>
+                        </a>
+                        <a href="/sugarcane/" class="picker__item" role="menuitem">
+                            <img src="/assets/sugar_cane.png" alt="" loading="lazy" />
+                            <span class="picker__item-name">
+                                Sugarcane
+                                <span class="chip chip--paper">Paper Fork</span>
+                            </span>
+                            <span class="picker__item-desc">
+                                Vanilla-faithful Paper fork restoring technical mechanics —
+                                TNT cannons, redstone, cross-chunk interactions, all unthrottled.
+                            </span>
+                            <svg class="picker__item-go" width="13" height="13" viewBox="0 0 16 16" fill="currentColor">
+                                <path d="M8.22 2.97a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042l2.97-2.97H3.75a.75.75 0 0 1 0-1.5h7.44L8.22 4.03a.75.75 0 0 1 0-1.06z" />
+                            </svg>
+                        </a>
+                        <a
+                            href="https://modrinth.com/mod/Arboretum"
+                            class="picker__item"
+                            role="menuitem"
+                            target="_blank"
+                            rel="noopener"
+                        >
+                            <img src="/assets/arboretum.png" alt="" loading="lazy" />
+                            <span class="picker__item-name">
+                                Arboretum
+                                <span class="chip chip--client">Mod + Plugin</span>
+                            </span>
+                            <span class="picker__item-desc">
+                                Real-world tree diversity with distinctive bark, foliage
+                                and carefully curated species.
+                            </span>
+                            <svg class="picker__item-go" width="13" height="13" viewBox="0 0 16 16" fill="currentColor">
+                                <path d="M3.75 2h8.5a.75.75 0 0 1 .75.75v8.5a.75.75 0 0 1-.75.75h-8.5a.75.75 0 0 1-.75-.75v-8.5a.75.75 0 0 1 .75-.75zM2 13.25V2.75A.75.75 0 0 1 2.75 2h8.5A.75.75 0 0 1 12 2.75v10.5a.75.75 0 0 1-.75.75h-8.5a.75.75 0 0 1-.75-.75z" />
+                                <path d="M8 5.75a.75.75 0 0 1 .75.75v2.69l1.72-1.72a.75.75 0 1 1 1.06 1.06l-3 3a.75.75 0 0 1-1.06 0l-3-3a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L7.25 8.94V6.5A.75.75 0 0 1 8 5.75z" />
+                            </svg>
+                        </a>
+                        <a
+                            href="https://modrinth.com/mod/CrowBar"
+                            class="picker__item"
+                            role="menuitem"
+                            target="_blank"
+                            rel="noopener"
+                        >
+                            <img src="/assets/crowbar.png" alt="" loading="lazy" />
+                            <span class="picker__item-name">
+                                CrowBar
+                                <span class="chip chip--crowbar">Mod + Plugin</span>
+                            </span>
+                            <span class="picker__item-desc">
+                                Readable locator-bar name tags, skin markers, distance
+                                text and team colors. Client-side only.
+                            </span>
+                            <svg class="picker__item-go" width="13" height="13" viewBox="0 0 16 16" fill="currentColor">
+                                <path d="M3.75 2h8.5a.75.75 0 0 1 .75.75v8.5a.75.75 0 0 1-.75.75h-8.5a.75.75 0 0 1-.75-.75v-8.5a.75.75 0 0 1 .75-.75zM2 13.25V2.75A.75.75 0 0 1 2.75 2h8.5A.75.75 0 0 1 12 2.75v10.5a.75.75 0 0 1-.75.75h-8.5a.75.75 0 0 1-.75-.75z" />
+                                <path d="M8 5.75a.75.75 0 0 1 .75.75v2.69l1.72-1.72a.75.75 0 1 1 1.06 1.06l-3 3a.75.75 0 0 1-1.06 0l-3-3a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L7.25 8.94V6.5A.75.75 0 0 1 8 5.75z" />
+                            </svg>
+                        </a>
+                        <a href="/pandora/" class="picker__item" role="menuitem">
+                            <img src="/assets/pandora.png" alt="" loading="lazy" />
+                            <span class="picker__item-name">
+                                Pandora Enhanced
+                                <span class="chip chip--pandora">Launcher</span>
+                            </span>
+                            <span class="picker__item-desc">
+                                Native launcher with fast instance management, cross-instance
+                                file syncing and in-launcher content browsing.
+                            </span>
+                            <svg class="picker__item-go" width="13" height="13" viewBox="0 0 16 16" fill="currentColor">
+                                <path d="M8.22 2.97a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042l2.97-2.97H3.75a.75.75 0 0 1 0-1.5h7.44L8.22 4.03a.75.75 0 0 1 0-1.06z" />
+                            </svg>
+                        </a>
+                        <a
+                            href="https://modrinth.com/mod/Stall"
+                            class="picker__item"
+                            role="menuitem"
+                            target="_blank"
+                            rel="noopener"
+                        >
+                            <img src="/assets/stall.png" alt="" loading="lazy" />
+                            <span class="picker__item-name">
+                                Stall
+                                <span class="chip chip--paper">Plugin</span>
+                                <span class="chip chip--pandora">New</span>
+                            </span>
+                            <span class="picker__item-desc">
+                                Physical player shop stalls — trade your goods right in
+                                the world.
+                            </span>
+                            <svg class="picker__item-go" width="13" height="13" viewBox="0 0 16 16" fill="currentColor">
+                                <path d="M3.75 2h8.5a.75.75 0 0 1 .75.75v8.5a.75.75 0 0 1-.75.75h-8.5a.75.75 0 0 1-.75-.75v-8.5a.75.75 0 0 1 .75-.75zM2 13.25V2.75A.75.75 0 0 1 2.75 2h8.5A.75.75 0 0 1 12 2.75v10.5a.75.75 0 0 1-.75.75h-8.5a.75.75 0 0 1-.75-.75z" />
+                                <path d="M8 5.75a.75.75 0 0 1 .75.75v2.69l1.72-1.72a.75.75 0 1 1 1.06 1.06l-3 3a.75.75 0 0 1-1.06 0l-3-3a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L7.25 8.94V6.5A.75.75 0 0 1 8 5.75z" />
+                            </svg>
+                        </a>
+                        <span class="picker__divider" aria-hidden="true"></span>
+                        <a
+                            href="https://www.spigotmc.org/resources/allium.126462/"
+                            class="picker__item"
+                            role="menuitem"
+                            target="_blank"
+                            rel="noopener"
+                        >
+                            <img src="/assets/allium.svg" alt="" loading="lazy" />
+                            <span class="picker__item-name">Allium</span>
+                            <span class="picker__item-desc">
+                                Modular survival suite — party bar, crops, trading cards,
+                                kitchen and spawners add-ons.
+                            </span>
+                            <svg class="picker__item-go" width="13" height="13" viewBox="0 0 16 16" fill="currentColor">
+                                <path d="M3.75 2h8.5a.75.75 0 0 1 .75.75v8.5a.75.75 0 0 1-.75.75h-8.5a.75.75 0 0 1-.75-.75v-8.5a.75.75 0 0 1 .75-.75zM2 13.25V2.75A.75.75 0 0 1 2.75 2h8.5A.75.75 0 0 1 12 2.75v10.5a.75.75 0 0 1-.75.75h-8.5a.75.75 0 0 1-.75-.75z" />
+                                <path d="M8 5.75a.75.75 0 0 1 .75.75v2.69l1.72-1.72a.75.75 0 1 1 1.06 1.06l-3 3a.75.75 0 0 1-1.06 0l-3-3a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L7.25 8.94V6.5A.75.75 0 0 1 8 5.75z" />
+                            </svg>
+                        </a>
+                        <a
+                            href="https://www.spigotmc.org/resources/griefprevention-3d-subdivisions-%E2%9C%85-folia-support.127137/"
+                            class="picker__item"
+                            role="menuitem"
+                            target="_blank"
+                            rel="noopener"
+                        >
+                            <img src="/assets/GP3D.svg" alt="" loading="lazy" />
+                            <span class="picker__item-name">GriefPrevention 3D</span>
+                            <span class="picker__item-desc">
+                                Claim subdivisions with true 3D depth and Folia support.
+                            </span>
+                            <svg class="picker__item-go" width="13" height="13" viewBox="0 0 16 16" fill="currentColor">
+                                <path d="M3.75 2h8.5a.75.75 0 0 1 .75.75v8.5a.75.75 0 0 1-.75.75h-8.5a.75.75 0 0 1-.75-.75v-8.5a.75.75 0 0 1 .75-.75zM2 13.25V2.75A.75.75 0 0 1 2.75 2h8.5A.75.75 0 0 1 12 2.75v10.5a.75.75 0 0 1-.75.75h-8.5a.75.75 0 0 1-.75-.75z" />
+                                <path d="M8 5.75a.75.75 0 0 1 .75.75v2.69l1.72-1.72a.75.75 0 1 1 1.06 1.06l-3 3a.75.75 0 0 1-1.06 0l-3-3a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L7.25 8.94V6.5A.75.75 0 0 1 8 5.75z" />
+                            </svg>
+                        </a>
+                        <a
+                            href="https://www.spigotmc.org/resources/gpexpansion-%E2%9C%85-folia-support.131358/"
+                            class="picker__item"
+                            role="menuitem"
+                            target="_blank"
+                            rel="noopener"
+                        >
+                            <img src="/assets/GPX.svg" alt="" loading="lazy" />
+                            <span class="picker__item-name">GPExpansion</span>
+                            <span class="picker__item-desc">
+                                The ultimate add-on for GriefPrevention 3D Subdivisions.
+                            </span>
+                            <svg class="picker__item-go" width="13" height="13" viewBox="0 0 16 16" fill="currentColor">
+                                <path d="M3.75 2h8.5a.75.75 0 0 1 .75.75v8.5a.75.75 0 0 1-.75.75h-8.5a.75.75 0 0 1-.75-.75v-8.5a.75.75 0 0 1 .75-.75zM2 13.25V2.75A.75.75 0 0 1 2.75 2h8.5A.75.75 0 0 1 12 2.75v10.5a.75.75 0 0 1-.75.75h-8.5a.75.75 0 0 1-.75-.75z" />
+                                <path d="M8 5.75a.75.75 0 0 1 .75.75v2.69l1.72-1.72a.75.75 0 1 1 1.06 1.06l-3 3a.75.75 0 0 1-1.06 0l-3-3a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L7.25 8.94V6.5A.75.75 0 0 1 8 5.75z" />
+                            </svg>
+                        </a>
+                        <a href="/chess/dl" class="picker__item" role="menuitem">
+                            <img src="/assets/chess.png" alt="" loading="lazy" style="object-fit: cover" />
+                            <span class="picker__item-name">Chess</span>
+                            <span class="picker__item-desc">
+                                Playable chess in Minecraft with premoves and server sounds.
+                            </span>
+                            <svg class="picker__item-go" width="13" height="13" viewBox="0 0 16 16" fill="currentColor">
+                                <path d="M8.22 2.97a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042l2.97-2.97H3.75a.75.75 0 0 1 0-1.5h7.44L8.22 4.03a.75.75 0 0 1 0-1.06z" />
+                            </svg>
+                        </a>
+                        <a href="/karasu/dl" class="picker__item" role="menuitem">
+                            <img src="/assets/karasu.png" alt="" loading="lazy" style="object-fit: cover" />
+                            <span class="picker__item-name">Karasu</span>
+                            <span class="picker__item-desc">
+                                Atmospheric crow models and sounds for BetterModel.
+                            </span>
+                            <svg class="picker__item-go" width="13" height="13" viewBox="0 0 16 16" fill="currentColor">
+                                <path d="M8.22 2.97a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042l2.97-2.97H3.75a.75.75 0 0 1 0-1.5h7.44L8.22 4.03a.75.75 0 0 1 0-1.06z" />
+                            </svg>
+                        </a>
+                        <span class="picker__divider" aria-hidden="true"></span>
+                        <a href="/editor" class="picker__item" role="menuitem">
+                            <img src="/assets/logo2.svg" alt="" loading="lazy" />
+                            <span class="picker__item-name">
+                                Server Manager
+                                <span class="chip chip--premium">Premium</span>
+                                
+                            </span>
+                            <span class="picker__item-desc">
+                                Manage your servers and edit configs right in the browser.
+                            </span>
+                            <svg class="picker__item-go" width="13" height="13" viewBox="0 0 16 16" fill="currentColor">
+                                <path d="M8.22 2.97a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042l2.97-2.97H3.75a.75.75 0 0 1 0-1.5h7.44L8.22 4.03a.75.75 0 0 1 0-1.06z" />
+                            </svg>
+                        </a>
+                    </div>
                 </div>
             </section>
-            <!-- PLUGINS -->
-            <section class="home-plugins">
-                <div class="home-plugins__label">
-                    <svg
-                        width="12"
-                        height="12"
-                        viewBox="0 0 16 16"
-                        fill="currentColor"
-                    >
-                        <path
-                            d="M3.75 2h8.5a.75.75 0 0 1 .75.75v8.5a.75.75 0 0 1-.75.75h-8.5a.75.75 0 0 1-.75-.75v-8.5a.75.75 0 0 1 .75-.75zM2 13.25V2.75A.75.75 0 0 1 2.75 2h8.5A.75.75 0 0 1 12 2.75v10.5a.75.75 0 0 1-.75.75h-8.5a.75.75 0 0 1-.75-.75z"
-                        />
-                    </svg>
-                    Premium Plugins
-                </div>
-                <div class="home-plugins__grid">
-                    <a
-                        href="/editor"
-                        class="home-plugin-chip"
-                        target="_blank"
-                        rel="noopener"
-                    >
-                        <img src="/assets/logo2.svg" alt="" />
-                        <span>Server Manager</span>
-                        <span class="plugin-beta-tag">Beta</span>
-                    </a>
-                </div>
-            </section>
+
         </main>
 
         <div class="auth-shell" id="admin-auth-shell" hidden>
@@ -681,5 +802,123 @@
 
         <script src="/js/main.js?v=1"></script>
         <script src="/js/profile.js?v=10"></script>
+        <script>
+            (function () {
+                var picker = document.getElementById("project-picker");
+                var trigger = picker.querySelector(".picker__trigger");
+
+                function setOpen(open) {
+                    var isOpen = picker.classList.toggle("is-open", open);
+                    trigger.setAttribute("aria-expanded", String(isOpen));
+                }
+
+                trigger.addEventListener("click", function (event) {
+                    event.stopPropagation();
+                    setOpen(!picker.classList.contains("is-open"));
+                });
+                document.addEventListener("click", function (event) {
+                    if (!picker.contains(event.target)) setOpen(false);
+                });
+                document.addEventListener("keydown", function (event) {
+                    if (event.key === "Escape") {
+                        setOpen(false);
+                        trigger.focus();
+                    }
+                });
+                picker.querySelectorAll(".picker__item").forEach(function (item) {
+                    item.addEventListener("click", function () {
+                        setOpen(false);
+                    });
+                });
+                picker
+                    .querySelectorAll(".picker__item")
+                    .forEach(function (item) {
+                        item.addEventListener("keydown", function (event) {
+                            if (
+                                event.key === "ArrowDown" &&
+                                item.nextElementSibling &&
+                                item.nextElementSibling.classList
+                            ) {
+                                var next = item.nextElementSibling;
+                                if (next.classList.contains("picker__item"))
+                                    next.focus();
+                            }
+                            if (
+                                event.key === "ArrowUp" &&
+                                item.previousElementSibling &&
+                                item.previousElementSibling.classList &&
+                                item.previousElementSibling.classList.contains(
+                                    "picker__item",
+                                )
+                            ) {
+                                item.previousElementSibling.focus();
+                            }
+                        });
+                    });
+            })();
+        </script>
+        <script src="/js/background-effect.js"></script>
+        <script>
+            (function () {
+                var canvas = document.getElementById(
+                    "nebula-background-effect",
+                );
+                var api = window.NebulaBackgroundEffects;
+                if (!canvas || !api) return;
+
+                function show(effect) {
+                    var quality =
+                        canvas.dataset.quality || "medium";
+                    var options = {
+                        quality: quality,
+                        palette: api.makePalette("#61f1ff", "#0d1117"),
+                        paintBase: canvas.dataset.base === "1",
+                    };
+                    canvas.hidden = false;
+                    requestAnimationFrame(function () {
+                        canvas.classList.add("is-on");
+                    });
+                    if (
+                        window.matchMedia &&
+                        window.matchMedia(
+                            "(prefers-reduced-motion: reduce)",
+                        ).matches
+                    ) {
+                        var redraw = function () {
+                            api.still(canvas, effect, options);
+                        };
+                        redraw();
+                        window.addEventListener("resize", redraw);
+                        return;
+                    }
+                    api.animate(canvas, effect, options);
+                }
+
+                fetch("/api/site-config", {
+                    credentials: "same-origin",
+                    headers: { Accept: "application/json" },
+                })
+                    .then(function (response) {
+                        return response.ok
+                            ? response.json()
+                            : { backgroundEffect: null };
+                    })
+                    .then(function (config) {
+                        if (!config) return;
+                        var effect = config.backgroundEffect;
+                        canvas.dataset.quality =
+                            config.backgroundQuality || "high";
+                        if (
+                            effect &&
+                            api.EFFECTS.indexOf(effect) !== -1
+                        ) {
+                            show(effect);
+                        }
+                    })
+                    .catch(function () {
+                        /* No config endpoint reachable — keep the plain background. */
+                    });
+            })();
+        </script>
     </body>
 </html>

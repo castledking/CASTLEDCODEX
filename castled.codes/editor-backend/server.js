@@ -192,6 +192,39 @@ async function sendToPlugin(token, type, payload, timeoutMs = 10000) {
   });
 }
 
+// Downloads can hold an entire multipath tar.gz. The plugin needs time to build
+// that archive and base64 it before the response header even exists.
+const DOWNLOAD_BUILD_TIMEOUT_MS = 20 * 60 * 1000;
+
+function sanitizeFilename(name) {
+  return String(name || "").replace(/[\r\n"\\]/g, "").trim() || "download.bin";
+}
+
+// Large downloads arrive as a manifest plus lazily fetched base64 chunks, so the
+// browser gets real streamed bytes and the backend never holds the whole blob.
+async function sendDownloadStream(token, payload, res) {
+  if (!payload.dataRef || payload.dataRef.id == null) return false;
+  const { id, total } = payload.dataRef;
+
+  res.setHeader("Content-Type", payload.archive ? "application/gzip" : "application/octet-stream");
+  res.setHeader("Content-Disposition", `attachment; filename="${sanitizeFilename(payload.filename)}"`);
+  res.setHeader("X-Accel-Buffering", "no");
+  res.flushHeaders();
+
+  for (let seq = 0; seq < total; seq++) {
+    const chunkResp = await sendToPlugin(token, "DATA_CHUNK_REQ", { id, seq }, 30000);
+    const chunk = chunkResp && chunkResp.chunk;
+    if (!chunk) {
+      res.destroy();
+      throw new Error(`Download chunk ${seq}/${total} missing`);
+    }
+    const ok = res.write(Buffer.from(chunk, "base64"));
+    if (!ok) await new Promise((resolve) => res.once("drain", resolve));
+  }
+  res.end();
+  return true;
+}
+
 function parseTrustProxy(value) {
   const trimmed = (value || "").trim();
   if (!trimmed || trimmed.toLowerCase() === "false") return false;
@@ -877,9 +910,16 @@ app.post("/api/editor/download", async (req, res) => {
   const paths = req.body && req.body.paths;
   if (!Array.isArray(paths) || paths.length === 0) return res.status(400).json({ success: false, error: "No paths" });
   try {
-    const response = await sendToPlugin(token, "DOWNLOAD_FILES", { paths });
-    res.json(response || { success: false, error: "No response from plugin" });
+    const response = await sendToPlugin(token, "DOWNLOAD_FILES", { paths }, DOWNLOAD_BUILD_TIMEOUT_MS);
+    if (!response || response.success === false) {
+      return res.json(response || { success: false, error: "Download failed" });
+    }
+    // New plugins: manifest + streamed chunks. Old plugins: one base64 JSON blob.
+    const streamed = await sendDownloadStream(token, response, res);
+    if (!streamed) res.json(response);
   } catch (e) {
+    console.error("Download failed:", e.message);
+    if (res.headersSent) { res.destroy(); return; }
     res.status(502).json({ success: false, error: e.message });
   }
 });
@@ -891,6 +931,55 @@ app.post("/api/editor/upload", async (req, res) => {
   if (!Array.isArray(files) || files.length === 0) return res.status(400).json({ success: false, error: "No files" });
   try {
     const response = await sendToPlugin(token, "UPLOAD_FILES", { dir: dir || "", files });
+    res.json(response || { success: false, error: "No response from plugin" });
+  } catch (e) {
+    res.status(502).json({ success: false, error: e.message });
+  }
+});
+
+// Directory-wide find (walks the tree plugin-side) and its replaces. Replaces go
+// through the audit pipeline like any save, so untrusted sessions stage them.
+app.post("/api/editor/find", async (req, res) => {
+  const token = req.query.token;
+  if (!token) return res.status(400).json({ success: false, error: "Missing token" });
+  const { dir, query, caseSensitive } = req.body || {};
+  if (!query) return res.status(400).json({ success: false, error: "No query" });
+  try {
+    const response = await sendToPlugin(token, "FIND_IN_FILES", {
+      dir: dir || "",
+      query,
+      caseSensitive: !!caseSensitive
+    }, 120000);
+    res.json(response || { success: false, error: "No response from plugin" });
+  } catch (e) {
+    res.status(502).json({ success: false, error: e.message });
+  }
+});
+
+app.post("/api/editor/replace-all", async (req, res) => {
+  const token = req.query.token;
+  if (!token) return res.status(400).json({ success: false, error: "Missing token" });
+  const { path, query, replaceWith } = req.body || {};
+  if (!path || query == null || replaceWith == null) {
+    return res.status(400).json({ success: false, error: "Missing path, query or replaceWith" });
+  }
+  try {
+    const response = await sendToPlugin(token, "REPLACE_ALL_IN_FILE", { path, query, replaceWith }, 60000);
+    res.json(response || { success: false, error: "No response from plugin" });
+  } catch (e) {
+    res.status(502).json({ success: false, error: e.message });
+  }
+});
+
+app.post("/api/editor/replace-one", async (req, res) => {
+  const token = req.query.token;
+  if (!token) return res.status(400).json({ success: false, error: "Missing token" });
+  const { path, line, start, end, expect, replaceWith } = req.body || {};
+  if (!path || !Number.isInteger(line) || !Number.isInteger(start) || !Number.isInteger(end)) {
+    return res.status(400).json({ success: false, error: "Missing path or match location" });
+  }
+  try {
+    const response = await sendToPlugin(token, "REPLACE_ONE_IN_FILE", { path, line, start, end, expect: expect || "", replaceWith: replaceWith || "" }, 60000);
     res.json(response || { success: false, error: "No response from plugin" });
   } catch (e) {
     res.status(502).json({ success: false, error: e.message });
@@ -1034,6 +1123,74 @@ app.post("/api/admin/login", (req, res) => {
 app.post("/api/admin/logout", (req, res) => {
   clearCookie(res, ADMIN_SESSION_COOKIE);
   res.json({ ok: true });
+});
+
+// ——— Site configuration: the admin picks the public homepage background here.
+const SITE_CONFIG_PATH = path.resolve(
+  process.env.SITE_CONFIG_PATH || path.join(__dirname, "data", "site-config.json"),
+);
+// Keep this list in sync with the effect ids js/background-effect.js knows how to draw.
+const SITE_BACKGROUND_EFFECTS = [
+  "matrixrain",
+  "enchantmenttable",
+  "nebulawaves",
+  "nebulaparticles",
+  "nebulagrid",
+  "nebulavoxels",
+  "nebulalightning",
+  "liquidchrome",
+  "retrogrid",
+];
+const SITE_BACKGROUND_QUALITIES = ["low", "medium", "high"];
+
+function readSiteConfig() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(SITE_CONFIG_PATH, "utf8"));
+    return raw && typeof raw === "object" ? raw : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeSiteConfig(config) {
+  fs.mkdirSync(path.dirname(SITE_CONFIG_PATH), { recursive: true });
+  fs.writeFileSync(SITE_CONFIG_PATH, JSON.stringify(config, null, 2) + "\n");
+}
+
+app.get("/api/site-config", (req, res) => {
+  const config = readSiteConfig();
+  res.json({
+    backgroundEffect: SITE_BACKGROUND_EFFECTS.includes(config.backgroundEffect)
+      ? config.backgroundEffect
+      : null,
+    backgroundQuality: SITE_BACKGROUND_QUALITIES.includes(config.backgroundQuality)
+      ? config.backgroundQuality
+      : null,
+  });
+});
+
+app.post("/api/admin/site-config", (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  const effect = String(req.body?.backgroundEffect ?? "");
+  const quality = String(req.body?.backgroundQuality ?? "");
+  if (effect && !SITE_BACKGROUND_EFFECTS.includes(effect)) {
+    return res.status(400).json({ error: "Unknown background effect." });
+  }
+  if (quality && !SITE_BACKGROUND_QUALITIES.includes(quality)) {
+    return res.status(400).json({ error: "Unknown background quality." });
+  }
+  const config = readSiteConfig();
+  if (effect) config.backgroundEffect = effect;
+  else delete config.backgroundEffect;
+  if (quality) config.backgroundQuality = quality;
+  else delete config.backgroundQuality;
+  try {
+    writeSiteConfig(config);
+  } catch (error) {
+    console.error("[site-config] write failed:", error);
+    return res.status(500).json({ error: "Could not save the background choice." });
+  }
+  res.json({ ok: true, backgroundEffect: effect || null, backgroundQuality: quality || null });
 });
 
 // ——— License API (unchanged)
