@@ -49,6 +49,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: castledking/Cinchs_Missing_Blocks_Paperized
+          # Preserve this repository's scripts and docs in the workspace root.
+          path: cmb
           ref: main
           sparse-checkout: pack/
           sparse-checkout-cone-mode: false
