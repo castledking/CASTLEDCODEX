@@ -36,12 +36,12 @@ function countPack(packDir) {
         return existsSync(path) ? readFileSync(path, "utf8") : ""
     }
 
-    // A top-level entry is two spaces then an id, optionally quoted. Three things the
+    // A top-level entry is two spaces then an id, optionally quoted. Four things the
     // pattern has to allow, each of which silently undercounts without them:
-    // digits (`warped_nether_wart__stage0`), doubled underscores, and a second colon -
+    // digits (`warped_nether_wart__stage0`), doubled underscores, slashes, and a second colon -
     // generated stonecutter ids read `<piece>_from_<source>_stonecutting`, where the
     // source is itself a namespaced id.
-    const ID = /^ {2}"?([a-z]+:[a-z_0-9:]+)"?:$/gm
+    const ID = /^ {2}"?([a-z]+:[a-z_0-9:/]+)"?:$/gm
     const countEntries = text => (text.match(ID) || []).length
 
     // The glow outline is a tool of /cmb glow, not content: an invisible cube whose glow

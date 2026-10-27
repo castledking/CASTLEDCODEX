@@ -16,35 +16,36 @@
 
 ## What you get
 
-**996 pieces** across every family the mod has — **347 blocks** and **649 furniture** — all of them placeable. Every number here is read out of the pack that ships in this release, not typed by hand.
+**1,098 pieces** across every family the mod has — **394 blocks** and **704 furniture** — all of them placeable. Every number here is read out of the pack that ships in this release, not typed by hand.
 
 **Blocks** — real CraftEngine blocks on a borrowed vanilla state, with vanilla collision:
 
 | | |
 |---|---|
-| 174 | vertical slab doubles — two vertical slabs stacked make the full block |
-| 94 | slab doubles |
-| 13 | pillars, rotating on all three axes |
-| 66 | full blocks: bricks, tiles, polished, cracked and mossy variants across andesite, calcite, deepslate, diorite, dripstone, end stone, granite, mud, prismarine, quartz, sandstone, stone, tuff and more, plus the five nether brick fences, which are real blocks drawn over vanilla's own |
+| 185 | vertical slab doubles — two vertical slabs stacked make the full block |
+| 105 | slab doubles |
+| 19 | pillars, rotating on all three axes |
+| 74 | full blocks, including soul sandstone, plain glazed terracotta, cinnabar and sulfur variants |
+| 5 | nether brick fences — drawn over vanilla's nether brick fence |
+| 6 | nether brick fence gates — with native hand and redstone behavior |
 
-These **347** are the ids in the pack's block tree. Every doubled slab also appears in the furniture tree, so 268 of them are counted once — see the note below.
-| 5 | fences — drawn over vanilla's nether brick fence, so they get its outline, its hold-to-break mining and its connections |
+These **394** are the ids in the pack's block tree. Every doubled slab also appears in the furniture tree, so 290 of them are counted once — see the note below.
 
 **Furniture** — every material, spending no vanilla states:
 
 | | |
 |---|---|
-| 174 | horizontal stairs — a stair on its side, the corner piece for vertical slab walls |
-| 174 | vertical slabs — a slab stood on edge, for CMB **and** all vanilla materials |
-| 108 | walls, with proper posts and connection behaviour |
-| 97 | stairs |
-| 94 | horizontal slabs |
+| 185 | horizontal stairs — a stair on its side, the corner piece for vertical slab walls |
+| 185 | vertical slabs — a slab stood on edge, for CMB **and** all vanilla materials |
+| 119 | walls, with proper posts and connection behaviour |
+| 108 | stairs |
+| 105 | horizontal slabs |
 | 1 | tinted glass pane |
 | 1 | warped nether wart crop, this port's own addition |
 
 A doubled slab is **one piece, not two**, and it is a real block: place two in a cell and you get a block with its own hardness, mining tags, sounds and loot. The pack also ships a furniture representation of the same doubled slab, so `features.vertical-slabs.doubles` lets a server pick between them — the block form mines like a block and takes pistons, the furniture form breaks in one hit like the slab. Two representations of one piece, so the counts above do not add it twice.
 
-Of the mod's **381 registered types**, **379 are served**. The polished deepslate button and pressure plate remain unavailable. Alongside the building pieces come **1,822 items** and **1,535 recipes**, with drops, loot tables, mining tags and creative categories generated from the mod's own data.
+Of the mod's **439 registered types**, **437 are served**. The polished deepslate button and pressure plate remain unavailable. Alongside the building pieces come **2,036 items** and **1,688 recipes**, with drops, loot tables, mining tags and creative categories generated from the mod's own data.
 
 These are the bundle's counts; the installed set follows the config. Vertical slabs,
 horizontal stairs and all warped wart generation default to off. Terracotta and

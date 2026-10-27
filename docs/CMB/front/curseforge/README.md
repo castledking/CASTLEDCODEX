@@ -1,6 +1,6 @@
 ![CMB Paperized](https://castled.codes/assets/cmb-banner.png)
 
-## <p style="text-align: center;">All 996 pieces from ChinChy's Missing Blocks — for Paper servers, with a vanilla client</p>
+## <p style="text-align: center;">All 1,098 pieces from ChinChy's Missing Blocks — for Paper servers, with a vanilla client</p>
 
 [![Discord](https://img.shields.io/badge/Discord-Community-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com/invite/pCKdCX6nYr) [![GitHub Repository](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github)](https://github.com/castledking/Cinchs_Missing_Blocks_Paperized) [![GitHub Issues](https://img.shields.io/badge/GitHub-Issues-181717?style=for-the-badge&logo=github)](https://github.com/castledking/Cinchs_Missing_Blocks_Paperized/issues) [![GitHub Wiki](https://img.shields.io/badge/GitHub-Wiki-181717?style=for-the-badge&logo=github)](https://github.com/castledking/Cinchs_Missing_Blocks_Paperized/wiki)
 
@@ -10,7 +10,7 @@
 
 ## What you get
 
-**996 pieces** across every family the mod has — **347 blocks** and **649 furniture** — all of them placeable, alongside **1,822 items** and **1,535 recipes**. Of the mod's **381 registered types**, **379 are served**; the polished deepslate button and pressure plate remain unavailable.
+**1,098 pieces** across every family the mod has — **394 blocks** and **704 furniture** — all of them placeable, alongside **2,036 items** and **1,688 recipes**. Of the mod's **439 registered types**, **437 are served**; the polished deepslate button and pressure plate remain unavailable.
 
 These are the bundle's counts; the installed set follows the config. Vertical slabs,
 horizontal stairs and all warped wart generation default to off. Terracotta and
@@ -23,28 +23,30 @@ craft; set it to `false` for two. Existing configs are preserved on upgrade.
 
 | | |
 |---|---|
-| 174 | vertical slab doubles — two vertical slabs stacked make the full block |
-| 94 | slab doubles |
-| 13 | pillars, rotating on all three axes |
-| 66 | full blocks: bricks, tiles, polished, cracked and mossy variants across andesite, calcite, deepslate, diorite, dripstone, end stone, granite, mud, prismarine, quartz, sandstone, stone, tuff and more, plus the five nether brick fences, which are real blocks drawn over vanilla's own |
+| 185 | vertical slab doubles — two vertical slabs stacked make the full block |
+| 105 | slab doubles |
+| 19 | pillars, rotating on all three axes |
+| 74 | full blocks, including soul sandstone, plain glazed terracotta, cinnabar and sulfur variants |
+| 5 | nether brick fences — drawn over vanilla's nether brick fence |
+| 6 | nether brick fence gates — with native hand and redstone behavior |
 
-These **347** are the ids in the pack's block tree. Every doubled slab also appears in the furniture tree, so 268 of them are counted once — see the note below.
+These **394** are the ids in the pack's block tree. Every doubled slab also appears in the furniture tree, so 290 of them are counted once — see the note below.
 
 ### Furniture — every material, spending no vanilla states
 
-**649 furniture** — every material, spending no vanilla states:
+**704 furniture** — every material, spending no vanilla states:
 
 | | |
 |---|---|
-| 174 | horizontal stairs — a stair on its side, the corner piece for vertical slab walls |
-| 174 | vertical slabs — a slab stood on edge, for CMB **and** all vanilla materials |
-| 108 | walls, with proper posts and connection behaviour |
-| 97 | stairs |
-| 94 | slabs |
+| 185 | horizontal stairs — a stair on its side, the corner piece for vertical slab walls |
+| 185 | vertical slabs — a slab stood on edge, for CMB **and** all vanilla materials |
+| 119 | walls, with proper posts and connection behaviour |
+| 108 | stairs |
+| 105 | slabs |
 | 1 | tinted glass pane |
 | 1 | warped nether wart crop, this port's own addition |
 
-The five nether brick fences are the exception and are served as **blocks**, drawn over vanilla's own nether brick fence, so they connect and behave like the real thing.
+The nether brick fences and gates are served as **blocks**, with native collision and connection behavior.
 
 ***
 
@@ -52,7 +54,7 @@ The five nether brick fences are the exception and are served as **blocks**, dra
 
 *   **Nothing vanilla changes.** Most CraftEngine packs borrow block states that real blocks also use, which is why a barrel can suddenly look like something else. **This pack never does.** Every state a block uses is one CraftEngine has already freed from vanilla, so a real block in that state is always drawn as an identical-looking twin. No barrel, crafter or barrel in your world ever changes appearance.
 
-*   **Real collision on every piece.** Walls, fences, horizontal stairs and vertical slabs are **CraftEngine furniture** — a display entity for the model, plus CraftEngine's built-in **scaled shulker hitbox** for collision. That hitbox is an invisible, AI-less, client-side-only entity, so players never see or interact with it as an entity, while the collision is a real server-side box. It's *scaled*, so a hitbox can be shaped rather than being a fixed cube, which is how a 2-block-tall wall gets correct collision on every face. You can walk into them, stand on them, build against them and break them like any other block.
+*   **Real collision on every piece.** Walls, horizontal stairs and vertical slabs are **CraftEngine furniture** — a display entity for the model, plus CraftEngine's built-in **scaled shulker hitbox** for collision. That hitbox is an invisible, AI-less, client-side-only entity, so players never see or interact with it as an entity, while the collision is a real server-side box. It's *scaled*, so a hitbox can be shaped rather than being a fixed cube, which is how a 2-block-tall wall gets correct collision on every face. You can walk into them, stand on them, build against them and break them like any other block.
 
 *   **Connection-aware walls and fences.** The shape changes based on which sides have neighbours, so posts appear at the ends and sides join in the middle — exactly like vanilla.
 
@@ -79,7 +81,7 @@ Accepts `block` (a real block — mining time, cracks, pistons) or `furniture` (
 
 *   **Generated from the mod's own data.** Drops, loot tables, mining tags and creative categories all come from ChinChy's Missing Blocks itself, so the pack matches the mod rather than approximating it.
 
-*   **The build refuses what it can't prove.** Walls and fences are the clearest case: every vanilla wall blockstate is *multipart*, and overwriting one strips the multipart rules, leaving thousands of real wall states with no model at all. So they aren't drawn on borrowed states — they're built as furniture instead. Where a safe state doesn't exist, the pack doesn't borrow one.
+*   **The build refuses what it can't prove.** Walls are the clearest case: every vanilla wall blockstate is *multipart*, and overwriting one strips the multipart rules, leaving thousands of real wall states with no model at all. So walls aren't drawn on borrowed states — they're built as furniture instead. Where a safe state doesn't exist, the pack doesn't borrow one.
 
 ### Trade-offs worth knowing
 
@@ -116,7 +118,7 @@ Set `resource-pack.delivery: rspm` in your server's `paper-global.yml` so packs 
 
 ## Known limitations
 
--   Jade, WorldEdit and similar overlays report the **vanilla carrier block**, not the CMB piece. That is the design working: CMB borrows no real blockstate, so a tool asking the client "which vanilla block is this?" gets the carrier — Jade has no CraftEngine integration. In-world models, collision and breaking are CMB's own.
+-   Jade identifies CMB item displays and items as **Cinch's Missing Blocks**. Tools inspecting a vanilla carrier block may still report the carrier.
 
 ## Documentation
 
