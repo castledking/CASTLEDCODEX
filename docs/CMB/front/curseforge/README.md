@@ -1,6 +1,6 @@
 ![CMB Paperized](https://castled.codes/assets/cmb-banner.png)
 
-## <p style="text-align: center;">All 1,098 pieces from ChinChy's Missing Blocks — for Paper servers, with a vanilla client</p>
+## <p style="text-align: center;">All 1,098 pieces from Cinch's Missing Blocks — for Paper servers, with a vanilla client</p>
 
 [![Discord](https://img.shields.io/badge/Discord-Community-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com/invite/pCKdCX6nYr) [![GitHub Repository](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github)](https://github.com/castledking/Cinchs_Missing_Blocks_Paperized) [![GitHub Issues](https://img.shields.io/badge/GitHub-Issues-181717?style=for-the-badge&logo=github)](https://github.com/castledking/Cinchs_Missing_Blocks_Paperized/issues) [![GitHub Wiki](https://img.shields.io/badge/GitHub-Wiki-181717?style=for-the-badge&logo=github)](https://github.com/castledking/Cinchs_Missing_Blocks_Paperized/wiki)
 
@@ -79,7 +79,7 @@ The nether brick fences and gates are served as **blocks**, with native collisio
 
 Accepts `block` (a real block — mining time, cracks, pistons) or `furniture` (the default). Both representations are bundled, and each server selects one.
 
-*   **Generated from the mod's own data.** Drops, loot tables, mining tags and creative categories all come from ChinChy's Missing Blocks itself, so the pack matches the mod rather than approximating it.
+*   **Generated from the mod's own data.** Drops, loot tables, mining tags and creative categories all come from Cinch's Missing Blocks itself, so the pack matches the mod rather than approximating it.
 
 *   **The build refuses what it can't prove.** Walls are the clearest case: every vanilla wall blockstate is *multipart*, and overwriting one strips the multipart rules, leaving thousands of real wall states with no model at all. So walls aren't drawn on borrowed states — they're built as furniture instead. Where a safe state doesn't exist, the pack doesn't borrow one.
 
@@ -132,7 +132,7 @@ For usage instructions, see the official [CMB Paperized Documentation](https://g
 
 ## Upstream Mod
 
-**Cinch's Missing Blocks** is by [ChinChy](https://modrinth.com/mod/cinchs-missing-blocks). This is a Paper-side port of that mod — the original is a client-side Forge/Fabric mod, and CMB Paperized serves its content on a vanilla client instead.
+**Cinch's Missing Blocks** is by [Cinchtail](https://github.com/cinchtail). This is a Paper-side port of that mod — the original is a client-side Forge/Fabric mod, and CMB Paperized serves its content on a vanilla client instead.
 
 Licensed ARR
 This is a derivative work of:
