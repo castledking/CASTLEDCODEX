@@ -1,6 +1,5 @@
 <p align="center">
   <a href="https://castled.codes"><img alt="CASTLED CODEX" src="https://castled.codes/assets/cmb-banner.png" width="754" height="354"></a>
-  </a>
 </p>
 
 <p align="center">
@@ -43,30 +42,54 @@ These **394** are the ids in the pack's block tree. Every doubled slab also appe
 | 1 | tinted glass pane |
 | 1 | warped nether wart crop, this port's own addition |
 
-A doubled slab is **one piece, not two**, and it is a real block: place two in a cell and you get a block with its own hardness, mining tags, sounds and loot. The pack also ships a furniture representation of the same doubled slab, so `features.vertical-slabs.doubles` lets a server pick between them — the block form mines like a block and takes pistons, the furniture form breaks in one hit like the slab. Two representations of one piece, so the counts above do not add it twice.
+A doubled slab is **one piece, not two**. The bundle includes both a real-block and a furniture representation; `features.vertical-slabs.doubles` selects which form the server uses and defaults to `furniture`. The block form has native block mining and piston behavior. The furniture form uses tool-sensitive mining progress and repeated clicks. The counts above include each doubled slab once.
 
 Of the mod's **439 registered types**, **437 are served**. The polished deepslate button and pressure plate remain unavailable. Alongside the building pieces come **2,036 items** and **1,688 recipes**, with drops, loot tables, mining tags and creative categories generated from the mod's own data.
 
 These are the bundle's counts; the installed set follows the config. Vertical slabs,
 horizontal stairs and all warped wart generation default to off. Terracotta and
-concrete variants and furniture fallback default to on. Recipe discovery follows
-the mod's prerequisite items and works with vanilla advancement and recipe grants.
+concrete variants and furniture fallback default to on.
 `cheaper-nether-brick-recipe` defaults to `true` for four coloured brick items per
 craft; set it to `false` for two. Existing configs are preserved on upgrade.
 
+## Recipes and discovery
+
+Recipes follow the mod's own data, including its vanilla overrides and moss-carpet
+alternatives. Obtaining the prerequisite items unlocks recipes during normal play;
+`/advancement grant <player> everything` and `/recipe give <player> *` work too.
+Nether brick fence recipes share one recipe-book group.
+
+On servers and clients from **1.21.2** onward, the crafting and furnace books'
+craftable-only filter checks the actual custom items and full ingredient quantities.
+The furnace book includes input already in the furnace and updates when it is consumed.
+Stonecutters show only results that accept their input, and swapping inputs immediately
+updates the choices and clears the previous output.
+
+## Mining feedback
+
+Furniture-backed shapes use the player's tool speed, Efficiency, effects and mining
+penalties to track progress. Crack overlays follow the actual slab, stair or wall
+geometry, including connected wall arms, on servers and clients from **1.21.4** onward.
+
+**Furniture-backed pieces require repeated clicks.** Vanilla clients do not send
+held-button mining or release packets for entity hitboxes. Real blocks, nether brick
+fences and fence gates retain native held-button mining.
+
 ## Vanilla blocks keep their appearance
 
-Many CraftEngine packs borrow vanilla block states that real blocks also use, which is why a barrel or a crafter can suddenly look like something else. **This pack never does that.** Every state a block uses is one CraftEngine has already freed from vanilla — real blocks in that state are always drawn as an identical-looking twin, so no real block in your world ever changes appearance.
+CMB uses block states freed by CraftEngine and preserves matching appearances for
+real vanilla blocks. Nether brick fences and fence gates keep their vanilla backing
+models, with the CMB models rendered through displays.
 
 Where a safe state doesn't exist, the pack doesn't borrow one. Walls are the clearest example: every vanilla wall blockstate is *multipart*, and overwriting one strips the multipart rules, leaving thousands of real wall states with no model at all. So walls aren't drawn on borrowed states — they're built as furniture instead. Fences take a third way, the one CraftEngine's own default fences use: each is a real block that *shares* the vanilla nether brick fence's states without changing its model, and the CMB fence is drawn over it by an entity renderer. A real nether brick fence still looks like itself. The build refuses anything it can't prove safe.
 
 ## Built on CraftEngine furniture and scaled shulker hitboxes
 
-Most of this pack is **not** a block drawn on a vanilla state. It's **CraftEngine furniture**: a display entity for the model, and CraftEngine's built-in **scaled shulker hitbox** for collision. That hitbox is what makes walls, fences, horizontal stairs and vertical slabs actually usable rather than merely visible:
-
-*   It's an **invisible, AI-less, client-side-only entity**. Players never see it or interact with it as an entity — it's pure client packets — while the collision is a real server-side box.
-*   It's **scaled**, so a hitbox can be shaped instead of being a fixed cube. Walls tile several together, which is how a 2-block-tall wall gets the right collision on every face.
-*   You can **walk into them, stand on them, build against them and break them** like any other block.
+Walls, stairs, slabs, panes and the optional vertical slabs and horizontal stairs use
+**CraftEngine furniture**: display entities provide the models, and scaled shulker
+hitboxes supply collision. The hitboxes are invisible and follow each piece's shape.
+You can stand on these pieces, build against them and mine them with the click-based
+progress described above. Nether brick fences and fence gates use real CraftEngine blocks.
 
 Walls use **connection-aware variants** — the shape changes based on which sides have neighbours, so posts appear at the ends and sides join in the middle exactly like vanilla.
 
@@ -84,10 +107,37 @@ Stacking two matching slabs merges them into a full block, and breaking that blo
 
 ## Trade-offs worth knowing
 
-Furniture has no redstone or neighbour updates, and each piece is an entity.
+Furniture pieces use entities and do not provide vanilla block redstone behavior.
+CMB maintains their supported connections and shapes as neighbouring pieces change.
 `features.furniture-fallback` stays on to supply the mod's stairs, slabs, walls and
 panes. Extra vertical slabs and horizontal stairs are opt-in through
 `features.vertical-slabs` and `features.horizontal-stairs`.
+
+## Resource packs and older clients
+
+The installed pack omits CMB models that the enabled content and pack assets do not
+use, while retaining required parent models and legacy overrides. Crack models are
+shared between materials to limit pack overhead.
+
+For older clients joining through **ViaBackwards**, the pack includes newer vanilla
+textures and model parents used by CMB pieces, including cinnabar, sulfur, poplar,
+pale oak and resin. This supplies the assets those clients lack when joining a server
+that has the corresponding materials.
+
+### Multiple resource packs on one server?
+
+Configure `resource-pack.delivery` in **`plugins/CMB/config.yml`**:
+
+- If ResourcePackManager already imports CraftEngine's generated ZIP through
+  `compatible_plugins/craftengine.yml`, keep `craftengine`. Disable
+  `resource-pack.delivery.send-on-join` in `plugins/CraftEngine/config.yml` and let
+  RSPM merge and deliver the pack. CMB does not start another copy or RSPM reload in this mode.
+- Otherwise, choose `rspm` to have CMB hand its pack to ResourcePackManager. CMB
+  disables CraftEngine's own join delivery; restart so CraftEngine reads that change.
+- Without RSPM, keep the default `craftengine` mode for CraftEngine to send the pack.
+
+After updating CMB, restart and run `/cmb reload all` to rebuild the pack, then
+reconnect and accept the refreshed pack. Existing configuration is preserved.
 
 ## Requirements
 
@@ -95,15 +145,18 @@ panes. Extra vertical slabs and horizontal stairs are opt-in through
 *   Java **21** or newer (Paper 26.x itself needs Java 25)
 *   **CraftEngine** 26.9 or newer
 
-One jar covers the whole range, and CI boots it on 1.21.1, 1.21.11 and 26.3 on every push. On
-a server older than 26.x, the vertical slabs and horizontal stairs of vanilla materials it
-doesn't have (cinnabar, sulfur and poplar; before 1.21.4 also pale oak and resin bricks) are
-left out automatically, instead of showing with the missing texture.
+One jar covers the whole range, and CI boots it on 1.21.1, 1.21.11 and 26.3 on every push.
+Pieces requiring vanilla materials unavailable on the server are left out automatically.
+The recipe-book synchronization and crack overlays have the version requirements above.
 
-**1.20.x and older, 1.8 included, are not supported, and can't be.** CMB is a CraftEngine pack,
-and CraftEngine's oldest supported version is 1.20.1 (its own dev servers start there). Below
-that there is nothing for CMB to run on. Every CMB furniture piece also collides through a
-scaled shulker hitbox, and CraftEngine applies hitbox scale only from 1.20.5
-(`ShulkerFurnitureHitbox`, behind `VersionHelper.isOrAbove1_20_5`). Below 1.20.5, every wall,
-stair and vertical slab would collide as a full block. CMB itself starts at 1.21.1, the
-version the mod it ports is written for, and the oldest Paper API its code is checked against.
+Paper **1.20.x and older are unsupported**. The companion plugin is checked against
+Paper 1.21.1 as its oldest supported API, and furniture collision relies on
+CraftEngine's scaled hitboxes.
+
+## Upstream mod
+
+**Cinch's Missing Blocks** is by [Cinchtail](https://github.com/cinchtail). This port
+follows the upstream **5.0.0 development snapshot** on `Multi-Loader-26.2`, including
+the soul sandstone family, plain glazed terracotta, cinnabar and sulfur variants,
+updated nether brick and sandstone pillar textures, and mossy and cracked resin bricks.
+The polished deepslate button and pressure plate remain unavailable in this port.
