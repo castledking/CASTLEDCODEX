@@ -158,7 +158,8 @@ Configure `resource-pack.delivery` in **`plugins/CMB/config.yml`**:
 - Without RSPM, keep the default `craftengine` mode for CraftEngine to send the pack.
 
 After updating CMB, restart and run `/cmb reload all` to rebuild the pack, then
-reconnect and accept the refreshed pack. Existing configuration is preserved.
+reconnect and accept the refreshed pack. Until that reload, CMB reminds the console,
+and players with `cmb.admin` as they join. Existing configuration is preserved.
 
 ***
 
