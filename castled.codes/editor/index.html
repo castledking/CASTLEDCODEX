@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Web Editor – ServerManager</title>
   <link rel="icon" type="image/svg+xml" href="/assets/logo2.svg" />
-  <link rel="stylesheet" href="/css/style.css?v=20261026a" />
+  <link rel="stylesheet" href="/css/style.css?v=20261030b" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/codemirror.min.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/theme/material-darker.min.css" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/codemirror.min.js"></script>
@@ -160,6 +160,7 @@
       </div>
       <div class="editor-toolbar-actions">
         <button type="button" id="editor-node-toggle" class="editor-node-toggle" title="Switch to node editor for Skript">Node editor</button>
+        <span id="editor-save-status" class="editor-save-status" role="status"></span>
         <button type="button" id="editor-apply-btn" class="btn-download editor-apply-btn" disabled>Apply changes</button>
       </div>
     </div>
@@ -244,6 +245,7 @@
           </div>
         </div>
       </div>
+      <div id="editor-texture-pane" class="editor-pane editor-texture-pane hidden" aria-hidden="true"></div>
     </div>
     </div>
     <div id="editor-global-find" class="editor-global-find hidden" role="search" aria-label="Search in files">
@@ -266,9 +268,25 @@
     </div>
     <div id="editor-modal" class="editor-modal hidden">
       <div class="editor-modal-backdrop"></div>
-      <div class="editor-modal-box">
+      <div class="editor-modal-box" role="dialog" aria-modal="true" aria-labelledby="editor-modal-message">
         <p id="editor-modal-message"></p>
+        <ul id="editor-modal-files" class="editor-modal-files hidden" aria-label="Files to apply"></ul>
         <input type="text" id="editor-modal-input" class="editor-modal-input hidden" placeholder="e.g. welcome" autocomplete="off" />
+        <div id="editor-modal-size" class="editor-modal-size hidden">
+          <span class="editor-modal-size-label">Size</span>
+          <div class="editor-modal-size-presets" role="group" aria-label="Size presets">
+            <button type="button" class="editor-tool-btn" data-size="16">16×16</button>
+            <button type="button" class="editor-tool-btn" data-size="32">32×32</button>
+            <button type="button" class="editor-tool-btn" data-size="64">64×64</button>
+            <button type="button" class="editor-tool-btn" data-size="128">128×128</button>
+          </div>
+          <div class="editor-modal-size-custom">
+            <input type="number" id="editor-modal-width" class="editor-modal-size-input" min="1" max="4096" aria-label="Width in pixels" />
+            <span aria-hidden="true">×</span>
+            <input type="number" id="editor-modal-height" class="editor-modal-size-input" min="1" max="4096" aria-label="Height in pixels" />
+            <span class="editor-modal-size-unit">px</span>
+          </div>
+        </div>
         <div id="editor-modal-location" class="editor-modal-location hidden"></div>
         <div class="editor-modal-actions">
           <button type="button" id="editor-modal-cancel" class="btn-download">Cancel</button>
@@ -288,6 +306,7 @@
       <div id="editor-create-actions" class="editor-toolbar-action-group">
         <button type="button" id="editor-toolbar-new-file" class="editor-tool-btn" title="Create a new unsaved file">New file</button>
         <button type="button" id="editor-toolbar-new-folder" class="editor-tool-btn" title="Create an empty folder">New folder</button>
+        <button type="button" id="editor-toolbar-new-png" class="editor-tool-btn" title="Create a new PNG texture and open it in the texture editor">New PNG</button>
       </div>
       <div id="editor-selection-actions" class="editor-toolbar-action-group hidden">
         <span id="editor-select-count" class="editor-select-count">0 selected</span>
@@ -311,7 +330,10 @@
 
   <script src="/js/main.js"></script>
   <script src="/editor/editor-state.js?v=20261020d"></script>
-  <script src="/editor/editor.js?v=20261026a"></script>
+  <script src="/editor/png-codec.js?v=20261030b"></script>
+  <script src="/editor/texture-model.js?v=20261030b"></script>
+  <script src="/editor/texture-editor.js?v=20261030b"></script>
+  <script src="/editor/editor.js?v=20261030b"></script>
   <script>
     (function () {
       var editorLanding = document.getElementById("editor-landing");

@@ -50,7 +50,7 @@ test("heartbeat keeps an idle plugin tunnel usable", async () => {
   const ws = await connect(token);
   await new Promise((resolve) => setTimeout(resolve, 180));
   const response = await fetch(`${baseUrl}/api/editor/session?token=${token}`);
-  assert.deepEqual(await response.json(), { valid: true, trusted: false, basePath: "", rootPath: "" });
+  assert.deepEqual(await response.json(), { valid: true, trusted: false, basePath: "", rootPath: "", capabilities: [] });
   ws.close();
 });
 
@@ -204,5 +204,100 @@ test("find without a query is rejected before reaching the plugin", async () => 
   const payload = await response.json();
   assert.equal(payload.success, false);
   assert.equal(sawRequest, false);
+  ws.close();
+});
+
+test("session info passes plugin capabilities through to the browser", async () => {
+  const token = "capabilities-session";
+  const ws = await connect(token, () => ({ basePath: "", rootPath: "/srv", trusted: true, capabilities: ["binary-files", 7] }));
+  const response = await fetch(`${baseUrl}/api/editor/session?token=${token}`);
+  assert.deepEqual((await response.json()).capabilities, ["binary-files"]);
+  ws.close();
+});
+
+test("file bytes are returned exactly, with staged and missing files told apart", async () => {
+  const token = "file-bytes-session";
+  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 255, 128]);
+  const requests = [];
+  const ws = await connect(token, (incoming) => {
+    requests.push(incoming);
+    if (incoming.payload.path === "missing.png") return { success: true, exists: false };
+    return { success: true, exists: true, staged: !incoming.payload.diskOnly, data: png.toString("base64") };
+  });
+
+  const staged = await fetch(`${baseUrl}/api/editor/file-bytes?token=${token}&path=plugins/Pack/stone.png`);
+  assert.equal(staged.status, 200);
+  assert.equal(staged.headers.get("x-editor-staged"), "1");
+  assert.deepEqual(Buffer.from(await staged.arrayBuffer()), png);
+  assert.equal(requests[0].type, "READ_FILE_BYTES");
+  assert.deepEqual(requests[0].payload, { path: "plugins/Pack/stone.png", diskOnly: false });
+
+  const disk = await fetch(`${baseUrl}/api/editor/file-bytes?token=${token}&path=plugins/Pack/stone.png&diskOnly=1`);
+  assert.equal(disk.headers.get("x-editor-staged"), null);
+  assert.equal(requests[1].payload.diskOnly, true);
+
+  const missing = await fetch(`${baseUrl}/api/editor/file-bytes?token=${token}&path=missing.png`);
+  assert.equal(missing.status, 404);
+  ws.close();
+});
+
+test("large file bytes are streamed from plugin-side chunks", async () => {
+  const token = "file-bytes-chunked-session";
+  const content = Buffer.alloc(700000);
+  for (let i = 0; i < content.length; i++) content[i] = (i * 31) % 256;
+  const encoded = content.toString("base64");
+  const chunkChars = 400000;
+  const total = Math.ceil(encoded.length / chunkChars);
+  const ws = await connect(token, (incoming) => {
+    if (incoming.type === "READ_FILE_BYTES") return { success: true, exists: true, data: null, dataRef: { id: "ref-1", total } };
+    const { seq } = incoming.payload;
+    return { id: "ref-1", seq, chunk: encoded.slice(seq * chunkChars, (seq + 1) * chunkChars) };
+  });
+  const response = await fetch(`${baseUrl}/api/editor/file-bytes?token=${token}&path=big.png`);
+  assert.equal(response.status, 200);
+  assert.ok(Buffer.from(await response.arrayBuffer()).equals(content));
+  ws.close();
+});
+
+test("binary edits are written with WRITE_FILE_BYTES when the plugin supports it", async () => {
+  const token = "binary-apply-session";
+  const requests = [];
+  const ws = await connect(token, (incoming) => {
+    requests.push(incoming);
+    if (incoming.type === "SESSION_INFO") return { basePath: "", rootPath: "", trusted: true, capabilities: ["binary-files"] };
+    return { success: true };
+  });
+  const response = await fetch(`${baseUrl}/api/editor/apply?token=${token}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ edits: [
+      { path: "plugins/Pack/a.yml", content: "a: 1\n" },
+      { path: "plugins/Pack/stone.png", data: "iVBORw0KGgo=", encoding: "base64" },
+    ] }),
+  });
+  assert.deepEqual(await response.json(), { success: true, message: "Saved successfully." });
+  const writes = requests.filter((r) => r.type !== "SESSION_INFO");
+  assert.equal(writes[0].type, "WRITE_FILE");
+  assert.equal(writes[1].type, "WRITE_FILE_BYTES");
+  assert.deepEqual(writes[1].payload, { path: "plugins/Pack/stone.png", data: "iVBORw0KGgo=" });
+  ws.close();
+});
+
+test("binary edits are refused rather than sent to a plugin that cannot take them", async () => {
+  const token = "binary-apply-old-plugin";
+  const types = [];
+  const ws = await connect(token, (incoming) => {
+    types.push(incoming.type);
+    return incoming.type === "SESSION_INFO" ? { basePath: "", rootPath: "", trusted: true } : { success: true };
+  });
+  const response = await fetch(`${baseUrl}/api/editor/apply?token=${token}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ edits: [{ path: "stone.png", data: "AAAA", encoding: "base64" }] }),
+  });
+  const payload = await response.json();
+  assert.equal(payload.success, false);
+  assert.match(payload.message, /too old/);
+  assert.deepEqual(types, ["SESSION_INFO"]);
   ws.close();
 });

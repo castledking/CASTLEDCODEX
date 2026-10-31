@@ -17,10 +17,12 @@
   var currentPath = "";
   var openFiles = {};  // relPath -> { content, dirty }
   var modifiedPaths = new Set();
+  var applyInProgress = false;
   var selectedPaths = new Set();  // relPaths selected via checkboxes in current dir
   var nodeEditorActive = false;
   var nodeSkriptPath = null;  // .sk path when in node mode (or "new-script.sk" for create new)
   var modalResolve = null;
+  var modalPreviousFocus = null;
   var demoManifest = null;  // { tree: { "": { folders, files }, ... }, content: { "path": "..." } } from /demo/manifest.json (built from demo/plugins/)
   var nodeGraph = { nodes: [], connections: [] };  // nodes: [{ id, type, content, x, y }], connections: [{ fromNode, toNode }]
   var nodeIdCounter = 0;
@@ -35,6 +37,9 @@
   var folderJumpSelectedIndex = -1;
   var findState = null;  // { query, caseSensitive, allMatches, currentIndex, markers, currentMarker, term } for the find/replace widget; term is the search term that produced the matches, a RegExp once the whitespace-tolerant pass took over
   var untitledCounter = 0;
+  var binaryFiles = false;  // plugin reads/writes raw bytes (READ_FILE_BYTES / WRITE_FILE_BYTES)
+  var textureEditor = null;
+  var imageOpenToken = 0;
 
   var NODE_PRESETS = {
     trigger: ["on load:", "on join:", "on quit:", "on break:", "on place:", "on chat:", "every 1 second:", "command /<text>:"],
@@ -145,6 +150,7 @@
       trusted = !!data.trusted;
       sessionBasePath = (data.basePath && String(data.basePath).trim()) || "";
       sessionRootPath = (data.rootPath && String(data.rootPath).trim()) || "";
+      binaryFiles = Array.isArray(data.capabilities) && data.capabilities.indexOf("binary-files") >= 0;
       return data;
     });
   }
@@ -203,10 +209,25 @@
     var confirmBtn = el("editor-modal-confirm");
     var inputEl = el("editor-modal-input");
     var locationEl = el("editor-modal-location");
+    var filesEl = el("editor-modal-files");
+    var sizeEl = el("editor-modal-size");
     if (!modal || !msgEl || !confirmBtn) return Promise.reject(new Error("Modal elements missing"));
+    if (sizeEl) {
+      sizeEl.classList.toggle("hidden", !options.pngSize);
+      if (options.pngSize) setupSizePicker(sizeEl, options.pngSize);
+    }
     msgEl.textContent = message;
     confirmBtn.textContent = confirmLabel || "OK";
     if (locationEl) locationEl.classList.add("hidden");
+    if (filesEl) {
+      filesEl.replaceChildren();
+      (options.files || []).forEach(function (path) {
+        var item = document.createElement("li");
+        item.textContent = path;
+        filesEl.appendChild(item);
+      });
+      filesEl.classList.toggle("hidden", !options.files || options.files.length === 0);
+    }
     if (inputEl) {
       inputEl.oninput = null;
       if (options.showInput) {
@@ -223,10 +244,42 @@
         inputEl.value = "";
       }
     }
+    modalPreviousFocus = document.activeElement;
     modal.classList.remove("hidden");
+    (options.showInput && inputEl ? inputEl : confirmBtn).focus();
     return new Promise(function (resolve) {
       modalResolve = resolve;
     });
+  }
+
+  /** Size presets and custom width/height for "New PNG"; keeps `size` ({ width, height }) up to date. */
+  function setupSizePicker(container, size) {
+    var widthInput = el("editor-modal-width");
+    var heightInput = el("editor-modal-height");
+    var presets = $$("[data-size]", container);
+    var sync = function () {
+      presets.forEach(function (btn) {
+        var n = parseInt(btn.dataset.size, 10);
+        btn.setAttribute("aria-pressed", n === size.width && n === size.height ? "true" : "false");
+      });
+    };
+    var read = function () {
+      size.width = Math.max(1, Math.min(4096, parseInt(widthInput.value, 10) || 1));
+      size.height = Math.max(1, Math.min(4096, parseInt(heightInput.value, 10) || 1));
+      sync();
+    };
+    widthInput.value = String(size.width);
+    heightInput.value = String(size.height);
+    widthInput.oninput = read;
+    heightInput.oninput = read;
+    presets.forEach(function (btn) {
+      btn.onclick = function () {
+        var n = parseInt(btn.dataset.size, 10);
+        widthInput.value = heightInput.value = String(n);
+        read();
+      };
+    });
+    sync();
   }
 
   /** Returns a Promise that resolves to the entered filename (without .sk) or null if cancelled. */
@@ -248,9 +301,12 @@
     var modal = el("editor-modal");
     if (modal) modal.classList.add("hidden");
     modalResolve = null;
+    if (modalPreviousFocus) modalPreviousFocus.focus();
+    modalPreviousFocus = null;
   }
 
   function switchToNodeEditor(skriptPath) {
+    hideTextureEditor();
     nodeEditorActive = true;
     nodeSkriptPath = skriptPath;
     var pane = document.getElementById("editor-pane");
@@ -271,6 +327,8 @@
   }
 
   function switchToFileEditor() {
+    hideTextureEditor();
+    captureNodeChanges();
     nodeEditorActive = false;
     nodeSkriptPath = null;
     var pane = document.getElementById("editor-pane");
@@ -290,6 +348,7 @@
   }
 
   function getCurrentOpenFilePath() {
+    if (textureEditor && textureEditor.isOpen()) return textureEditor.currentPath();
     var pane = el("editor-pane");
     var ta = el("editor-content");
     if (pane && !pane.classList.contains("hidden") && ta && ta.dataset.path) return ta.dataset.path;
@@ -316,9 +375,115 @@
     return apiGet("/api/editor/file-state?" + q).then(function (r) { return r.json(); });
   }
 
+  function base64FromBytes(bytes) {
+    var binary = "";
+    for (var i = 0; i < bytes.length; i += 0x8000) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    }
+    return btoa(binary);
+  }
+
+  function bytesFromBase64(text) {
+    var binary = atob(text);
+    var bytes = new Uint8Array(binary.length);
+    for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return bytes;
+  }
+
+  function sameBytes(a, b) {
+    if (!a || !b || a.length !== b.length) return false;
+    for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    return true;
+  }
+
+  /**
+   * Raw bytes of a file: { bytes, staged } or null when it does not exist. `diskOnly`
+   * ignores a version this session has queued for approval.
+   */
+  function loadFileBytes(path, diskOnly) {
+    if (isDemo) return Promise.reject(new Error("The demo has no image files to open."));
+    if (binaryFiles) {
+      var url = apiBase + "/api/editor/file-bytes?path=" + encodeURIComponent(path) + (diskOnly ? "&diskOnly=1" : "") +
+        "&token=" + encodeURIComponent(token);
+      return fetch(url, { credentials: "omit", cache: "no-store" }).then(function (res) {
+        if (res.status === 404) return null;
+        if (!res.ok) {
+          return res.json().catch(function () { return null; }).then(function (body) {
+            throw new Error((body && body.error) || ("Could not read " + path + " (" + res.status + ")"));
+          });
+        }
+        var staged = res.headers.get("x-editor-staged") === "1";
+        return res.arrayBuffer().then(function (buffer) { return { bytes: new Uint8Array(buffer), staged: staged }; });
+      });
+    }
+    // Plugins without byte reads: the download route returns the same bytes, though the
+    // plugin announces it in chat as a download.
+    return fetch(apiBase + "/api/editor/download?token=" + encodeURIComponent(token), {
+      method: "POST",
+      credentials: "omit",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ paths: [path] })
+    }).then(function (res) {
+      var type = res.headers.get("content-type") || "";
+      if (type.indexOf("application/json") >= 0) {
+        return res.json().then(function (data) {
+          if (data && data.success && data.data) return { bytes: bytesFromBase64(data.data), staged: false };
+          if (data && /not found/i.test(data.error || "")) return null;
+          throw new Error((data && data.error) || ("Could not read " + path));
+        });
+      }
+      if (!res.ok) throw new Error("Could not read " + path + " (" + res.status + ")");
+      return res.arrayBuffer().then(function (buffer) { return { bytes: new Uint8Array(buffer), staged: false }; });
+    });
+  }
+
+  function isImageEdit(edit) {
+    return edit.kind === "image";
+  }
+
+  /** Has the PNG on disk moved away from the version this editor started from? */
+  function imageChangedOnDisk(state, disk) {
+    var bytes = disk && disk.bytes;
+    // A version we queued that has since been approved in-game is ours, not an outside change.
+    if (bytes && state.pending && sameBytes(bytes, state.pendingBytes)) return false;
+    return state.baselineBytes ? !bytes || !sameBytes(bytes, state.baselineBytes) : !!bytes;
+  }
+
+  /** Images cannot be merged, so an outside change asks before overwriting instead of refusing. */
+  function verifyImageUnchanged(path, state) {
+    if (!binaryFiles) {
+      // Without byte reads only creation can be checked: never overwrite a file that appeared meanwhile.
+      if (!state.isNew || state.pending) return Promise.resolve();
+      return loadFiles(dirOf(path)).then(function (data) {
+        var name = baseName(path);
+        if ((data.files || []).indexOf(name) >= 0 || (data.folders || []).indexOf(name) >= 0) {
+          state.externalConflict = true;
+          updateTextureSaveState(path);
+          throw new Error(path + " already exists. Create the new texture under another name.");
+        }
+      });
+    }
+    return loadFileBytes(path, true).then(function (disk) {
+      if (!imageChangedOnDisk(state, disk)) return;
+      state.externalConflict = true;
+      updateTextureSaveState(path);
+      var message = disk
+        ? path + " changed on disk since you opened it. Overwrite it with your edited version?"
+        : path + " was deleted outside this editor. Save your edited version again?";
+      return showModal(message, disk ? "Overwrite" : "Save").then(function (ok) {
+        if (!ok) throw new Error("Not saved: " + path + " changed outside this editor.");
+        state.baselineBytes = disk ? disk.bytes : null;
+        state.isNew = !disk;
+      });
+    });
+  }
+
   function verifyNoExternalChanges(edits) {
     if (isDemo) return Promise.resolve();
-    return Promise.all(edits.map(function (edit) {
+    // Image checks may prompt, so they run one at a time after the text checks.
+    var images = edits.filter(isImageEdit);
+    var texts = edits.filter(function (edit) { return !isImageEdit(edit); });
+    return Promise.all(texts.map(function (edit) {
       var state = openFiles[edit.path];
       if (!state) return null;
       return loadDiskState(edit.path).then(function (disk) {
@@ -328,12 +493,71 @@
           throw new Error(edit.path + " changed outside this editor. Reload/reopen it and merge your changes before applying.");
         }
       });
+    })).then(function () {
+      return images.reduce(function (chain, edit) {
+        return chain.then(function () {
+          var state = openFiles[edit.path];
+          return state ? verifyImageUnchanged(edit.path, state) : null;
+        });
+      }, Promise.resolve());
+    });
+  }
+
+  /** Encodes the pixel snapshot of each image edit as PNG bytes (and base64 for the wire). */
+  function prepareImageEdits(edits) {
+    return Promise.all(edits.filter(isImageEdit).map(function (edit) {
+      return window.CastledPng.encode(edit.width, edit.height, edit.rgba).then(function (bytes) {
+        edit.bytes = bytes;
+        edit.data = base64FromBytes(bytes);
+      });
     }));
   }
 
+  function wireEdit(edit) {
+    return isImageEdit(edit)
+      ? { path: edit.path, data: edit.data, encoding: "base64" }
+      : { path: edit.path, content: edit.content };
+  }
+
+  /** Normalises an /upload response for one file into the /apply response shape. */
+  function uploadResult(res, path) {
+    if (res && res.staged) return { success: true, staged: true, message: res.message };
+    var failure = res && (res.results || []).filter(function (r) { return r.error; })[0];
+    if (!res || !res.success || failure) {
+      return { success: false, message: "Save failed: " + path + " (" + ((failure && failure.error) || (res && res.error) || "upload failed") + ")" };
+    }
+    return { success: true };
+  }
+
   function applyEdits(edits) {
-    return verifyNoExternalChanges(edits).then(function () {
-      return apiPost("/api/editor/apply", { edits: edits });
+    return prepareImageEdits(edits).then(function () {
+      return verifyNoExternalChanges(edits);
+    }).then(function () {
+      var images = edits.filter(isImageEdit);
+      if (!images.length || binaryFiles) return apiPost("/api/editor/apply", { edits: edits.map(wireEdit) });
+      // Older plugins take raw bytes only through upload: text goes through apply, PNGs through upload.
+      var results = [];
+      var texts = edits.filter(function (edit) { return !isImageEdit(edit); });
+      var chain = texts.length
+        ? apiPost("/api/editor/apply", { edits: texts.map(wireEdit) }).then(function (res) { results.push(res); })
+        : Promise.resolve();
+      images.forEach(function (edit) {
+        chain = chain.then(function () {
+          if (results.some(function (r) { return !r.success; })) return;
+          return apiPost("/api/editor/upload", {
+            dir: dirOf(edit.path),
+            files: [{ name: baseName(edit.path), data: edit.data }]
+          }).then(function (res) { results.push(uploadResult(res, edit.path)); });
+        });
+      });
+      return chain.then(function () {
+        var failed = results.filter(function (r) { return !r.success; });
+        if (failed.length) return { success: false, message: failed.map(function (r) { return r.message; }).join(" ") };
+        var staged = results.filter(function (r) { return r.staged; });
+        return staged.length
+          ? { success: true, staged: true, message: staged[0].message }
+          : { success: true, message: "Saved successfully." };
+      });
     });
   }
 
@@ -579,7 +803,7 @@
         var relPath = (path ? path + "/" : "") + name;
         row.dataset.path = relPath;
         row.innerHTML = '<input type="checkbox" class="file-tree-checkbox" aria-label="Select ' + escapeHtml(name) + '" />' +
-          "<span class=\"file-tree-icon\">📄</span><span class=\"file-tree-name\">" + escapeHtml(name) + "</span>";
+          "<span class=\"file-tree-icon\">" + (isImagePath(name) ? "🖼️" : "📄") + "</span><span class=\"file-tree-name\">" + escapeHtml(name) + "</span>";
         var cb = row.querySelector(".file-tree-checkbox");
         cb.checked = selectedPaths.has(relPath);
         if (selectedPaths.has(relPath)) row.classList.add("selected");
@@ -752,6 +976,9 @@
   }
 
   function openFile(relPath) {
+    if (isImagePath(relPath)) return openImageFile(relPath);
+    if (nodeEditorActive) switchToFileEditor();
+    hideTextureEditor();
     closeFind();
     if (openFiles[relPath]) {
       showEditorContent(relPath, openFiles[relPath].content);
@@ -896,8 +1123,16 @@
   function refreshOpenFile(path, notify) {
     var state = openFiles[path];
     if (!state) return Promise.resolve(false);
+    if (state.kind === "image") return refreshImageFile(path, state, notify);
     if (state.refreshPromise) return state.refreshPromise;
     state.refreshPromise = loadDiskState(path).then(function (disk) {
+      if (state.pending && disk.exists && disk.content === state.pendingContent) {
+        state.baseline = disk.content;
+        state.pending = false;
+        state.pendingContent = null;
+        state.externalConflict = false;
+        updateApplyButton();
+      }
       var changed = window.CastledEditorState.hasExternalChange(state.baseline, disk);
       if (!changed) return false;
 
@@ -932,8 +1167,16 @@
     var btn = el("editor-apply-btn");
     var count = modifiedPaths.size;
     if (btn) {
-      btn.disabled = count === 0;
-      btn.textContent = count > 0 ? "Apply changes (" + count + ")" : "Apply changes";
+      btn.disabled = applyInProgress || count === 0;
+      btn.textContent = applyInProgress ? "Applying changes…" : count > 0 ? "Apply changes (" + count + ")" : "Apply changes";
+    }
+    var status = el("editor-save-status");
+    if (status) {
+      var pendingCount = Object.keys(openFiles).filter(function (path) { return openFiles[path].pending; }).length;
+      var parts = [];
+      if (count) parts.push(count + " unsaved file" + (count === 1 ? "" : "s"));
+      if (pendingCount) parts.push(pendingCount + " awaiting in-game approval");
+      status.textContent = parts.join(" · ");
     }
   }
 
@@ -1218,7 +1461,9 @@
     menu.innerHTML = "";
     var isArchive = /\.(tar\.gz|tgz|zip|rar)$/i.test(path);
     var items = [];
-    if (!isFolder) {
+    if (!isFolder && isImagePath(path)) {
+      items.push({ label: "Edit texture", fn: function () { openImageFile(path); } });
+    } else if (!isFolder) {
       items.push({ label: "Open", fn: function () { openFile(path); } });
     } else {
       items.push({ label: "Open", fn: function () { navigateTo(path); } });
@@ -1267,6 +1512,224 @@
     if (menu) menu.classList.add("hidden");
   }
 
+  // ——— Texture editor (PNG files) ———
+
+  function isImagePath(path) {
+    return /\.png$/i.test(path || "");
+  }
+
+  function getTextureEditor() {
+    if (!textureEditor) {
+      textureEditor = window.CastledTextureEditor.create(el("editor-texture-pane"), {
+        onDocumentChange: function (session) { syncImageDirty(session.path); },
+        toast: showToast
+      });
+    }
+    return textureEditor;
+  }
+
+  function hideTextureEditor() {
+    if (textureEditor && textureEditor.isOpen()) textureEditor.close();
+  }
+
+  /** Leaves the node editor (keeping its edits) without showing the text pane. */
+  function leaveNodeEditor() {
+    if (!nodeEditorActive) return;
+    captureNodeChanges();
+    nodeEditorActive = false;
+    nodeSkriptPath = null;
+    var nodePane = el("editor-node-pane");
+    if (nodePane) {
+      nodePane.classList.add("hidden");
+      nodePane.setAttribute("aria-hidden", "true");
+    }
+    updateNodeToggleVisibility();
+  }
+
+  function syncImageDirty(path) {
+    var state = openFiles[path];
+    if (!state || state.kind !== "image") return;
+    state.dirty = state.doc.stateId !== state.savedStateId;
+    if (state.dirty) modifiedPaths.add(path);
+    else modifiedPaths.delete(path);
+    updateApplyButton();
+    updateTextureSaveState(path);
+  }
+
+  function updateTextureSaveState(path) {
+    var state = openFiles[path];
+    if (!textureEditor || !state || state.kind !== "image" || textureEditor.currentPath() !== path) return;
+    if (state.externalConflict) textureEditor.setSaveState("Changed on disk – applying will ask before overwriting", "conflict");
+    else if (state.dirty) textureEditor.setSaveState(state.isNew ? "New file – not saved yet" : "Unsaved changes", "dirty");
+    else if (state.pending) textureEditor.setSaveState("Awaiting in-game approval", "pending");
+    else textureEditor.setSaveState("Saved", "saved");
+  }
+
+  /** Reads the animation settings of `<texture>.png.mcmeta` for the live preview, if there is one. */
+  function loadAnimationMeta(path) {
+    var metaName = baseName(path) + ".mcmeta";
+    return loadFiles(dirOf(path)).then(function (data) {
+      if ((data.files || []).indexOf(metaName) < 0) return null;
+      return loadFile(path + ".mcmeta").then(function (text) {
+        var anim = JSON.parse(text).animation;
+        if (!anim || typeof anim !== "object") return null;
+        return {
+          frametime: anim.frametime > 0 ? anim.frametime : 1,
+          frames: Array.isArray(anim.frames) ? anim.frames : null,
+          height: anim.height > 0 ? anim.height : null
+        };
+      });
+    }).catch(function () { return null; });
+  }
+
+  function newImageState(path, doc, baselineBytes, baselineImage, animation) {
+    return {
+      kind: "image",
+      doc: doc,
+      dirty: false,
+      pending: false,
+      pendingBytes: null,
+      externalConflict: false,
+      baselineBytes: baselineBytes,
+      savedStateId: doc.stateId,
+      isNew: !baselineBytes,
+      session: { path: path, doc: doc, baseline: baselineImage, animation: animation }
+    };
+  }
+
+  function openImageFile(relPath) {
+    closeFind();
+    leaveNodeEditor();
+    el("editor-pane").classList.add("hidden");
+    el("editor-workspace").classList.remove("hidden");
+    var editor = getTextureEditor();
+    var openToken = ++imageOpenToken;
+    var existing = openFiles[relPath];
+    if (existing && existing.kind === "image") {
+      editor.open(existing.session);
+      updateTextureSaveState(relPath);
+      refreshOpenFile(relPath, true);
+      return Promise.resolve(existing);
+    }
+    editor.showPlaceholder(relPath, "Loading " + baseName(relPath) + "…");
+    var bytesPromise = loadFileBytes(relPath, false).then(function (file) {
+      if (!file) throw new Error("the file no longer exists.");
+      // The version this session has queued for approval is shown, but the disk
+      // version stays the baseline that saves are checked against.
+      if (!file.staged) return { shown: file.bytes, disk: file.bytes };
+      return loadFileBytes(relPath, true).then(function (disk) {
+        return { shown: file.bytes, disk: disk ? disk.bytes : null, pending: file.bytes };
+      });
+    });
+    return Promise.all([bytesPromise, loadAnimationMeta(relPath)]).then(function (results) {
+      var files = results[0];
+      return Promise.all([
+        window.CastledPng.decode(files.shown),
+        files.disk && files.disk !== files.shown ? window.CastledPng.decode(files.disk).catch(function () { return null; }) : null
+      ]).then(function (images) {
+        if (openToken !== imageOpenToken) return null;
+        var shown = images[0];
+        var doc = new window.CastledTexture.TextureDocument(shown.width, shown.height, shown.data);
+        var baselineImage = files.disk === files.shown ? { width: shown.width, height: shown.height, data: shown.data } : images[1];
+        var state = newImageState(relPath, doc, files.disk, baselineImage, results[1]);
+        if (files.pending) {
+          state.pending = true;
+          state.pendingBytes = files.pending;
+        }
+        openFiles[relPath] = state;
+        editor.open(state.session);
+        syncImageDirty(relPath);
+        return state;
+      });
+    }).catch(function (err) {
+      if (openToken !== imageOpenToken) return null;
+      editor.showPlaceholder(relPath, "Could not open " + baseName(relPath) + ": " + err.message);
+      return null;
+    });
+  }
+
+  function refreshImageFile(path, state, notify) {
+    // Without byte reads every check would be announced in chat as a download.
+    if (!binaryFiles || isDemo) return Promise.resolve(false);
+    if (state.refreshPromise) return state.refreshPromise;
+    state.refreshPromise = loadFileBytes(path, true).then(function (disk) {
+      var bytes = disk && disk.bytes;
+      if (bytes && state.pending && sameBytes(bytes, state.pendingBytes)) {
+        // Our queued version was approved in-game.
+        state.baselineBytes = bytes;
+        state.pending = false;
+        state.pendingBytes = null;
+        state.isNew = false;
+        state.externalConflict = false;
+        updateApplyButton();
+        updateTextureSaveState(path);
+        return window.CastledPng.decode(bytes).then(function (image) {
+          state.session.baseline = image;
+          if (textureEditor && textureEditor.currentSession() === state.session) textureEditor.setBaseline(image);
+          return false;
+        });
+      }
+      if (!imageChangedOnDisk(state, disk)) return false;
+      if (state.dirty || state.pending || !bytes) {
+        state.externalConflict = true;
+        updateTextureSaveState(path);
+        if (notify) showToast(path + (bytes ? " changed" : " was deleted") + " outside this editor. Your version was kept; applying will ask before overwriting.");
+        return false;
+      }
+      return window.CastledPng.decode(bytes).then(function (image) {
+        // Swapped in as an undo step, so nothing drawn here is ever lost.
+        state.doc.replacePixels("Reload from disk", image.width, image.height, image.data);
+        state.savedStateId = state.doc.stateId;
+        state.baselineBytes = bytes;
+        state.externalConflict = false;
+        state.session.baseline = image;
+        if (textureEditor && textureEditor.currentSession() === state.session) textureEditor.setBaseline(image);
+        syncImageDirty(path);
+        if (notify) showToast("Reloaded external changes to " + path + ".");
+        return true;
+      });
+    }).catch(function (err) {
+      if (notify) showToast("Could not check " + path + " for external changes: " + err.message);
+      return false;
+    }).finally(function () {
+      state.refreshPromise = null;
+    });
+    return state.refreshPromise;
+  }
+
+  /** "New PNG": asks for a name and size, then opens a transparent texture that is created on Apply. */
+  function createPng(suggestedName) {
+    var size = { width: 16, height: 16 };
+    return showModal("New PNG texture in /" + (currentPath || ""), "Create", {
+      showInput: true,
+      inputValue: suggestedName || "texture.png",
+      inputPlaceholder: "name.png",
+      pngSize: size
+    }).then(function (input) {
+      if (input === false || input === undefined) return;
+      var name = validEntryName(input);
+      if (!name) return showToast("Enter a file name without slashes.");
+      if (!/\.png$/i.test(name)) name += ".png";
+      var path = currentPath ? currentPath + "/" + name : name;
+      if (size.width * size.height > window.CastledPng.MAX_PIXELS) return showToast("Textures can be at most 4096×4096.");
+      return loadFiles(currentPath).then(function (data) {
+        if (openFiles[path] || (data.files || []).indexOf(name) >= 0 || (data.folders || []).indexOf(name) >= 0) {
+          showToast(name + " already exists here. Choose another name, or open it to edit it.");
+          return createPng(name);
+        }
+        var doc = new window.CastledTexture.TextureDocument(size.width, size.height);
+        var state = newImageState(path, doc, null, null, null);
+        // Unsaved until applied, even before anything is drawn: Apply creates the file.
+        state.savedStateId = -1;
+        openFiles[path] = state;
+        syncImageDirty(path);
+        return openImageFile(path);
+      });
+    }).catch(function (err) {
+      showToast("Could not create the texture: " + err.message);
+    });
+  }
+
   // ——— File operations (rename / move / delete / duplicate / archive / unarchive / download) ———
 
   function fullPath(rel) {
@@ -1300,6 +1763,7 @@
       directory: currentPath
     };
     modifiedPaths.add(temporaryPath);
+    hideTextureEditor();
     el("editor-path").textContent = "Untitled";
     el("editor-pane").classList.remove("hidden");
     el("editor-workspace").classList.remove("hidden");
@@ -1428,6 +1892,7 @@
     var currentOpen = getCurrentOpenFilePath();
     if (currentOpen && paths.some(function (p) { return currentOpen === p || currentOpen.indexOf(p + "/") === 0; })) {
       el("editor-pane").classList.add("hidden");
+      hideTextureEditor();
     }
   }
 
@@ -1865,6 +2330,7 @@
     }
     wire("editor-toolbar-new-file", newUntitledFile);
     wire("editor-toolbar-new-folder", createFolder);
+    wire("editor-toolbar-new-png", function () { createPng(); });
     wire("editor-toolbar-new-folder-with-items", createFolderWithItems);
     wire("editor-toolbar-archive", function () { archivePaths(); });
     wire("editor-toolbar-download", function () { downloadPaths(); });
@@ -1901,54 +2367,107 @@
   }
 
   function doApply() {
-    nameUntitledFiles().then(function (ready) {
-      if (ready) applyNamedChanges();
+    // This includes naming/confirmation: repeated shortcuts must not replace the
+    // active modal's resolver or start overlapping writes.
+    if (applyInProgress || modalResolve) return;
+    applyInProgress = true;
+    updateApplyButton();
+    return nameUntitledFiles().then(function (ready) {
+      if (ready) return applyNamedChanges();
     }).catch(function (err) {
-      showToast("Could not name new file: " + err.message);
+      showToast("Could not apply changes: " + err.message);
+    }).finally(function () {
+      applyInProgress = false;
+      updateApplyButton();
     });
   }
 
+  function captureNodeChanges() {
+    if (nodeEditorActive && nodeSkriptPath && modifiedPaths.has(nodeSkriptPath)) {
+      if (!openFiles[nodeSkriptPath]) openFiles[nodeSkriptPath] = { content: "", baseline: null, dirty: false, pending: false, externalConflict: false };
+      openFiles[nodeSkriptPath].content = nodeGraphToSkriptText();
+      openFiles[nodeSkriptPath].dirty = true;
+    }
+  }
+
   function applyNamedChanges() {
+    captureNodeChanges();
+    if (textureEditor) textureEditor.commitPending();
     var edits = [];
     modifiedPaths.forEach(function (path) {
       var state = openFiles[path];
-      if (state && state.dirty) edits.push({ path: path, content: state.content });
+      if (!state || !state.dirty) return;
+      if (state.kind === "image") edits.push(imageEdit(path, state));
+      else edits.push({ path: path, content: state.content });
     });
-    if (nodeEditorActive && nodeSkriptPath && modifiedPaths.has(nodeSkriptPath)) {
-      var generated = nodeGraphToSkriptText();
-      if (!openFiles[nodeSkriptPath]) openFiles[nodeSkriptPath] = { content: "", baseline: null, dirty: false, pending: false, externalConflict: false };
-      openFiles[nodeSkriptPath].content = generated;
-      var idx = edits.findIndex(function (e) { return e.path === nodeSkriptPath; });
-      if (idx >= 0) edits[idx].content = generated;
-      else edits.push({ path: nodeSkriptPath, content: generated });
-    }
     if (edits.length === 0) return;
+    var confirmed = edits.length > 1
+      ? showModal("Apply changes to these " + edits.length + " files?", "Apply " + edits.length + " files", {
+        files: edits.map(function (edit) { return edit.path; })
+      })
+      : Promise.resolve(true);
+    return confirmed.then(function (ok) {
+      if (!ok) return;
+      return saveEdits(edits);
+    });
+  }
+
+  /** A save request for a PNG: the flattened pixels as they are right now. */
+  function imageEdit(path, state) {
+    var doc = state.doc;
+    return { path: path, kind: "image", stateId: doc.stateId, width: doc.width, height: doc.height, rgba: doc.composite() };
+  }
+
+  function acknowledgeImageEdit(edit, state, staged) {
+    state.pending = !!staged;
+    state.pendingBytes = staged ? edit.bytes : null;
+    if (!staged) {
+      state.baselineBytes = edit.bytes || null;
+      state.isNew = false;
+      state.session.baseline = { width: edit.width, height: edit.height, data: edit.rgba };
+      if (textureEditor && textureEditor.currentSession() === state.session) textureEditor.setBaseline(state.session.baseline);
+    }
+    // Pixels painted after the snapshot was taken are still unsaved.
+    state.savedStateId = edit.stateId;
+    state.externalConflict = false;
+    syncImageDirty(edit.path);
+  }
+
+  function acknowledgeEdits(edits, staged) {
+    // The request owns a snapshot. Text entered after that snapshot is still
+    // unsaved, even when its older version was successfully written or queued.
+    captureNodeChanges();
+    edits.forEach(function (edit) {
+      var state = openFiles[edit.path];
+      if (!state) return;
+      if (isImageEdit(edit)) return acknowledgeImageEdit(edit, state, staged);
+      if (!staged) state.baseline = edit.content;
+      state.pending = !!staged;
+      state.pendingContent = staged ? edit.content : null;
+      state.externalConflict = false;
+      state.dirty = state.content !== edit.content;
+      if (state.dirty) modifiedPaths.add(edit.path);
+      else modifiedPaths.delete(edit.path);
+    });
+    updateApplyButton();
+  }
+
+  function saveEdits(edits) {
     if (isDemo) {
-      edits.forEach(function (e) {
-        openFiles[e.path] = { content: e.content, baseline: e.content, dirty: false, pending: false, externalConflict: false };
-        modifiedPaths.delete(e.path);
-      });
-      updateApplyButton();
+      acknowledgeEdits(edits, false);
       // The active CodeMirror document already contains the saved text. Replacing
       // it with setValue() here would reset the cursor and scroll position.
       showToast("Changes applied (demo – not saved to server).");
       return;
     }
-    var btn = el("editor-apply-btn");
-    if (btn) btn.disabled = true;
-    applyEdits(edits).then(function (res) {
+    var created = edits.some(function (edit) {
+      var state = openFiles[edit.path];
+      return state && (state.kind === "image" ? state.isNew : state.baseline === null);
+    });
+    return applyEdits(edits).then(function (res) {
       if (res.success) {
-        edits.forEach(function (e) {
-          var s = openFiles[e.path];
-          if (s) {
-            s.dirty = false;
-            s.pending = !!res.staged;
-            s.externalConflict = false;
-            if (!res.staged) s.baseline = e.content;
-          }
-          modifiedPaths.delete(e.path);
-        });
-        updateApplyButton();
+        acknowledgeEdits(edits, res.staged);
+        if (created && !res.staged) renderFileTree(currentPath, el("file-tree-list"));
         // Keep the active CodeMirror document untouched so Ctrl+S / Apply Changes
         // preserves the user's cursor, selection, and viewport.
         // The plugin decides whether the write landed or is waiting on approval, so
@@ -1960,8 +2479,6 @@
       }
     }).catch(function (err) {
       showToast("Error: " + err.message);
-    }).finally(function () {
-      if (btn) btn.disabled = false;
     });
   }
 
@@ -2555,6 +3072,13 @@
       hideModal();
     });
     if (modalBackdrop) modalBackdrop.addEventListener("click", function () { if (modalResolve) { var r = modalResolve; modalResolve = null; r(false); } hideModal(); });
+    var modalInput = el("editor-modal-input");
+    if (modalInput) modalInput.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && !e.isComposing && modalConfirm) {
+        e.preventDefault();
+        modalConfirm.click();
+      }
+    });
 
     var initialPath = getPathFromHash();
     if (!isDemo && !initialPath && sessionBasePath && sessionBasePath.trim()) {
@@ -2914,6 +3438,13 @@
     initGlobalFind();
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") {
+        if (modalResolve) {
+          e.preventDefault();
+          var resolve = modalResolve;
+          hideModal();
+          resolve(false);
+          return;
+        }
         if (globalFindState) {
           e.preventDefault();
           closeGlobalFind();
@@ -2925,6 +3456,8 @@
           return;
         }
       }
+      // Drawing shortcuts while a texture is open (never while a dialog is waiting for an answer).
+      if (!modalResolve && textureEditor && textureEditor.isOpen() && textureEditor.handleKeydown(e)) return;
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === "f" || e.key === "F")) {
         e.preventDefault();
         toggleGlobalFind();
@@ -2962,6 +3495,21 @@
         var workspace = el("editor-workspace");
         if (workspace && !workspace.classList.contains("hidden")) doApply();
       }
+    });
+    document.addEventListener("keyup", function (e) {
+      if (textureEditor) textureEditor.handleKeyup(e);
+    });
+    document.addEventListener("paste", function (e) {
+      if (!modalResolve && textureEditor && textureEditor.isOpen()) textureEditor.handlePaste(e);
+    });
+    window.addEventListener("blur", function () {
+      if (textureEditor) textureEditor.resetKeys();
+    });
+    // Unsaved work lives only in this tab; ask before a reload or close throws it away.
+    window.addEventListener("beforeunload", function (e) {
+      if (!modifiedPaths.size) return;
+      e.preventDefault();
+      e.returnValue = "";
     });
     window.addEventListener("focus", function () { refreshCurrentFile(true); });
     document.addEventListener("visibilitychange", function () {

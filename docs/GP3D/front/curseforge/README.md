@@ -102,6 +102,7 @@ Enforce a minimum distance between top-level claims to prevent claim spam and ov
 *   `/trustlist` now shows inherited permissions
 *   Manage trust uses `/managetrust` and `griefprevention.managetrust`. Permission-node trust uses `/permissiontrust <permission> <access|container|build|manage>` or `/aclaim trust permission <permission> <type>`. It requires `griefprevention.permissiontrust`, inherited by `griefprevention.adminclaims`; bare dotted nodes and bracketed `[permission.node]` targets are accepted.
 *   Split the `griefprevention.eavesdrop` permission to `griefprevention.eavesdrop.pm` & `griefprevention.eavesdrop.softmute` for more granular permission control
+*   Soft-muted players' messages are now blocked on DiscordSRV's side too, so they no longer leak into Discord chat
 *   Various bug fixes and quality-of-life improvements
 *   Full compatibility with original GriefPrevention features
 *   Works with Spigot, Paper, Purpur, and Folia

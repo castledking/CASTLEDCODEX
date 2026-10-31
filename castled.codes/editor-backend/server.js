@@ -200,14 +200,10 @@ function sanitizeFilename(name) {
   return String(name || "").replace(/[\r\n"\\]/g, "").trim() || "download.bin";
 }
 
-// Large downloads arrive as a manifest plus lazily fetched base64 chunks, so the
+// Large payloads arrive as a manifest plus lazily fetched base64 chunks, so the
 // browser gets real streamed bytes and the backend never holds the whole blob.
-async function sendDownloadStream(token, payload, res) {
-  if (!payload.dataRef || payload.dataRef.id == null) return false;
-  const { id, total } = payload.dataRef;
-
-  res.setHeader("Content-Type", payload.archive ? "application/gzip" : "application/octet-stream");
-  res.setHeader("Content-Disposition", `attachment; filename="${sanitizeFilename(payload.filename)}"`);
+async function streamDataRef(token, dataRef, res) {
+  const { id, total } = dataRef;
   res.setHeader("X-Accel-Buffering", "no");
   res.flushHeaders();
 
@@ -222,6 +218,13 @@ async function sendDownloadStream(token, payload, res) {
     if (!ok) await new Promise((resolve) => res.once("drain", resolve));
   }
   res.end();
+}
+
+async function sendDownloadStream(token, payload, res) {
+  if (!payload.dataRef || payload.dataRef.id == null) return false;
+  res.setHeader("Content-Type", payload.archive ? "application/gzip" : "application/octet-stream");
+  res.setHeader("Content-Disposition", `attachment; filename="${sanitizeFilename(payload.filename)}"`);
+  await streamDataRef(token, payload.dataRef, res);
   return true;
 }
 
@@ -502,6 +505,7 @@ app.get("/api/editor/session", async (req, res) => {
     let basePath = "";
     let rootPath = "";
     let trusted = false;
+    let capabilities = [];
     try {
       const resp = await sendToPlugin(token, "SESSION_INFO", {});
       basePath = (resp && resp.basePath) || "";
@@ -509,11 +513,13 @@ app.get("/api/editor/session", async (req, res) => {
       // Untrusted sessions queue their changes for /sm applyedits, so the editor
       // needs to know in order to show the trust banner.
       trusted = !!(resp && resp.trusted);
+      // Features newer plugins add (e.g. "binary-files"); older ones send none.
+      capabilities = capabilitiesOf(resp);
     } catch (e) {
       // Plugin connected but didn't answer; fall back to empty base path.
       console.error("Session info error:", e.message);
     }
-    res.json({ valid: true, trusted, basePath, rootPath });
+    res.json({ valid: true, trusted, basePath, rootPath, capabilities });
   } else {
     res.json({ valid: false });
   }
@@ -568,6 +574,36 @@ app.get("/api/editor/file-state", async (req, res) => {
   }
 });
 
+// Exact file bytes (PNG textures). Plain reads like this one are not announced in
+// chat, unlike /download. Requires a plugin advertising "binary-files".
+app.get("/api/editor/file-bytes", async (req, res) => {
+  const token = req.query.token;
+  const path = (req.query.path || "").trim();
+  if (!token || !path) return res.status(400).json({ error: "Missing token or path" });
+  const diskOnly = req.query.diskOnly === "1" || req.query.diskOnly === "true";
+
+  try {
+    const response = await sendToPlugin(token, "READ_FILE_BYTES", { path, diskOnly }, 30000);
+    if (!response || response.success === false) {
+      return res.status(502).json({ error: (response && response.error) || "Read failed" });
+    }
+    if (!response.exists) return res.status(404).json({ exists: false });
+    res.setHeader("Content-Type", "application/octet-stream");
+    res.setHeader("Cache-Control", "no-store");
+    // The author's version that is still waiting on /sm applyedits.
+    if (response.staged) res.setHeader("X-Editor-Staged", "1");
+    if (response.dataRef && response.dataRef.id != null) {
+      await streamDataRef(token, response.dataRef, res);
+      return;
+    }
+    res.end(Buffer.from(response.data || "", "base64"));
+  } catch (e) {
+    console.error("Read file bytes error:", e.message);
+    if (res.headersSent) { res.destroy(); return; }
+    res.status(502).json({ error: "Error reading file: " + e.message });
+  }
+});
+
 // ——— Apply edits (browser -> plugin)
 app.post("/api/editor/apply", async (req, res) => {
   const token = req.query.token;
@@ -583,12 +619,18 @@ app.post("/api/editor/apply", async (req, res) => {
     // plugin can audit each file separately.
     const staged = [];
     const failed = [];
+    const binary = edits.some((edit) => edit && edit.encoding === "base64");
+    if (binary && !(await getHostInfo(token)).capabilities.includes("binary-files")) {
+      return res.json({ success: false, message: "Save failed: this server's ServerManager is too old to save images through apply. Update the plugin." });
+    }
 
     for (const edit of edits) {
       if (!edit.path) continue;
       // Diffing and atomically replacing a large config can legitimately take
       // longer than ordinary metadata requests. Keep this budget local to writes.
-      const result = await sendToPlugin(token, "WRITE_FILE", { path: edit.path, content: edit.content || "" }, 30000);
+      const result = edit.encoding === "base64"
+        ? await sendToPlugin(token, "WRITE_FILE_BYTES", { path: edit.path, data: edit.data || "" }, 60000)
+        : await sendToPlugin(token, "WRITE_FILE", { path: edit.path, content: edit.content || "" }, 30000);
       // An untrusted session queues the write for in-game approval instead of applying it.
       if (result && result.staged) staged.push({ path: edit.path, message: result.message });
       else if (result && result.success === false) failed.push({ path: edit.path, error: result.error || "Write failed" });
@@ -668,21 +710,31 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+function capabilitiesOf(resp) {
+  return Array.isArray(resp && resp.capabilities) ? resp.capabilities.filter((c) => typeof c === "string") : [];
+}
+
 async function getHostInfo(token) {
   if (hostInfoCache.has(token)) return hostInfoCache.get(token);
   let rootPath = "";
+  let capabilities = [];
+  let answered = false;
   try {
     const resp = await sendToPlugin(token, "SESSION_INFO", {});
     rootPath = (resp && resp.rootPath) || "";
+    capabilities = capabilitiesOf(resp);
+    answered = true;
   } catch (e) {
     // Diagnostics only; a missing answer just means a less specific hint.
   }
   const info = {
     rootPath,
+    capabilities,
     windows: /^[A-Za-z]:/.test(rootPath),
     oneDrive: /onedrive/i.test(rootPath)
   };
-  hostInfoCache.set(token, info);
+  // Do not remember a timeout as "no capabilities" for the rest of the tunnel's life.
+  if (answered) hostInfoCache.set(token, info);
   return info;
 }
 
