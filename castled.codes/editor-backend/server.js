@@ -95,6 +95,37 @@ server.on("upgrade", (req, socket, head) => {
 
 // Active plugin connections: token -> { ws, pendingRequests }
 const plugins = new Map();
+// Deliberately ended tokens must not reconnect like a dropped network tunnel.
+const endedSessions = new Map();
+const ENDED_SESSION_TTL_MS = 24 * 60 * 60 * 1000;
+function sessionEnd(token) {
+  const ended = endedSessions.get(token);
+  if (ended && Date.now() - ended.at > ENDED_SESSION_TTL_MS) {
+    endedSessions.delete(token);
+    return null;
+  }
+  return ended;
+}
+
+function endSession(token, closed = true) {
+  endedSessions.set(token, { closed, at: Date.now() });
+  const plugin = plugins.get(token);
+  plugins.delete(token);
+  hostInfoCache.delete(token);
+  for (const [id, request] of pendingRequests) {
+    if (request.token !== token) continue;
+    clearTimeout(request.timeout);
+    pendingRequests.delete(id);
+    request.reject(new Error(closed ? "Session closed" : "Session expired"));
+  }
+  if (plugin?.ws.readyState === WebSocket.OPEN) plugin.ws.close(closed ? 4000 : 4001, closed ? "Session closed" : "Session expired");
+}
+
+app.use("/api/editor", (req, res, next) => {
+  const ended = sessionEnd(req.query.token);
+  if (!ended || req.path === "/session" || req.path === "/session/close") return next();
+  res.status(410).json({ success: false, closed: ended.closed, expired: !ended.closed, error: ended.closed ? "Session closed" : "Session expired" });
+});
 
 // Pending request callbacks: reqId -> { resolve, reject, timeout }
 const pendingRequests = new Map();
@@ -105,6 +136,11 @@ wss.on("connection", (ws, req) => {
 
   if (!token) {
     ws.close(1008, "Missing token");
+    return;
+  }
+  const ended = sessionEnd(token);
+  if (ended) {
+    ws.close(ended.closed ? 4000 : 4001, ended.closed ? "Session closed" : "Session expired");
     return;
   }
 
@@ -134,11 +170,15 @@ wss.on("connection", (ws, req) => {
     }
   });
 
-  ws.on("close", () => {
+  ws.on("close", (code) => {
     console.log(`Plugin disconnected: ${token}`);
     // A reconnect may already have replaced this socket. Never let the stale
     // socket's delayed close event remove the new tunnel.
     if (plugins.get(token)?.ws === ws) {
+      if (code === 4000 || code === 4001) {
+        endSession(token, code === 4000);
+        return;
+      }
       plugins.delete(token);
       hostInfoCache.delete(token);
     }
@@ -148,6 +188,7 @@ wss.on("connection", (ws, req) => {
 // Keep otherwise-idle tunnels alive through reverse proxies/NAT, and promptly
 // discard half-open sockets so the plugin can reconnect the same token.
 const heartbeat = setInterval(() => {
+  for (const token of endedSessions.keys()) sessionEnd(token);
   for (const { ws } of plugins.values()) {
     if (ws.isAlive === false) {
       ws.terminate();
@@ -167,6 +208,7 @@ function getConnectedPlugin(token) {
 async function waitForPlugin(token, timeoutMs) {
   const deadline = Date.now() + timeoutMs;
   do {
+    if (sessionEnd(token)) throw new Error("Session ended");
     const plugin = getConnectedPlugin(token);
     if (plugin) return plugin;
     await new Promise((resolve) => setTimeout(resolve, 100));
@@ -177,6 +219,7 @@ async function waitForPlugin(token, timeoutMs) {
 // Helper to send request to plugin and wait for response. Brief disconnects are
 // hidden from the browser while the plugin reconnects with the same token.
 async function sendToPlugin(token, type, payload, timeoutMs = 10000) {
+  if (sessionEnd(token)) throw new Error("Session ended");
   const plugin = getConnectedPlugin(token) || await waitForPlugin(token, WS_RECONNECT_GRACE_MS);
   return new Promise((resolve, reject) => {
 
@@ -186,7 +229,7 @@ async function sendToPlugin(token, type, payload, timeoutMs = 10000) {
       reject(new Error("Plugin request timed out"));
     }, timeoutMs);
 
-    pendingRequests.set(reqId, { resolve, reject, timeout });
+    pendingRequests.set(reqId, { resolve, reject, timeout, token });
 
     plugin.ws.send(JSON.stringify({ type, reqId, payload }));
   });
@@ -499,6 +542,8 @@ app.post("/api/editor/session", async (req, res) => {
 app.get("/api/editor/session", async (req, res) => {
   const token = req.query.token;
   if (!token) return res.status(400).json({ valid: false });
+  const ended = sessionEnd(token);
+  if (ended) return res.json({ valid: false, closed: ended.closed, expired: !ended.closed });
   
   // Check if plugin is connected
   if (getConnectedPlugin(token)) {
@@ -506,6 +551,9 @@ app.get("/api/editor/session", async (req, res) => {
     let rootPath = "";
     let trusted = false;
     let capabilities = [];
+    let branding;
+    let openPath;
+    let pending = 0;
     try {
       const resp = await sendToPlugin(token, "SESSION_INFO", {});
       basePath = (resp && resp.basePath) || "";
@@ -515,13 +563,52 @@ app.get("/api/editor/session", async (req, res) => {
       trusted = !!(resp && resp.trusted);
       // Features newer plugins add (e.g. "binary-files"); older ones send none.
       capabilities = capabilitiesOf(resp);
+      if (resp?.branding && typeof resp.branding.name === "string") {
+        const icon = resp.branding.icon;
+        branding = {
+          name: resp.branding.name.slice(0, 100),
+          icon: typeof icon === "string" && icon.length <= 700000 && /^data:image\/png;base64,[a-zA-Z0-9+/=]+$/.test(icon) ? icon : null
+        };
+      }
+      if (typeof resp?.openPath === "string") openPath = resp.openPath;
+      pending = Number.isInteger(resp?.pending) ? resp.pending : 0;
     } catch (e) {
       // Plugin connected but didn't answer; fall back to empty base path.
       console.error("Session info error:", e.message);
     }
-    res.json({ valid: true, trusted, basePath, rootPath, capabilities });
+    // Keep the legacy response unchanged when a plugin does not send these fields.
+    const response = { valid: true, trusted, basePath, rootPath, capabilities };
+    if (branding) response.branding = branding;
+    if (openPath) response.openPath = openPath;
+    if (pending) response.pending = pending;
+    const endedNow = sessionEnd(token);
+    if (endedNow) return res.json({ valid: false, closed: endedNow.closed, expired: !endedNow.closed });
+    res.json(response);
   } else {
     res.json({ valid: false });
+  }
+});
+
+app.post("/api/editor/session/close", async (req, res) => {
+  const token = req.query.token;
+  if (!token) return res.status(400).json({ success: false, error: "Missing token" });
+  if (sessionEnd(token)) return res.json({ success: true, closed: true });
+  if (!getConnectedPlugin(token)) return res.status(409).json({ success: false, error: "Server disconnected. Try closing the session again shortly." });
+  try {
+    const host = await sendToPlugin(token, "SESSION_INFO", {});
+    if (capabilitiesOf(host).includes("session-control")) {
+      const result = await sendToPlugin(token, "CLOSE_SESSION", {});
+      if (result?.success !== true) return res.status(502).json({ success: false, error: "Server did not confirm closing the session" });
+    } else {
+      return res.status(409).json({ success: false, error: "Update the ServerManager plugin to close sessions here. This version cannot revoke the server's token or discard its queued changes." });
+    }
+    // The server has removed the token and discarded queued changes. Refuse
+    // future traffic and reconnects for that token on this side as well.
+    endSession(token);
+    res.json({ success: true, closed: true });
+  } catch (error) {
+    if (sessionEnd(token)?.closed) return res.json({ success: true, closed: true });
+    res.status(502).json({ success: false, error: error.message });
   }
 });
 

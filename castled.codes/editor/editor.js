@@ -10,6 +10,11 @@
   var server = null;
   var apiBase = null;
   var trusted = false;
+  var sessionEnded = false;
+  var closingSession = false;
+  var sessionStatusTimer = null;
+  var sessionStatusPromise = null;
+  var serverPendingCount = 0;
   var isDemo = false;
   var sessionBasePath = "";
   var sessionRootPath = "";  // absolute container path of the session's plugins root (e.g. /home/container/plugins)
@@ -125,10 +130,23 @@
 
   function apiGet(path) {
     var url = apiBase + path + (path.indexOf("?") >= 0 ? "&" : "?") + "token=" + encodeURIComponent(token);
-    return fetch(url, { credentials: "omit" }).then(function (r) {
-      if (!r.ok) throw new Error(r.status + " " + r.statusText);
-      return r;
-    });
+    return fetch(url, { credentials: "omit" }).then(checkApiResponse);
+  }
+
+  function checkApiResponse(response) {
+    if (response.status === 410) {
+      return response.json().then(function (data) {
+        showSessionEnded(!!data.closed);
+        throw new Error(data.closed ? "Session closed" : "Session expired");
+      });
+    }
+    if (!response.ok) {
+      if (response.headers && (response.headers.get("content-type") || "").includes("application/json")) {
+        return response.json().then(function (data) { throw new Error(data.error || data.message || response.status + " " + response.statusText); });
+      }
+      throw new Error(response.status + " " + response.statusText);
+    }
+    return response;
   }
 
   function apiPost(path, body) {
@@ -138,21 +156,102 @@
       credentials: "omit",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body)
-    }).then(function (r) {
-      if (!r.ok) throw new Error(r.status + " " + r.statusText);
-      return r.json();
-    });
+    }).then(checkApiResponse).then(function (r) { return r.json(); });
   }
 
   function loadSession() {
     return apiGet("/api/editor/session").then(function (r) { return r.json(); }).then(function (data) {
-      if (!data.valid) throw new Error("Invalid or expired session");
+      if (!data.valid) {
+        if (data.closed || data.expired) showSessionEnded(!!data.closed);
+        throw new Error(data.closed ? "Session closed" : "Invalid or expired session");
+      }
       trusted = !!data.trusted;
       sessionBasePath = (data.basePath && String(data.basePath).trim()) || "";
       sessionRootPath = (data.rootPath && String(data.rootPath).trim()) || "";
       binaryFiles = Array.isArray(data.capabilities) && data.capabilities.indexOf("binary-files") >= 0;
+      serverPendingCount = data.pending || 0;
+      applyBranding(data.branding);
       return data;
     });
+  }
+
+  function applyBranding(branding) {
+    if (!branding) return;
+    var name = typeof branding.name === "string" && branding.name.trim() ? branding.name.trim().slice(0, 100) : "YourServerName";
+    var label = el("editor-server-name");
+    var icon = el("editor-server-icon");
+    if (label) label.textContent = name;
+    if (icon) {
+      icon.onerror = function () { icon.onerror = null; icon.src = "/assets/logo2.svg"; };
+      icon.src = typeof branding.icon === "string" && /^data:image\/png;base64,[a-zA-Z0-9+/=]+$/.test(branding.icon)
+        ? branding.icon : "/assets/logo2.svg";
+    }
+    document.title = (sessionEnded ? "Session closed" : "Editor") + " – " + name;
+  }
+
+  function showSessionEnded(closed) {
+    sessionEnded = true;
+    closingSession = false;
+    if (sessionStatusTimer !== null) window.clearInterval(sessionStatusTimer);
+    sessionStatusTimer = null;
+    if (modalResolve) {
+      var resolve = modalResolve;
+      hideModal();
+      resolve(false);
+    }
+    imageOpenToken++;
+    if (textureEditor) textureEditor.close();
+    modifiedPaths.clear();
+    openFiles = {};
+    ["editor-workspace", "editor-landing", "editor-global-find"].forEach(function (id) {
+      var block = el(id);
+      if (block) block.classList.add("hidden");
+    });
+    var expired = el("editor-session");
+    var ended = el("editor-session-closed");
+    if (expired) expired.classList.toggle("hidden", closed);
+    if (ended) ended.classList.toggle("hidden", !closed);
+    document.title = closed ? "Session closed – ServerManager" : "Session expired – ServerManager";
+    try { if (closed) window.sessionStorage.setItem("sm.closed." + token, "1"); } catch (_) {}
+  }
+
+  function checkSessionStatus() {
+    if (isDemo || sessionEnded || closingSession) return Promise.resolve();
+    if (sessionStatusPromise) return sessionStatusPromise;
+    sessionStatusPromise = apiGet("/api/editor/session").then(function (r) { return r.json(); }).then(function (data) {
+      if (data.closed || data.expired) { showSessionEnded(!!data.closed); return; }
+      if (!data.valid) return; // A brief tunnel reconnect must not close a working tab.
+      serverPendingCount = data.pending || 0;
+      applyBranding(data.branding);
+    }).catch(function () {
+      // Keep local edits while the server reconnects. Explicit revocation is handled above.
+    }).finally(function () { sessionStatusPromise = null; });
+    return sessionStatusPromise;
+  }
+
+  function closeEditorSession() {
+    if (sessionEnded || closingSession) return;
+    if (applyInProgress || modalResolve) { showToast("Finish the current action before closing the session."); return; }
+    var pending = Math.max(serverPendingCount, Object.keys(openFiles).filter(function (path) { return openFiles[path].pending; }).length);
+    var confirmation = modifiedPaths.size || pending
+      ? showModal("Close this session? " + modifiedPaths.size + " unsaved file(s) and " + pending + " queued change(s) will be discarded.", "Close session")
+      : Promise.resolve(true);
+    confirmation.then(function (ok) {
+      if (!ok) return;
+      closingSession = true;
+      var button = el("editor-close-session");
+      if (button) button.disabled = true;
+      var close = isDemo ? Promise.resolve({ success: true }) : apiPost("/api/editor/session/close", {});
+      return close.then(function (data) {
+        if (!data.success) throw new Error(data.error || "Could not close session");
+        showSessionEnded(true);
+      }).catch(function (error) {
+        showToast("Could not close session: " + error.message);
+      }).finally(function () {
+        closingSession = false;
+        if (button) button.disabled = false;
+      });
+    }).catch(function (error) { showToast(error.message); });
   }
 
   /** True only when session base path is exactly Skript/scripts (so root view is the scripts folder). */
@@ -2369,7 +2468,7 @@
   function doApply() {
     // This includes naming/confirmation: repeated shortcuts must not replace the
     // active modal's resolver or start overlapping writes.
-    if (applyInProgress || modalResolve) return;
+    if (applyInProgress || modalResolve || sessionEnded || closingSession) return;
     applyInProgress = true;
     updateApplyButton();
     return nameUntitledFiles().then(function (ready) {
@@ -3434,6 +3533,8 @@
 
     var applyBtn = el("editor-apply-btn");
     if (applyBtn) applyBtn.addEventListener("click", doApply);
+    var closeBtn = el("editor-close-session");
+    if (closeBtn) closeBtn.addEventListener("click", closeEditorSession);
     initFindBar();
     initGlobalFind();
     document.addEventListener("keydown", function (e) {
@@ -3511,9 +3612,9 @@
       e.preventDefault();
       e.returnValue = "";
     });
-    window.addEventListener("focus", function () { refreshCurrentFile(true); });
+    window.addEventListener("focus", function () { if (!sessionEnded) { refreshCurrentFile(true); checkSessionStatus(); } });
     document.addEventListener("visibilitychange", function () {
-      if (!document.hidden) refreshCurrentFile(true);
+      if (!document.hidden && !sessionEnded) { refreshCurrentFile(true); checkSessionStatus(); }
     });
 
     if (isDemo) {
@@ -3533,11 +3634,19 @@
       if (tokenEl) tokenEl.textContent = token;
     }
 
+    try {
+      if (window.sessionStorage.getItem("sm.closed." + token) === "1") { showSessionEnded(true); return; }
+    } catch (_) {}
     loadSession().then(function (data) {
+      if (sessionEnded) return;
       sessionOpenPath = data.openPath || null;
       initWorkspace();
       if (data.openPath) openFile(data.openPath);
+      if (typeof window.setInterval === "function") sessionStatusTimer = window.setInterval(function () {
+        if (!document.hidden) checkSessionStatus();
+      }, 15000);
     }).catch(function (err) {
+      if (sessionEnded) return;
       if (sessionBlock) {
         sessionBlock.classList.remove("hidden");
         var tokenEl = sessionBlock.querySelector("#session-token, .token-badge");

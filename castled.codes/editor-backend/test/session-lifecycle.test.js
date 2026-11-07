@@ -32,6 +32,94 @@ test.before(async () => {
 
 test.after(() => backend?.kill());
 
+test("server branding and a specific open file are forwarded with session info", async () => {
+  const token = "branding-session";
+  const branding = { name: "Survival Test", icon: "data:image/png;base64,iVBORw0KGgo=" };
+  const ws = await connect(token, () => ({ trusted: true, basePath: "Allium", rootPath: "/server/plugins", capabilities: ["binary-files", "session-control"], branding, openPath: "Allium/config.yml", pending: 3 }));
+  try {
+    const data = await (await fetch(`${baseUrl}/api/editor/session?token=${token}`)).json();
+    assert.deepEqual(data.branding, branding);
+    assert.equal(data.openPath, "Allium/config.yml");
+    assert.equal(data.pending, 3);
+  } finally { ws.close(); }
+});
+
+test("branding never forwards remote or executable icon URLs", async () => {
+  const token = "branding-invalid-icon";
+  const ws = await connect(token, () => ({ branding: { name: "Server", icon: "javascript:alert(1)" } }));
+  try {
+    const data = await (await fetch(`${baseUrl}/api/editor/session?token=${token}`)).json();
+    assert.deepEqual(data.branding, { name: "Server", icon: null });
+  } finally { ws.close(); }
+});
+
+test("browser closure reaches the plugin and revoked tokens cannot read or reconnect", async () => {
+  const token = "browser-close-session";
+  const calls = [];
+  const ws = await connect(token, (request) => {
+    calls.push(request.type);
+    if (request.type === "SESSION_INFO") return { capabilities: ["session-control"] };
+    if (request.type === "CLOSE_SESSION") return { success: true };
+    return "should not be read";
+  });
+  const closed = once(ws, "close");
+  const response = await fetch(`${baseUrl}/api/editor/session/close?token=${token}`, { method: "POST" });
+  assert.deepEqual(await response.json(), { success: true, closed: true });
+  assert.equal((await closed)[0], 4000);
+  assert.deepEqual(calls, ["SESSION_INFO", "CLOSE_SESSION"]);
+  assert.deepEqual(await (await fetch(`${baseUrl}/api/editor/session?token=${token}`)).json(), { valid: false, closed: true, expired: false });
+  const read = await fetch(`${baseUrl}/api/editor/file?token=${token}&path=config.yml`);
+  assert.equal(read.status, 410);
+  assert.equal((await read.json()).closed, true);
+  const replacement = new WebSocket(baseUrl.replace("http", "ws") + `/api/editor/ws?token=${token}`);
+  assert.equal((await once(replacement, "close"))[0], 4000);
+  assert.deepEqual(calls, ["SESSION_INFO", "CLOSE_SESSION"]);
+  assert.equal((await fetch(`${baseUrl}/api/editor/session/close?token=${token}`, { method: "POST" })).status, 200, "closing again is safe");
+});
+
+test("in-game closure and expiry are distinguishable from a reconnect gap", async () => {
+  for (const [code, closed] of [[4000, true], [4001, false]]) {
+    const token = "ingame-end-" + code;
+    const ws = await connect(token);
+    const ended = once(ws, "close");
+    ws.close(code, closed ? "Session closed" : "Session expired");
+    await ended;
+    const response = await fetch(`${baseUrl}/api/editor/session?token=${token}`);
+    assert.deepEqual(await response.json(), { valid: false, closed, expired: !closed });
+  }
+});
+
+test("a stale socket closing deliberately cannot revoke its replacement", async () => {
+  const token = "stale-closed-socket";
+  const old = await connect(token);
+  const current = await connect(token);
+  const ended = once(old, "close");
+  old.close(4000, "Session closed");
+  await ended;
+  assert.equal((await (await fetch(`${baseUrl}/api/editor/session?token=${token}`)).json()).valid, true);
+  current.close();
+});
+
+test("older plugins are asked to upgrade without sending an unsupported close request", async () => {
+  const token = "legacy-close-session";
+  const calls = [];
+  const ws = await connect(token, request => { calls.push(request.type); return { capabilities: [] }; });
+  assert.equal((await fetch(`${baseUrl}/api/editor/session/close?token=${token}`, { method: "POST" })).status, 409);
+  assert.deepEqual(calls, ["SESSION_INFO"]);
+  ws.close();
+});
+
+test("older plugins with queued changes are not falsely reported as fully closed", async () => {
+  const token = "legacy-pending-close";
+  const ws = await connect(token, () => ({ capabilities: [], pending: 2 }));
+  try {
+    const response = await fetch(`${baseUrl}/api/editor/session/close?token=${token}`, { method: "POST" });
+    assert.equal(response.status, 409);
+    assert.match((await response.json()).error, /queued changes/);
+    assert.equal((await (await fetch(`${baseUrl}/api/editor/session?token=${token}`)).json()).valid, true);
+  } finally { ws.close(); }
+});
+
 async function connect(token, responder) {
   const ws = new WebSocket(baseUrl.replace("http", "ws") + `/api/editor/ws?token=${token}`);
   await once(ws, "open");

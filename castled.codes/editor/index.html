@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Web Editor – ServerManager</title>
   <link rel="icon" type="image/svg+xml" href="/assets/logo2.svg" />
-  <link rel="stylesheet" href="/css/style.css?v=20261030b" />
+  <link rel="stylesheet" href="/css/style.css?v=20261103a" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/codemirror.min.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/theme/material-darker.min.css" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/codemirror.min.js"></script>
@@ -68,9 +68,9 @@
 <body>
   <header class="site-header">
     <div class="header-left">
-      <a href="/" class="logo-wrap">
-        <span class="logo-icon-wrap"><img src="/assets/logo2.svg" alt="" class="logo-icon" width="40" height="40" /></span>
-        <span class="logo-text">Server Manager</span>
+      <a href="https://castled.codes" class="logo-wrap">
+        <span class="logo-icon-wrap"><img id="editor-server-icon" src="/assets/logo2.svg" alt="" class="logo-icon" width="40" height="40" /></span>
+        <span id="editor-server-name" class="logo-text">Server Manager</span>
       </a>
     </div>
     <nav class="header-nav">
@@ -134,6 +134,13 @@
     <p class="help-text">Session invalid or expired. Run <code>/sm editor</code> or <code>/sm skript editor</code> in-game to get a new link.</p>
   </div>
 
+  <div id="editor-session-closed" class="editor-session-view hidden" role="status">
+    <h1>Session closed</h1>
+    <p class="help-text">This editor session has ended and can no longer access your server.</p>
+    <p class="help-text">Run <code>/sm editor</code> in-game to start a new session.</p>
+    <a href="https://castled.codes" class="btn-download">Back to castled.codes</a>
+  </div>
+
   <!-- Editor workspace: file tree + text editor + apply (when token + server) -->
   <div id="editor-workspace" class="editor-workspace hidden">
     <div id="editor-trust-banner" class="editor-trust-banner hidden">
@@ -162,6 +169,7 @@
         <button type="button" id="editor-node-toggle" class="editor-node-toggle" title="Switch to node editor for Skript">Node editor</button>
         <span id="editor-save-status" class="editor-save-status" role="status"></span>
         <button type="button" id="editor-apply-btn" class="btn-download editor-apply-btn" disabled>Apply changes</button>
+        <button type="button" id="editor-close-session" class="editor-close-session">Close session</button>
       </div>
     </div>
     <div class="editor-panes">
@@ -333,7 +341,7 @@
   <script src="/editor/png-codec.js?v=20261030b"></script>
   <script src="/editor/texture-model.js?v=20261030b"></script>
   <script src="/editor/texture-editor.js?v=20261030b"></script>
-  <script src="/editor/editor.js?v=20261030b"></script>
+  <script src="/editor/editor.js?v=20261103a"></script>
   <script>
     (function () {
       var editorLanding = document.getElementById("editor-landing");

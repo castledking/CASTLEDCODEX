@@ -129,7 +129,7 @@ const entryHtml = entries.map(e => {
   if (e.highlights.trim()) {
     parts.push(`      <div class="cl-highlights">${e.highlights}      </div>`);
   }
-  parts.push(`      <a class="cl-link" href="https://github.com/castledking/Axion/releases/tag/v${e.version}" target="_blank" rel="noopener">View release on GitHub \u2192</a>`);
+  parts.push(`      <a class="cl-link" href="https://codeberg.org/castledking/Axion/releases/tag/v${e.version}" target="_blank" rel="noopener">View release on Codeberg \u2192</a>`);
   parts.push(`    </div>`);
   return parts.join('\n');
 }).join('\n');

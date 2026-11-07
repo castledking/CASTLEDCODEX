@@ -32,9 +32,11 @@ function createEditor(disk, options = {}) {
   const ids = ["editor-session", "editor-workspace", "editor-pane", "editor-path", "editor-content",
     "editor-apply-btn", "editor-toast", "file-tree-list", "editor-modal", "editor-modal-message",
     "editor-modal-input", "editor-modal-location", "editor-modal-files", "editor-modal-confirm", "editor-modal-cancel",
-    "editor-save-status", "editor-node-inspector-label"];
+    "editor-save-status", "editor-node-inspector-label", "editor-close-session", "editor-session-closed",
+    "editor-server-name", "editor-server-icon"];
   const elements = Object.fromEntries(ids.map((id) => [id, element()]));
   elements["editor-modal"].classList.add("hidden");
+  elements["editor-session-closed"].classList.add("hidden");
   const document = Object.assign(element(), {
     readyState: "loading", hidden: false,
     getElementById: (id) => elements[id] || null,
@@ -42,6 +44,7 @@ function createEditor(disk, options = {}) {
   });
   const requests = [];
   const pending = [];
+  let closeRequests = 0;
   let documentText = "";
   let change;
   const cm = {
@@ -62,7 +65,9 @@ function createEditor(disk, options = {}) {
       const parsed = new URL(url, "http://editor.test");
       const path = parsed.searchParams.get("path");
       let data;
-      if (parsed.pathname.endsWith("/session")) data = { valid: true, trusted: !options.staged };
+      if (parsed.pathname.endsWith("/session")) data = options.closed
+        ? { valid: false, closed: true } : { valid: true, trusted: !options.staged, branding: options.branding };
+      else if (parsed.pathname.endsWith("/session/close")) { closeRequests++; data = { success: true }; }
       else if (parsed.pathname.endsWith("/files")) data = { folders: [], files: [] };
       else if (parsed.pathname.endsWith("/file-state")) data = { exists: path in disk, content: disk[path] ?? null };
       else if (parsed.pathname.endsWith("/file")) data = disk[path];
@@ -88,7 +93,7 @@ function createEditor(disk, options = {}) {
     CastledEditorState: require("./editor-state.js"),
   });
   vm.runInContext(source.replace(/\}\)\(\);\s*$/, `window.testEditor = {
-    init: init, openFile: openFile,
+    init: init, openFile: openFile, checkSessionStatus: checkSessionStatus,
     startNodeEdit: function(path) {
       switchToNodeEditor(path);
       structureToNodeGraph({ nodes: [{ type: "trigger", content: openFiles[path].content }] });
@@ -99,6 +104,9 @@ function createEditor(disk, options = {}) {
   context.window.testEditor.init();
   return {
     elements, requests, cm,
+    closeRequests: () => closeRequests,
+    close: async () => { elements["editor-close-session"].dispatch("click"); await flush(); },
+    checkSession: async () => { await context.window.testEditor.checkSessionStatus(); await flush(); },
     open: async (path) => { context.window.testEditor.openFile(path); await flush(); },
     edit: (content) => cm.edit(content),
     apply: async () => { elements["editor-apply-btn"].dispatch("click"); await flush(); },
@@ -280,4 +288,41 @@ test("node edits are included after switching to another file", async () => {
   await editor.shortcut();
   await editor.finishSave();
   assert.equal(disk["A.sk"], "on quit:");
+});
+
+test("server branding uses literal text and accepts only PNG data icons", async () => {
+  const editor = createEditor({}, { branding: { name: "<b>Server A</b>", icon: "javascript:alert(1)" } });
+  await flush();
+  assert.equal(editor.elements["editor-server-name"].textContent, "<b>Server A</b>");
+  assert.equal(editor.elements["editor-server-icon"].src, "/assets/logo2.svg");
+});
+
+test("close session confirms unsaved work and cancel keeps the current edits", async () => {
+  const editor = createEditor({ "A.yml": "old" });
+  await editor.open("A.yml");
+  editor.edit("new");
+  await editor.close();
+  assert.equal(editor.modalVisible(), true);
+  assert.equal(editor.closeRequests(), 0);
+  await editor.confirm(false);
+  assert.equal(editor.closeRequests(), 0);
+  assert.equal(editor.cm.getValue(), "new");
+  assert.match(editor.elements["editor-apply-btn"].textContent, /\(1\)/);
+  await editor.close();
+  await editor.confirm();
+  assert.equal(editor.closeRequests(), 1);
+  assert.equal(editor.elements["editor-session-closed"].classList.contains("hidden"), false);
+  assert.equal(editor.elements["editor-workspace"].classList.contains("hidden"), true);
+  await editor.shortcut();
+  assert.equal(editor.requests.length, 0, "closed sessions cannot apply edits");
+});
+
+test("closure by an in-game command is picked up by session status", async () => {
+  const options = {};
+  const editor = createEditor({ "A.yml": "old" }, options);
+  await editor.open("A.yml");
+  options.closed = true;
+  await editor.checkSession();
+  assert.equal(editor.elements["editor-session-closed"].classList.contains("hidden"), false);
+  assert.equal(editor.elements["editor-workspace"].classList.contains("hidden"), true);
 });
