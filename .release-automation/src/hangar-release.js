@@ -40,23 +40,43 @@ function releaseNotesFor(version) {
 async function authenticateWithApiKey(apiKey) {
   log("Authenticating with Hangar API key...");
 
-  const response = await fetch(
-    `${API_BASE}/v1/authenticate?apiKey=${encodeURIComponent(apiKey)}`,
-    {
-      method: "POST",
-      headers: {
-        "User-Agent": "CASTLEDCODEX-ReleaseBot/1.0",
-      },
-    },
-  );
+  const maxRetries = 3;
+  let lastError;
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      const response = await fetch(
+        `${API_BASE}/v1/authenticate?apiKey=${encodeURIComponent(apiKey)}`,
+        {
+          method: "POST",
+          headers: {
+            "User-Agent": "CASTLEDCODEX-ReleaseBot/1.0",
+          },
+        },
+      );
 
-  if (!response.ok) {
-    const text = await response.text();
-    throw new Error(`Authentication failed: ${response.status} ${text}`);
+      if (response.ok) {
+        const data = await response.json();
+        return data.token;
+      }
+
+      const text = await response.text();
+      if (response.status >= 500 && attempt < maxRetries) {
+        log(`Hangar auth returned HTTP ${response.status}. Retrying in ${attempt * 3}s...`);
+        await new Promise((r) => setTimeout(r, attempt * 3000));
+        continue;
+      }
+      throw new Error(`Authentication failed: ${response.status} ${text}`);
+    } catch (err) {
+      lastError = err;
+      if (attempt < maxRetries) {
+        log(`Auth attempt ${attempt} failed: ${err.message}. Retrying in ${attempt * 3}s...`);
+        await new Promise((r) => setTimeout(r, attempt * 3000));
+      } else {
+        throw err;
+      }
+    }
   }
-
-  const data = await response.json();
-  return data.token;
+  throw lastError;
 }
 
 const FALLBACK_PAPER_VERSIONS = [
@@ -182,23 +202,44 @@ async function createVersion(
     offset += chunk.byteLength;
   }
 
-  const response = await fetch(`${API_BASE}/v1/projects/${projectId}/upload`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${session}`,
-      "User-Agent": "CASTLEDCODEX-ReleaseBot/1.0",
-      "Content-Type": `multipart/form-data; boundary=${boundary}`,
-      "Content-Length": String(bodyLength),
-    },
-    body,
-  });
+  const maxRetries = 3;
+  let lastError;
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    log(`Uploading version to Hangar (attempt ${attempt}/${maxRetries})...`);
+    try {
+      const response = await fetch(`${API_BASE}/v1/projects/${projectId}/upload`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${session}`,
+          "User-Agent": "CASTLEDCODEX-ReleaseBot/1.0",
+          "Content-Type": `multipart/form-data; boundary=${boundary}`,
+          "Content-Length": String(bodyLength),
+        },
+        body,
+      });
 
-  if (!response.ok) {
-    const text = await response.text();
-    throw new Error(`Version creation failed: ${response.status} ${text}`);
+      if (response.ok) {
+        return await response.json();
+      }
+
+      const text = await response.text();
+      if (response.status >= 500 && attempt < maxRetries) {
+        log(`Hangar returned HTTP ${response.status} (bad gateway / server error). Retrying in ${attempt * 5}s...`);
+        await new Promise((r) => setTimeout(r, attempt * 5000));
+        continue;
+      }
+      throw new Error(`Version creation failed: ${response.status} ${text}`);
+    } catch (err) {
+      lastError = err;
+      if (attempt < maxRetries && (err.message.includes("502") || err.message.includes("503") || err.message.includes("504") || err.name === "FetchError")) {
+        log(`Upload attempt ${attempt} failed: ${err.message}. Retrying in ${attempt * 5}s...`);
+        await new Promise((r) => setTimeout(r, attempt * 5000));
+      } else {
+        throw err;
+      }
+    }
   }
-
-  return await response.json();
+  throw lastError;
 }
 
 async function ensureFoliaTag(session, projectId) {
