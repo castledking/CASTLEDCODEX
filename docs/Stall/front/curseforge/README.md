@@ -4,27 +4,29 @@
 
 [![Discord](https://img.shields.io/badge/Discord-Community-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com/invite/pCKdCX6nYr) [![GitHub Repository](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github)](https://github.com/castledking/Stall) [![GitHub Issues](https://img.shields.io/badge/GitHub-Issues-181717?style=for-the-badge&logo=github)](https://github.com/castledking/Stall/issues) [![GitHub Wiki](https://img.shields.io/badge/GitHub-Wiki-181717?style=for-the-badge&logo=github)](https://github.com/castledking/Stall/wiki)
 
-Stall is a player shop system for Fabric dedicated servers on Minecraft 26.3. Players turn an ordinary barrel or chest into a shop, stock it with items, and set up trades that other players buy with a click. Shops are real blocks with real stock, and players on a vanilla client need nothing installed: Stall runs entirely on the server.
+Stall is a player shop system for Fabric dedicated servers on Minecraft 26.1.2, 26.2 and 26.3. Players turn an ordinary barrel, chest or shulker box into a shop, stock it with items, and set up trades that other players buy with a click. Shops are real blocks with real stock, and players on a vanilla client need nothing installed: Stall runs entirely on the server.
 
-Running Spigot or Paper instead? The plugin is on [Modrinth](https://modrinth.com/mod/Stall) and the [GitHub releases](https://github.com/castledking/Stall/releases), and it reads the same shop files.
+Running Spigot, Paper or Folia instead? The plugin is on [Modrinth](https://modrinth.com/mod/Stall) and the [GitHub releases](https://github.com/castledking/Stall/releases), and it reads the same shop files.
 
 ***
 
 ## How It Works
 
 1.  **Get a Stall token** with `/stall token`.
-2.  **Use the token on a barrel or chest** you're allowed to open. It becomes your shop, and whatever is inside is your stock.
+2.  **Use the token on a barrel, chest, shulker box or custom block** you're allowed to open. It becomes your shop, and whatever is inside is your stock.
 3.  **Set up offers.** Sneak and right-click your shop with empty hands, then click items from your inventory into an offer. Your items stay with you; the menu only holds copies.
 4.  **Players buy with a click.** Anyone else who right-clicks your shop sees your offers and buys any offer the shop has stock for.
 5.  **Move it whenever you like.** Break your shop or use `/stall remove`, and the token comes back to you.
 
 ## Key Features
 
-*   **Physical Shops** A shop is a vanilla barrel, chest or trapped chest, and its contents are the shop's stock. Payments go into the same container.
+*   **Physical Shops** A shop is a vanilla barrel, chest, trapped chest or shulker box, and its contents are the shop's stock. Payments go into the same container.
+
+*   **Custom Models & Tokens** Supports custom furniture and block models from CraftEngine, Nexo, and Oraxen, plus configurable token items, custom model data and skull textures.
 
 *   **Two-for-Three Trades** Every offer asks for up to two items and gives up to three items, each up to one stack. For example, *1 diamond + 2 gold ingots → 8 iron ingots*.
 
-*   **Large Barrels** Grant `stall.barrel.large` for 54 stock slots, including existing barrel shops the next time their owner opens them. Removing the permission does not shrink them.
+*   **Large Containers** Grant `stall.barrel.large` or `stall.shulker.large` for 54 stock slots. Breaking a shulker shop drops stock safely and returns the token.
 
 *   **Up to Six Offers** One row per offer, all on one page.
 
@@ -34,7 +36,7 @@ Running Spigot or Paper instead? The plugin is on [Modrinth](https://modrinth.co
 
 *   **Exact Item Matching** Enchantments, names, durability and potion types all count.
 
-*   **Shop Limits by Permission** Tiers such as `stall.limit.5`, checked through Fabric API's permission API, so LuckPerms works out of the box.
+*   **Shop Limits & Overrides** Tiers such as `stall.limit.5`, checked through Fabric API's permission API, plus `/stall admin max` override commands.
 
 *   **Claim Friendly** Shops only go where their owner could open the container anyway, so protection mods decide where shops can go.
 
@@ -46,7 +48,7 @@ Explosions leave shop containers and their stock intact. Missing containers are 
 
 ## Requirements
 
-*   Minecraft 26.3, Java 25
+*   Minecraft 26.1.2–26.3, Java 25
 *   Fabric Loader 0.19.3 or newer
 *   [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api)
 *   LuckPerms is optional
@@ -63,17 +65,22 @@ Explosions leave shop containers and their stock intact. Missing containers are 
 | `/stall reclaim` | Collect tokens from shops removed while you were offline. |
 | `/stall preview` | See your own shops the way buyers do. |
 | `/stall admin give <player> [amount]` | Give a player Stall tokens. |
+| `/stall admin max <limit\|offers> <set\|add\|take> <player> <amount>` | Set, add, or take from a player's shop limit or max offers override. |
+| `/stall admin max <limit\|offers> reset <player>` | Reset a player's shop limit or max offers override. |
+| `/stall admin reload` | Reload `config.yml` and `lang.yml`. |
 
 ## Permissions
 
 | Permission | Default | |
 | --- | --- | --- |
 | `stall.use` | everyone | Open shops and buy from them. |
-| `stall.create` | everyone | Turn a barrel or chest into a shop with a token. |
+| `stall.create` | everyone | Turn a barrel, chest or shulker box into a shop with a token. |
 | `stall.token` | everyone | Use `/stall token`. |
 | `stall.limit.<n>` | none | Own up to `n` shops, from 0 to 100. |
 | `stall.limit.unlimited` | op | Own any number of shops. |
+| `stall.offers.<n>` | none | Have up to `n` offers per shop (1 to 6). |
 | `stall.barrel.large` | none | Barrel shops have 54 stock slots instead of 27. |
+| `stall.shulker.large` | none | Shulker box shops have 54 stock slots instead of 27. |
 | `stall.admin` | op | Edit and remove any shop, and use `/stall admin`. |
 
 Players without a `stall.limit` tier can own 3 shops.
