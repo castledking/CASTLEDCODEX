@@ -1124,6 +1124,8 @@
         "label": "Stall Spigot/Paper",
         "slug": "stall",
         "game_versions": [
+          "26.1.2",
+          "26.2",
           "26.3"
         ],
         "loaders": [
@@ -1148,6 +1150,8 @@
         "label": "Stall Fabric",
         "slug": "stall",
         "game_versions": [
+          "26.1.2",
+          "26.2",
           "26.3"
         ],
         "loaders": [
@@ -1191,6 +1195,8 @@
           ],
           "asset_pattern": "Stall-Fabric-{version}.jar",
           "game_versions": [
+            "26.1.2",
+            "26.2",
             "26.3"
           ],
           "relations": {
@@ -1205,6 +1211,8 @@
       ]
     },
     "game_versions": [
+      "26.1.2",
+      "26.2",
       "26.3"
     ],
     "loaders": [
