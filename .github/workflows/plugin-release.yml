@@ -226,6 +226,13 @@ jobs:
         if: ${{ matrix.repository != 'Axion' }}
         run: npm ci --prefix .release-automation
 
+      - name: Set up JDK 8 (for GriefPrevention3D legacy verification)
+        if: ${{ matrix.repository == 'GriefPrevention3D' && (inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar) }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+
       - name: Set up JDK
         if: ${{ inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar }}
         uses: actions/setup-java@v4
