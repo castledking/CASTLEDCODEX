@@ -230,7 +230,7 @@ jobs:
         if: ${{ matrix.repository == 'GriefPrevention3D' && (inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar) }}
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
+          distribution: zulu
           java-version: '8'
 
       - name: Set up JDK
