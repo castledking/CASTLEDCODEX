@@ -34,8 +34,9 @@ GriefPrevention3D releases run the full Gradle checks and select
 `build/libs/GriefPrevention3D-Universal-<version>.jar` explicitly. The controller verifies
 both `plugin.yml` and `fabric.mod.json`, then stages that artifact as
 `GriefPrevention3D.jar`. GitHub, CurseForge, Hangar, and the universal Modrinth listing
-consume that canonical staged file. The SpigotMC listing keeps its existing external
-download link to the Modrinth project.
+consume that canonical staged file. The SpigotMC listing releases the same universal
+`GriefPrevention3D.jar` by pointing at the GitHub release asset instead of a direct
+Modrinth project link.
 
 CurseForge version resolution is restricted to the configured Bukkit game-version type
 IDs. This avoids selecting identically named Minecraft versions from incompatible project

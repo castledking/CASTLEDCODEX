@@ -35,6 +35,7 @@
   },
   "GriefPrevention3D": {
     "spigot": 127137,
+    "spigot_download_url": "https://github.com/{repo_owner}/{repo_name}/releases/download/{release_tag}/{repo_name}.jar",
     "modrinth": "griefprevention-3d-subdivisions",
     "modrinth_project_id": "pqVXF7b5",
     "modrinth_releases": [

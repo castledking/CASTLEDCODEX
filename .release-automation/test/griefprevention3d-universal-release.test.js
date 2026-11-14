@@ -38,6 +38,15 @@ test('GriefPrevention3D publishes one release for Bukkit-family loaders and Fabr
     dependency.project_id === 'P7dR8mSH' && dependency.dependency_type === 'required'));
 });
 
+test('GriefPrevention3D SpigotMC releases the universal jar instead of a direct Modrinth link', () => {
+  assert.equal(config.GriefPrevention3D.spigot, 127137);
+  assert.equal(
+    config.GriefPrevention3D.spigot_download_url,
+    'https://github.com/{repo_owner}/{repo_name}/releases/download/{release_tag}/{repo_name}.jar',
+  );
+  assert.doesNotMatch(config.GriefPrevention3D.spigot_download_url, /modrinth\.com/);
+});
+
 test('the release workflow publishes one canonical JAR and one combined changelog', () => {
   assert.doesNotMatch(workflow, /experimental_fabric_only|modrinth-fabric-experimental|fabric-marker/);
   assert.doesNotMatch(workflow, /v\$\{VERSION\}-\*\.md/);

@@ -117,11 +117,11 @@
       "github_repo": "GriefPrevention3D",
       "avatar_url": "https://castled.codes/assets/GP3D.png",
       "color": 1474606,
-      "notes_url": "https://modrinth.com/plugin/griefprevention-3d-subdivisions/version/{version}",
+      "notes_url": "https://modrinth.com/plugin/griefprevention-3d/version/{version}",
       "download_links": [
         {
           "label": "Modrinth",
-          "url": "https://modrinth.com/plugin/griefprevention-3d-subdivisions"
+          "url": "https://modrinth.com/plugin/griefprevention-3d"
         },
         {
           "label": "CurseForge",
@@ -179,7 +179,8 @@
         }
       ],
       "emoji": {
-        "name": "🧱"
+        "id": "1571137050743283813",
+        "name": "cmb"
       }
     },
     "stall": {

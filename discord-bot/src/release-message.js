@@ -2,17 +2,24 @@ import { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelec
 import { stmts } from './db.js';
 import { projects } from './config.js';
 import { projectReleaseLabel } from './downloads.js';
+import { formatProjectEmoji, resolveEmojiPlaceholders } from './emoji-placeholders.js';
 
 export function buildGlobalMessage(latest, catalog = projects) {
   const latestMap = new Map(latest.map(r => [r.project_id, r]));
   const mostRecent = latest.filter(release => Object.hasOwn(catalog, release.project_id))
     .sort((a, b) => (Date.parse(b.published_at) || 0) - (Date.parse(a.published_at) || 0))[0];
   const description = ['Pick a project to get its download link.'];
-  if (mostRecent) description.push(`Last release: ${projectReleaseLabel(catalog[mostRecent.project_id], mostRecent).replace(' · ', ' ')}`);
+  if (mostRecent) {
+    const project = catalog[mostRecent.project_id];
+    const version = mostRecent.version ? `v${mostRecent.version.replace(/^v/, '')}` : 'No release yet';
+    const icon = formatProjectEmoji(project.emoji);
+    const releaseText = icon ? `${icon} ${project.name} ${version}` : `${project.name} ${version}`;
+    description.push(resolveEmojiPlaceholders(`**Last release:** ${releaseText}`));
+  }
 
   const embed = new EmbedBuilder()
     .setTitle('Latest Releases')
-    .setDescription(description.join('\n'))
+    .setDescription(description.join('\n\n'))
     .setColor(0x5865F2)
     .setTimestamp(new Date())
     .setFooter({ text: 'Click Subscribe to pick projects and get DMs' });

@@ -1,7 +1,7 @@
 services:
   release-bot:
     build: .
-    restart: unless-stopped
+    restart: always
     env_file: .env
     network_mode: host
     volumes:
