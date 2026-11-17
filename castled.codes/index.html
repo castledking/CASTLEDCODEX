@@ -904,6 +904,25 @@
                     api.animate(canvas, effect, options);
                 }
 
+                function pickRandomEffect() {
+                    var effects = api.EFFECTS;
+                    if (!effects || !effects.length) return null;
+                    if (effects.length === 1) return effects[0];
+                    var last = null;
+                    try {
+                        last = localStorage.getItem("nebula-last-random-bg");
+                    } catch (e) {}
+                    var pool = effects.filter(function (id) {
+                        return id !== last;
+                    });
+                    if (!pool.length) pool = effects;
+                    var chosen = pool[Math.floor(Math.random() * pool.length)];
+                    try {
+                        localStorage.setItem("nebula-last-random-bg", chosen);
+                    } catch (e) {}
+                    return chosen;
+                }
+
                 fetch("/api/site-config", {
                     credentials: "same-origin",
                     headers: { Accept: "application/json" },
@@ -918,6 +937,9 @@
                         var effect = config.backgroundEffect;
                         canvas.dataset.quality =
                             config.backgroundQuality || "high";
+                        if (effect === "random") {
+                            effect = pickRandomEffect();
+                        }
                         if (
                             effect &&
                             api.EFFECTS.indexOf(effect) !== -1

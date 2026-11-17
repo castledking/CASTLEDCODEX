@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>castled.codes Dashboard - Backgrounds</title>
   <link rel="icon" type="image/svg+xml" href="/assets/logo.svg" />
-  <link rel="stylesheet" href="/css/style.css?v=23" />
+  <link rel="stylesheet" href="/css/style.css?v=26" />
   <style>
     .bg-picker-grid {
       display: grid;
@@ -46,13 +46,17 @@
       background: #0d1117;
       border-bottom: 1px solid var(--border);
     }
-    .bg-picker-preview--none {
+    .bg-picker-preview--none,
+    .bg-picker-preview--random {
       display: flex;
       align-items: center;
       justify-content: center;
       color: var(--text-muted);
       font-size: 2rem;
       font-weight: 300;
+    }
+    .bg-picker-preview--random {
+      color: #61f1ff;
     }
     .bg-picker-name {
       display: block;
@@ -208,8 +212,8 @@
     </main>
   </div>
 
-  <script src="/js/dashboard.js"></script>
-  <script src="/js/background-effect.js"></script>
-  <script src="/js/dashboard-backgrounds.js"></script>
+  <script src="/js/dashboard.js?v=8"></script>
+  <script src="/js/background-effect.js?v=2"></script>
+  <script src="/js/dashboard-backgrounds.js?v=2"></script>
 </body>
 </html>

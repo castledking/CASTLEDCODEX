@@ -1280,7 +1280,12 @@ const SITE_BACKGROUND_EFFECTS = [
   "liquidchrome",
   "retrogrid",
 ];
+const SITE_BACKGROUND_RANDOM = "random";
 const SITE_BACKGROUND_QUALITIES = ["low", "medium", "high"];
+
+function isValidBackgroundEffect(effect) {
+  return effect === SITE_BACKGROUND_RANDOM || SITE_BACKGROUND_EFFECTS.includes(effect);
+}
 
 function readSiteConfig() {
   try {
@@ -1299,7 +1304,7 @@ function writeSiteConfig(config) {
 app.get("/api/site-config", (req, res) => {
   const config = readSiteConfig();
   res.json({
-    backgroundEffect: SITE_BACKGROUND_EFFECTS.includes(config.backgroundEffect)
+    backgroundEffect: isValidBackgroundEffect(config.backgroundEffect)
       ? config.backgroundEffect
       : null,
     backgroundQuality: SITE_BACKGROUND_QUALITIES.includes(config.backgroundQuality)
@@ -1312,7 +1317,7 @@ app.post("/api/admin/site-config", (req, res) => {
   if (!requireAdmin(req, res)) return;
   const effect = String(req.body?.backgroundEffect ?? "");
   const quality = String(req.body?.backgroundQuality ?? "");
-  if (effect && !SITE_BACKGROUND_EFFECTS.includes(effect)) {
+  if (effect && !isValidBackgroundEffect(effect)) {
     return res.status(400).json({ error: "Unknown background effect." });
   }
   if (quality && !SITE_BACKGROUND_QUALITIES.includes(quality)) {

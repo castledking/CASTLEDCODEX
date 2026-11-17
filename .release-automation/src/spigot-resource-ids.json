@@ -139,6 +139,10 @@
             "project_id": "ijC5dDkD"
           },
           {
+            "dependency_type": "optional",
+            "project_id": "H4o5bO7g"
+          },
+          {
             "dependency_type": "required",
             "project_id": "P7dR8mSH"
           }

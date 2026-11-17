@@ -12,6 +12,7 @@
 
     var EFFECT_META = [
         { id: "none", label: "None" },
+        { id: "random", label: "Random (Shuffle)" },
         { id: "matrixrain", label: "Matrix Rain" },
         { id: "enchantmenttable", label: "Enchantment Table" },
         { id: "nebulawaves", label: "Nebula Waves" },
@@ -54,7 +55,7 @@
     }
 
     function drawStill(tileCanvas, effect) {
-        if (!api || effect === "none") return;
+        if (!api || !tileCanvas || effect === "none" || effect === "random") return;
         api.still(tileCanvas, effect, {
             quality: "low",
             palette: palette,
@@ -66,7 +67,7 @@
         if (!api) return;
         var effect = tile.getAttribute("data-effect");
         var tileCanvas = tile.querySelector("canvas");
-        if (effect === "none" || !tileCanvas) return;
+        if (effect === "none" || effect === "random" || !tileCanvas) return;
         stopPlaying();
         tileCanvas.getContext("2d").clearRect(0, 0, tileCanvas.width, tileCanvas.height);
         tile.classList.add("is-playing");
@@ -94,6 +95,18 @@
                 nonePreview.className = "bg-picker-preview bg-picker-preview--none";
                 nonePreview.textContent = "∅";
                 tile.appendChild(nonePreview);
+            } else if (meta.id === "random") {
+                var randomPreview = document.createElement("div");
+                randomPreview.className = "bg-picker-preview bg-picker-preview--random";
+                randomPreview.innerHTML =
+                    '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                    '<polyline points="16 3 21 3 21 8"></polyline>' +
+                    '<line x1="4" y1="20" x2="21" y2="3"></line>' +
+                    '<polyline points="21 16 21 21 16 21"></polyline>' +
+                    '<line x1="15" y1="15" x2="21" y2="21"></line>' +
+                    '<line x1="4" y1="4" x2="9" y2="9"></line>' +
+                    "</svg>";
+                tile.appendChild(randomPreview);
             } else {
                 var tileCanvas = document.createElement("canvas");
                 tileCanvas.className = "bg-picker-preview";
@@ -165,9 +178,10 @@
             .then(function (config) {
                 if (!config) return;
                 currentEffect =
-                    config.backgroundEffect &&
-                    api &&
-                    api.EFFECTS.indexOf(config.backgroundEffect) !== -1
+                    config.backgroundEffect === "random" ||
+                    (config.backgroundEffect &&
+                        api &&
+                        api.EFFECTS.indexOf(config.backgroundEffect) !== -1)
                         ? config.backgroundEffect
                         : "none";
                 selectedEffect = currentEffect;
@@ -178,7 +192,9 @@
                 setStatus(
                     currentEffect === "none"
                         ? "No animated background is set. Pick one and hit apply."
-                        : 'Currently "' + labelFor(currentEffect) + '". Pick another and hit apply.',
+                        : currentEffect === "random"
+                          ? 'Currently "Random (Shuffle)" — visitors get a different animation on every visit. Pick another and hit apply.'
+                          : 'Currently "' + labelFor(currentEffect) + '". Pick another and hit apply.',
                 );
             })
             .catch(function () {
@@ -228,7 +244,9 @@
                 setStatus(
                     selectedEffect === "none"
                         ? "Saved — the home page no longer uses an animated background."
-                        : 'Saved — visitors now get "' + labelFor(selectedEffect) + '" on the home page.',
+                        : selectedEffect === "random"
+                          ? "Saved — visitors now get a randomly shuffled animation on every visit."
+                          : 'Saved — visitors now get "' + labelFor(selectedEffect) + '" on the home page.',
                     "success",
                 );
             })
