@@ -8,6 +8,7 @@ process.env.DATABASE_PATH = ':memory:';
 const { stmts, db } = await import('../src/db.js');
 const { handleInteraction } = await import('../src/interactions.js');
 const { buildGlobalMessage } = await import('../src/release-message.js');
+const { buildReleaseDmMessage } = await import('../src/dm-worker.js');
 
 const fixture = {
   name: 'Example', notes_url: 'https://example.com/docs',
@@ -78,4 +79,59 @@ test('a project without an announced release has an honest label and a project d
   assert.equal(await handleInteraction(click.interaction), true);
   assert.match(click.reply().content, /Stall · No release yet/);
   assert.equal(click.reply().components[0].toJSON().components[0].url, 'https://modrinth.com/mod/Stall/versions');
+});
+
+test('Pandora Enhanced uses its custom icon in the latest release line, subscribe picker, and blue DM embed', async () => {
+  stmts.insertRelease.run(
+    'PandoraLauncher-Enhanced-v4.1.0',
+    'pandora',
+    '4.1.0',
+    'Pandora Enhanced v4.1.0',
+    '',
+    'https://github.com/castledking/PandoraLauncher-Enhanced/releases/tag/v4.1.0',
+    'https://github.com/castledking/PandoraLauncher-Enhanced/releases/latest',
+    '2026-11-20T08:00:00Z',
+  );
+
+  const globalMsg = buildGlobalMessage(stmts.latestPerProject.all());
+  const embedDesc = globalMsg.embeds[0].toJSON().description;
+  assert.match(embedDesc, /\*\*Latest release:\*\* <:pandora:1571137391966560419> Pandora Enhanced v4\.1\.0/);
+
+  const downloadOption = globalMsg.components[0].toJSON().components[0].options.find(o => o.value === 'pandora');
+  assert.equal(downloadOption.label, 'Pandora Enhanced · v4.1.0');
+  assert.deepEqual(downloadOption.emoji, { id: '1571137391966560419', name: 'pandora' });
+
+  const downloadClick = selection(['pandora']);
+  assert.equal(await handleInteraction(downloadClick.interaction), true);
+  assert.equal(
+    downloadClick.reply().components[0].toJSON().components[0].url,
+    'https://github.com/castledking/PandoraLauncher-Enhanced/releases/latest',
+  );
+
+  let subReply;
+  const subInteraction = {
+    customId: 'release:subscribe',
+    user: { id: 'picker-user' },
+    isButton: () => true,
+    isStringSelectMenu: () => false,
+    reply: async data => { subReply = data; },
+  };
+  assert.equal(await handleInteraction(subInteraction), true);
+  const subOption = subReply.components[0].toJSON().components[0].options.find(o => o.value === 'pandora');
+  assert.equal(subOption.label, 'Pandora Enhanced');
+  assert.deepEqual(subOption.emoji, { id: '1571137391966560419', name: 'pandora' });
+
+  const dm = buildReleaseDmMessage({
+    project_id: 'pandora',
+    version: '4.1.0',
+    release_url: 'https://github.com/castledking/PandoraLauncher-Enhanced/releases/tag/v4.1.0',
+    published_at: '2026-11-20T08:00:00Z',
+  });
+  const dmEmbed = dm.embeds[0].toJSON();
+  assert.equal(dmEmbed.color, 0x3B82F6);
+  assert.equal(
+    dmEmbed.description,
+    '**Pandora Enhanced** has updated to [v4.1.0](https://github.com/castledking/PandoraLauncher-Enhanced/releases/tag/v4.1.0)',
+  );
+  assert.equal(dmEmbed.thumbnail.url, 'https://castled.codes/assets/pandora.png');
 });

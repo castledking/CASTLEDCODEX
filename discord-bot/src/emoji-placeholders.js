@@ -30,7 +30,7 @@ export const EMOJI_TAGS = {
   arboretum: '<:arboretum:1571136839610273884>',
 };
 
-const PLACEHOLDER_RE = /:([A-Za-z0-9_]+):/g;
+const PLACEHOLDER_RE = /<a?:[A-Za-z0-9_]+:\d+>|:([A-Za-z0-9_]+):/g;
 
 export function emojiTag(key) {
   return Object.hasOwn(EMOJI_TAGS, key) ? EMOJI_TAGS[key] : null;
@@ -48,6 +48,6 @@ export function formatProjectEmoji(emoji) {
 export function resolveEmojiPlaceholders(text) {
   if (typeof text !== 'string') return text;
   return text.replace(PLACEHOLDER_RE, (match, key) => (
-    Object.hasOwn(EMOJI_TAGS, key) ? EMOJI_TAGS[key] : match
+    key && Object.hasOwn(EMOJI_TAGS, key) ? EMOJI_TAGS[key] : match
   ));
 }

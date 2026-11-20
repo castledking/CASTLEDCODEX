@@ -1,7 +1,7 @@
 # Release notifications
 
 The shared updates message shows one download picker with each project's icon, name and latest
-announced version. A `**Last release:** [icon] <project> <version>` line shows the newest announcement by publication
+announced version. A `**Latest release:** [icon] <project> <version>` line shows the newest announcement by publication
 time. Selecting a project returns a private Download button. Discord select options cannot
 open URLs directly, so the button is required. The Subscribe button manages DM subscriptions separately.
 

@@ -10,6 +10,7 @@ This directory contains the controller-side release tooling used by
 - GriefPrevention3D
 - Chess
 - Stall
+- PandoraLauncher-Enhanced
 
 Run the workflow manually from GitHub Actions, choose a repository and version,
 and optionally select a source ref. The workflow checks out the public repository,
@@ -107,6 +108,22 @@ partial two-platform release to resume after one platform succeeds.
 
 Store-page sources live in `docs/Stall/front/<platform>/README.md`. The SpigotMC folder also
 has `DOCS.md` and ready-to-paste `README.bbcode` and `DOCS.bbcode` versions.
+
+## PandoraLauncher-Enhanced
+
+PandoraLauncher-Enhanced is a GitHub-release-only target. Its signed Linux, Windows, and macOS
+artifacts and update manifests are built by `castledking/PandoraLauncher-Enhanced`'s own `cd.yml`
+workflow on tag push. The controller release job:
+
+1. verifies that `Cargo.toml` matches the requested version;
+2. requires `docs/PE/v<version>.md`;
+3. pushes tag `v<version>` if it does not exist yet and waits for `cd.yml` to publish the release;
+4. attaches the full `docs/PE/v<version>.md` notes to the GitHub release;
+5. sends the Discord notification under project ID `pandora` (`Pandora Enhanced`), using blue
+   (`#3B82F6`) release DM embeds and `global_send_version: "4.1.0"` for its inaugural announcement.
+
+The Modrinth, SpigotMC, CurseForge, and Hangar publishing steps are skipped for
+PandoraLauncher-Enhanced.
 
 ## Release Notes
 

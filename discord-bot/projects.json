@@ -209,6 +209,25 @@
         "id": "1564092266828533780",
         "name": "project_stall"
       }
+    },
+    "pandora": {
+      "name": "Pandora Enhanced",
+      "global_send_version": "4.1.0",
+      "channel_id": "1528335612526985296",
+      "github_repo": "PandoraLauncher-Enhanced",
+      "avatar_url": "https://castled.codes/assets/pandora.png",
+      "color": 3900150,
+      "notes_url": "https://github.com/castledking/PandoraLauncher-Enhanced/releases/tag/v{version}",
+      "download_links": [
+        {
+          "label": "GitHub",
+          "url": "https://github.com/castledking/PandoraLauncher-Enhanced/releases/latest"
+        }
+      ],
+      "emoji": {
+        "id": "1571137391966560419",
+        "name": "pandora"
+      }
     }
   }
 }

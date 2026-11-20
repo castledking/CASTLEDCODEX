@@ -14,11 +14,10 @@ export function buildGlobalMessage(latest, catalog = projects) {
     const version = mostRecent.version ? `v${mostRecent.version.replace(/^v/, '')}` : 'No release yet';
     const icon = formatProjectEmoji(project.emoji);
     const releaseText = icon ? `${icon} ${project.name} ${version}` : `${project.name} ${version}`;
-    description.push(resolveEmojiPlaceholders(`**Last release:** ${releaseText}`));
+    description.push(resolveEmojiPlaceholders(`**Latest release:** ${releaseText}`));
   }
 
   const embed = new EmbedBuilder()
-    .setTitle('Latest Releases')
     .setDescription(description.join('\n\n'))
     .setColor(0x5865F2)
     .setTimestamp(new Date())

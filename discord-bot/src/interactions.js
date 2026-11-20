@@ -59,6 +59,7 @@ function projectOptions(userId) {
     value: id,
     description: subscribed.has(id) ? 'Currently subscribed' : 'Not subscribed',
     default: subscribed.has(id),
+    ...(cfg.emoji ? { emoji: cfg.emoji } : {}),
   }));
 }
 
@@ -112,7 +113,7 @@ export async function handleInteraction(interaction) {
 
   if (action === 'subscribe') {
     pendingSelections.set(userId, null);
-    setTimeout(() => pendingSelections.delete(userId), 300_000);
+    setTimeout(() => pendingSelections.delete(userId), 300_000).unref();
     await interaction.reply(buildPickerMessage(userId));
     return true;
   }

@@ -39,3 +39,23 @@ test('a queue failure rolls back the release so retry can deliver it', () => {
   assert.equal(enqueueRelease(release('1.0.3')).accepted, true);
   assert.deepEqual(audience('Stall-v1.0.3'), ['stall-fan']);
 });
+
+test('Pandora Enhanced 4.1.0 broadcasts once; subsequent releases target pandora subscribers', () => {
+  stmts.subscribe.run('pandora-fan');
+  stmts.subscribeProject.run('pandora-fan', 'pandora');
+  const first = {
+    eventId: 'PandoraLauncher-Enhanced-v4.1.0',
+    projectId: 'pandora',
+    version: '4.1.0',
+    title: 'Pandora Enhanced v4.1.0',
+    description: '',
+    releaseUrl: 'https://github.com/castledking/PandoraLauncher-Enhanced/releases/tag/v4.1.0',
+    downloadUrl: 'https://github.com/castledking/PandoraLauncher-Enhanced/releases/latest',
+    publishedAt: '2026-11-20T08:00:00Z',
+  };
+  assert.equal(enqueueRelease(first, projects.pandora.global_send_version).broadcast, true);
+  assert.deepEqual(audience(first.eventId), ['other-project', 'pandora-fan', 'stall-fan']);
+  const next = { ...first, eventId: 'PandoraLauncher-Enhanced-v4.1.1', version: '4.1.1', title: 'Pandora Enhanced v4.1.1' };
+  assert.equal(enqueueRelease(next, projects.pandora.global_send_version).broadcast, false);
+  assert.deepEqual(audience(next.eventId), ['pandora-fan']);
+});
