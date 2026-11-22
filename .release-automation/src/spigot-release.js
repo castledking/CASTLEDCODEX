@@ -1,5 +1,7 @@
 import { chromium } from 'playwright';
-import { readFileSync, existsSync, mkdirSync, writeFileSync } from 'fs';
+import { readFileSync, existsSync, mkdirSync, statSync, writeFileSync } from 'fs';
+import { basename } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { markdownToBbcode } from './converter.js';
 import { releaseToModrinth } from './modrinth.js';
 
@@ -407,7 +409,62 @@ async function waitForReleaseNavigation(page) {
   }
 }
 
-async function releaseVersion(page, resourceId, version, title, bbcodeBody, downloadUrl, dryRun) {
+const VERSION_ERROR = '.errorOverlay:visible, .errorMessage:visible, .blockMessage--error:visible, .notice--error:visible, .formError:visible';
+
+export async function attachResourceFile(page, jarPath, dryRun) {
+  const fileRadio = page.locator('#ctrl_resource_file_type_file');
+  await fileRadio.check({ timeout: 5000 });
+  const uploader = page.locator('#ctrl_resource_file_type_file_Disabler');
+  let input = uploader.locator('input[type="file"]:not([disabled])').first();
+  const hasInlineInput = await input.count() > 0;
+  const trigger = uploader.locator('[data-href*="attachments/upload"], a[href*="attachments/upload"]').first();
+  if (!hasInlineInput && !await trigger.isVisible()) {
+    throw new Error('SpigotMC did not expose a resource-file uploader');
+  }
+  const sizeLimit = await uploader.locator('[data-maxfilesize]').first().evaluate(
+    el => Number(el.dataset.maxfilesize), undefined, { timeout: 1000 },
+  ).catch(() => 0);
+  const size = statSync(jarPath).size;
+  if (sizeLimit > 0 && size > sizeLimit) {
+    throw new Error(`${basename(jarPath)} is ${size} bytes, exceeding SpigotMC's ${sizeLimit}-byte upload limit`);
+  }
+  if (dryRun) {
+    log(`DRY RUN - would attach ${basename(jarPath)}`);
+    return;
+  }
+  if (!hasInlineInput) {
+    await trigger.click();
+    input = page.locator('form[action*="attachments/do-upload"] input[type="file"]').first();
+  }
+  await input.setInputFiles(jarPath, { timeout: 10000 });
+
+  const uploadForm = input.locator('xpath=ancestor::form[contains(@action, "attachments/do-upload")]');
+  if (await uploadForm.count() > 0 && await uploadForm.isVisible()) {
+    await uploadForm.locator('input[type="submit"], button[type="submit"]').first().click();
+  }
+
+  // Some themes submit the file with the version form. XenForo's attachment
+  // uploader instead sends it first and adds the resulting filename to the page.
+  const usesAttachmentUploader = await uploader.locator('.AttachmentUploader, [data-action*="attachments/do-upload"]').count() > 0;
+  if (hasInlineInput && !usesAttachmentUploader && await input.evaluate(el =>
+    el.form?.enctype === 'multipart/form-data' && !el.form.action.includes('attachments/do-upload')
+  ).catch(() => false)) return;
+
+  const attached = page.getByText(basename(jarPath), { exact: true })
+    .and(page.locator(':visible')).first();
+  const error = page.locator(VERSION_ERROR).first();
+  await Promise.race([
+    attached.waitFor({ timeout: 45000 }),
+    error.waitFor({ timeout: 45000 }),
+  ]).catch(() => {
+    throw new Error(`SpigotMC did not confirm attachment of ${basename(jarPath)}`);
+  });
+  if (await error.isVisible()) throw new Error(`SpigotMC upload failed: ${await error.textContent()}`);
+  const close = page.locator('.xenOverlay:visible .close').last();
+  if (await close.count() > 0) await close.click();
+}
+
+async function releaseVersion(page, resourceId, version, title, bbcodeBody, download, dryRun) {
   // The /add-version page is a combined form: version + update in one submission.
   // /add-update is only for post-release updates (no new version).
   const cleanTitle = normalizeTitle(title);
@@ -416,11 +473,18 @@ async function releaseVersion(page, resourceId, version, title, bbcodeBody, down
   await page.goto(`${BASE_URL}/resources/${resourceId}/add-version`, {
     waitUntil: 'networkidle', timeout: 30000,
   });
-  if (page.url().includes('/login')) { log('Session expired'); return null; }
+  if (page.url().includes('/login')) {
+    if (download.jarPath) throw new Error('SpigotMC session expired before file upload');
+    log('Session expired');
+    return null;
+  }
   log(`Page: ${await page.title()} | ${page.url()}`);
 
-  // If redirected to add-update, the add-version form doesn't exist as a page
-  if (page.url().includes('/add-update')) {
+  // An update page may also expose version fields. A file release needs those
+  // fields even if XenForo redirected the original add-version URL.
+  const versionField = page.locator('#ctrl_version_string');
+  if (page.url().includes('/add-update') && (!download.jarPath || !await versionField.count())) {
+    if (download.jarPath) throw new Error('SpigotMC redirected to an update-only page, which cannot publish a jar');
     log('add-version redirected to add-update — using single-step add-update');
     return await releaseUpdateOnly(page, resourceId, cleanTitle, bbcodeBody, dryRun);
   }
@@ -428,18 +492,19 @@ async function releaseVersion(page, resourceId, version, title, bbcodeBody, down
   await sleep(1500);
   await dumpForm(page, 'add-version');
 
-  // Step A: Select external download URL radio
-  const urlRadio = page.locator('#ctrl_resource_file_type_url');
-  if (await urlRadio.isVisible().catch(() => false)) {
-    await urlRadio.check();
-    log('Selected URL download type');
-    await sleep(500);
+  if (!download.jarPath) {
+    const urlRadio = page.locator('#ctrl_resource_file_type_url');
+    if (await urlRadio.isVisible().catch(() => false)) {
+      await urlRadio.check();
+      log('Selected URL download type');
+      await sleep(500);
+    }
   }
 
   // Step B: Fill version string + download URL + title
   await fillPageForm(page, {
     '#ctrl_version_string': version,
-    'input[name="download_url"]': downloadUrl,
+    'input[name="download_url"]': download.url,
     '#ctrl_title': cleanTitle,
   });
 
@@ -447,7 +512,33 @@ async function releaseVersion(page, resourceId, version, title, bbcodeBody, down
   const editorMethod = await fillBbcodeEditor(page, bbcodeBody);
   log(`Editor filled: ${editorMethod}`);
 
+  if (download.jarPath) {
+    if (await versionField.inputValue({ timeout: 5000 }) !== version) {
+      throw new Error('SpigotMC version field was not filled');
+    }
+    await attachResourceFile(page, download.jarPath, dryRun);
+  }
   if (dryRun) { log('DRY RUN'); await screenshot(page, 'spigot-dry-run'); return null; }
+
+  if (download.jarPath) {
+    const published = page.waitForURL(url => {
+      const [, section, resource, tab] = url.pathname.replace(/\/$/, '').split('/');
+      return url.origin === BASE_URL && section === 'resources'
+        && (resource === resourceId || resource?.endsWith('.' + resourceId))
+        && (!tab || ['updates', 'history', 'update'].includes(tab));
+    }, { timeout: 45000 }).then(() => page.url());
+    const error = page.locator(VERSION_ERROR).first();
+    const rejected = error.waitFor({ timeout: 45000 }).then(async () => {
+      throw new Error(`SpigotMC validation: ${await error.textContent()}`);
+    });
+    const [url] = await Promise.all([
+      Promise.race([published, rejected]),
+      versionField.locator('xpath=ancestor::form')
+        .locator('input[type="submit"]:visible, button[type="submit"]:visible').first().click(),
+    ]);
+    log(`✅ Version/file published: ${url}`);
+    return url;
+  }
 
   // Step D: Submit
   if (!await findAndClickSubmit(page)) throw new Error('No submit on add-version');
@@ -515,9 +606,13 @@ async function releaseUpdateOnly(page, resourceId, cleanTitle, bbcodeBody, dryRu
   return null;
 }
 
-async function submitToSpigotmc(page, resourceId, version, title, bbcodeBody, downloadUrl, dryRun) {
-  const result = await releaseVersion(page, resourceId, version, title, bbcodeBody, downloadUrl, dryRun);
+export async function submitToSpigotmc(page, resourceId, version, title, bbcodeBody, download, dryRun) {
+  const result = await releaseVersion(page, resourceId, version, title, bbcodeBody, download, dryRun);
   if (result) return true;
+  if (download.jarPath) {
+    if (dryRun) return true;
+    throw new Error('SpigotMC did not publish the version with the jar');
+  }
 
   log('add-version failed, trying add-update as fallback...');
   const cleanTitle = normalizeTitle(title);
@@ -554,18 +649,18 @@ async function release() {
   // for projects whose GitHub assets are not named <repo>.jar or when the Spigot listing should
   // point at a specific released file instead of the Modrinth project page.
   const modrinthSlug = typeof repoConfig?.modrinth === 'string' ? repoConfig.modrinth : null;
-  const downloadUrl = (repoConfig?.spigot_download_url
+  const download = repoConfig?.spigot_upload ? { jarPath } : { url: (repoConfig?.spigot_download_url
     || (modrinthSlug
       ? `https://modrinth.com/plugin/${modrinthSlug}#download`
       : `https://github.com/${repoOwner}/${repoName}/releases/download/${releaseTag}/${repoName}.jar`))
     .replaceAll('{version}', version)
     .replaceAll('{release_tag}', releaseTag)
     .replaceAll('{repo_name}', repoName)
-    .replaceAll('{repo_owner}', repoOwner);
+    .replaceAll('{repo_owner}', repoOwner) };
 
   log(`Releasing ${repoName} v${version}`);
   log(`SpigotMC resource: ${finalResourceId}`);
-  log(`Download URL: ${downloadUrl}`);
+  if (download.url) log(`Download URL: ${download.url}`);
 
   // Parse release notes
   let title = '';
@@ -583,6 +678,11 @@ async function release() {
 
   // -- SpigotMC --
   if (process.env.SKIP_SPIGOT !== 'true') {
+    if (repoConfig?.spigot_upload) {
+      const jar = jarPath && statSync(jarPath, { throwIfNoEntry: false });
+      if (!jar?.isFile() || jar.size === 0) throw new Error('SpigotMC upload requires a nonempty JAR_PATH');
+      log(`Resource file: ${basename(jarPath)} (${jar.size} bytes)`);
+    }
     const browser = await chromium.launch({
       headless: true,
       args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu'],
@@ -612,12 +712,12 @@ async function release() {
         }
       }
       if (!loggedIn) await login(page, username, password);
-      await submitToSpigotmc(page, finalResourceId, version, title, bbcodeBody, downloadUrl, dryRun);
+      await submitToSpigotmc(page, finalResourceId, version, title, bbcodeBody, download, dryRun);
     } catch (err) {
       await screenshot(page, 'error-spigot');
       await dumpLoginDebug(page).catch(() => {});
       log('SpigotMC error:', err.message);
-      if (!dryRun) {
+      if (!dryRun || download.jarPath) {
         const challenged = /cloudflare|just a moment|verification/i.test(
           (await page.title().catch(() => '')) + ' ' + err.message
         );
@@ -672,4 +772,6 @@ async function release() {
   log('=== Release automation complete ===');
 }
 
-release().catch(err => die(err.message));
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  release().catch(err => die(err.message));
+}

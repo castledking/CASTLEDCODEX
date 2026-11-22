@@ -353,6 +353,7 @@
   },
   "Allium": {
     "spigot": 126462,
+    "spigot_upload": true,
     "modrinth": "allium-essentials",
     "modrinth_project_id": "ygnk0YMD",
     "supplementary_asset_pattern": "Addon-*-{version}.jar",

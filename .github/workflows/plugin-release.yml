@@ -824,10 +824,18 @@ jobs:
           SPIGOT_PASSWORD: ${{ secrets.SPIGOT_PASSWORD }}
           SPIGOT_COOKIES: ${{ secrets.SPIGOT_COOKIES }}
           SPIGOT_RESOURCE_IDS: ${{ secrets.SPIGOT_RESOURCE_IDS }}
+          PRIMARY_JAR: ${{ steps.build.outputs.primary_jar }}
           DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
         run: |
+          set -euo pipefail
           mkdir -p /tmp/spigot-debug
+          jar_mount=()
+          if [ "$REPO_NAME" = "Allium" ]; then
+            test -s "$PRIMARY_JAR"
+            jar_mount=(-v "$PRIMARY_JAR:/tmp/Allium.jar:ro" -e JAR_PATH=/tmp/Allium.jar)
+          fi
           docker run --rm --shm-size=2g \
+            "${jar_mount[@]}" \
             -v "${{ steps.notes.outputs.dir }}:/tmp/release-notes:ro" \
             -v "/tmp/spigot-debug:/tmp/spigot-screenshots" \
             -e SPIGOT_USERNAME \

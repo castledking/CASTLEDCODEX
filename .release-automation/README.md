@@ -17,6 +17,13 @@ and optionally select a source ref. The workflow checks out the public repositor
 builds its release artifacts, reads the controller-owned release notes, and creates
 or updates the public GitHub release.
 
+## Allium
+
+The SpigotMC publisher attaches the core `Allium.jar` to the new version. The
+workflow mounts the staged core artifact read-only under that filename. A dry
+run checks the file and upload form without sending the jar or submitting the
+release.
+
 ## Axion
 
 Axion is a GitHub-release-only target. Its release job:
