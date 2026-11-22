@@ -150,8 +150,8 @@ jobs:
           case "$REPO_NAME" in
             Allium)
               echo "default_ref=master" >> "$GITHUB_OUTPUT"
-              echo "java=25" >> "$GITHUB_OUTPUT"
-              echo "cache=maven" >> "$GITHUB_OUTPUT"
+              echo "java=21" >> "$GITHUB_OUTPUT"
+              echo "cache=gradle" >> "$GITHUB_OUTPUT"
               echo "docs_name=Allium" >> "$GITHUB_OUTPUT"
               ;;
             Axion)
@@ -238,6 +238,13 @@ jobs:
           distribution: zulu
           java-version: '8'
 
+      - name: Set up JDK 17 (for Allium Java 17 bytecode toolchain)
+        if: ${{ matrix.repository == 'Allium' && (inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar) }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
       - name: Set up JDK
         if: ${{ matrix.repository != 'PandoraLauncher-Enhanced' && (inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar) }}
         uses: actions/setup-java@v4
@@ -280,24 +287,6 @@ jobs:
         shell: bash
         run: |
           mvn install -DskipTests -B
-
-      # Allium's Relique, AbyssalLib and DecentHolograms jars are committed under
-      # libs/ because no reachable Maven repository serves them. They have to be
-      # in the local repository before Maven resolves dependencies, so this has
-      # to run before the build below - otherwise the release fails on three
-      # unresolvable coordinates. libs/dependencies.txt is the manifest and
-      # libs/install.sh fails loudly on a missing jar.
-      - name: Install Allium vendored dependencies
-        if: ${{ matrix.repository == 'Allium' && (inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar) }}
-        shell: bash
-        working-directory: ${{ env.TARGET_DIR }}
-        run: |
-          set -euo pipefail
-          if [ ! -x libs/install.sh ]; then
-            echo "::error::libs/install.sh is missing from this ref - Allium cannot be released from a commit that predates the vendored jars"
-            exit 1
-          fi
-          ./libs/install.sh
 
       - name: Verify PandoraLauncher-Enhanced version
         if: ${{ matrix.repository == 'PandoraLauncher-Enhanced' }}
@@ -372,19 +361,74 @@ jobs:
               echo "::notice::models archive built; install it in plugins/BetterModel/models"
               ;;
             Allium)
-              mvn install -DskipTests -B
-              # maven-shade-plugin writes the fat jar to target/Allium.jar (its <finalName>).
-              # target/Allium-<version>.jar is the un-shaded thin jar and must never be shipped.
-              jar="target/Allium.jar"
-              if [ ! -f "$jar" ]; then
-                echo "::error::Shaded jar $jar not found — shade plugin did not run"
+              declared_version=$(sed -n -E 's/^version[[:space:]]*=[[:space:]]*([^[:space:]]+).*/\1/p' gradle.properties)
+              if [ "$declared_version" != "$VERSION" ]; then
+                echo "::error::Allium gradle.properties declares v${declared_version}, but v${VERSION} was requested"
                 exit 1
               fi
-              if ! unzip -l "$jar" | grep -q 'codes/castled/allium/libs/hikari/HikariConfig.class'; then
+
+              # Addon resource pack builders (Crops, Curios, SpawnerCraft) use PyYAML.
+              python3 -m pip install --disable-pip-version-check pyyaml
+              chmod +x gradlew
+              ./gradlew clean check shadowJar \
+                :addons:crops:build \
+                :addons:curios:build \
+                :addons:ores:build \
+                :addons:partylocator:build \
+                :addons:spawnercraft:build \
+                -PdistributablePack=true \
+                --no-daemon
+
+              jar="build/libs/Allium.jar"
+              if [ ! -f "$jar" ]; then
+                echo "::error::Shaded jar $jar not found — shadowJar did not run"
+                exit 1
+              fi
+              if ! unzip -l "$jar" | grep -q 'codes/castled/allium/lib/hikari/HikariConfig.class'; then
                 echo "::error::$jar is missing relocated HikariCP — refusing to ship an unshaded jar"
                 exit 1
               fi
-              cp "$jar" "$assets_dir/Allium.jar"
+              plugin_metadata=$(unzip -p "$jar" plugin.yml) || {
+                echo "::error::$jar is missing plugin.yml"
+                exit 1
+              }
+              if ! grep -Eq "^version: ['\"]?${VERSION}['\"]?$" <<< "$plugin_metadata"; then
+                echo "::error::$jar plugin.yml does not declare v${VERSION}"
+                exit 1
+              fi
+
+              cp "$jar" "$assets_dir/Allium-${VERSION}.jar"
+
+              # Publish all official addon jars alongside Allium-${VERSION}.jar on GitHub Releases.
+              addon_pairs=(
+                "crops:Addon-Crops"
+                "curios:Addon-Curios"
+                "ores:Addon-Ores"
+                "partylocator:Addon-PartyLocator"
+                "spawnercraft:Addon-SpawnerCraft"
+              )
+              for pair in "${addon_pairs[@]}"; do
+                mod="${pair%%:*}"
+                base="${pair##*:}"
+                addon_jar="addons/${mod}/build/libs/${base}-${VERSION}.jar"
+                if [ ! -f "$addon_jar" ]; then
+                  echo "::error::Missing Allium addon release artifact: $addon_jar"
+                  exit 1
+                fi
+                addon_meta=$(unzip -p "$addon_jar" plugin.yml) || {
+                  echo "::error::$addon_jar is missing plugin.yml"
+                  exit 1
+                }
+                if ! grep -Eq "^version: ['\"]?${VERSION}['\"]?$" <<< "$addon_meta"; then
+                  echo "::error::$addon_jar plugin.yml does not declare v${VERSION}"
+                  exit 1
+                fi
+                cp "$addon_jar" "$assets_dir/${base}-${VERSION}.jar"
+              done
+
+              # Addon-* sorts before Allium-* alphabetically; keep Allium-${VERSION}.jar as the
+              # primary jar for Modrinth, Hangar, and SpigotMC while GitHub Releases gets all jars.
+              primary_jar_override="$assets_dir/Allium-${VERSION}.jar"
               ;;
             Axion)
               declared_version=$(awk -F= '$1 == "mod_version" { print $2 }' gradle.properties)
