@@ -367,8 +367,8 @@ jobs:
                 exit 1
               fi
 
-              # Addon resource pack builders (Crops, Curios, SpawnerCraft) use PyYAML.
-              python3 -m pip install --disable-pip-version-check pyyaml
+              # Addon resource pack builders (Crops, Curios, SpawnerCraft) use PyYAML and Pillow.
+              python3 -m pip install --disable-pip-version-check pyyaml pillow
               chmod +x gradlew
               ./gradlew clean check shadowJar \
                 :addons:crops:build \
