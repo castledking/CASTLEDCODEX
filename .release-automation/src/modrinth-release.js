@@ -82,6 +82,21 @@ export function filterJarPaths(paths, pattern, version) {
   });
 }
 
+export function resolveSingleReleaseJars({ primaryJarPath, envJarPaths = [], supplementaryPattern = '', version }) {
+  if (!primaryJarPath) return [];
+  const files = [primaryJarPath];
+  if (!supplementaryPattern) return files;
+  const supplementary = filterJarPaths(envJarPaths, supplementaryPattern, version)
+    .filter(path => path && path !== primaryJarPath);
+  if (!supplementary.length) {
+    throw new Error(`No supplementary JARs matched "${supplementaryPattern.replace(/\{version\}/g, version)}"`);
+  }
+  for (const path of supplementary) {
+    if (!files.includes(path)) files.push(path);
+  }
+  return files;
+}
+
 function formatReleaseField(value, replacements) {
   if (typeof value !== 'string' || value === '') return '';
   return Object.entries(replacements).reduce(
@@ -259,6 +274,13 @@ async function main() {
       log(`JAR not found at ${jarPath}, skipping Modrinth release`);
       return;
     }
+    const envJars = env('JAR_PATHS', '').split(',').filter(p => p && existsSync(p));
+    const jarPaths = resolveSingleReleaseJars({
+      primaryJarPath: jarPath,
+      envJarPaths: envJars,
+      supplementaryPattern: repoConfig.supplementary_asset_pattern || '',
+      version,
+    });
     const projectId = repoConfig.modrinth_project_id || repoConfig.modrinth;
     try {
       const result = await releaseToModrinth({
@@ -267,7 +289,7 @@ async function main() {
         changelogMd: defaultChangelogMd,
         gameVersions: repoConfig.game_versions || [],
         loaders: repoConfig.loaders || ['paper'],
-        jarPath, dependencies: loadDocsDependencies(repoName) || repoConfig.dependencies || [],
+        jarPaths, dependencies: loadDocsDependencies(repoName) || repoConfig.dependencies || [],
         environment: repoConfig.environment,
         versionType: 'release', featured: false, status: 'listed',
       });

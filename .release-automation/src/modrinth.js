@@ -75,6 +75,7 @@ export async function releaseToModrinth({
   loaders,
   jarPath,
   jarPaths,
+  fileTypes = {},
   dependencies = [],
   environment,
   versionType = 'release',
@@ -97,7 +98,7 @@ export async function releaseToModrinth({
     const sameFiles = existing.files?.length === files.length && files.every((file, index) => {
       const hash = createHash('sha512').update(readFileSync(file)).digest('hex');
       return existing.files.some(remote => remote.filename === file.split('/').pop()
-        && remote.hashes?.sha512 === hash && (index !== 0 || remote.primary));
+        && remote.hashes?.sha512 === hash && (index === 0 ? remote.primary === true : !remote.primary));
     });
     if (existing.version_number !== version || !sameLoaders || !sameTargets || !sameFiles
         || existing.version_type !== versionType || existing.status !== status
@@ -118,6 +119,10 @@ export async function releaseToModrinth({
   log(`Files: ${files.join(', ')}`);
 
   const file_parts = files.map((_, i) => `file${i}`);
+  const file_types = Object.fromEntries(file_parts.map((part, i) => {
+    const fileName = files[i].split('/').pop() || '';
+    return [part, fileTypes[part] ?? fileTypes[fileName] ?? null];
+  }));
 
   const metadata = {
     name: name || version,
@@ -130,6 +135,7 @@ export async function releaseToModrinth({
     featured: featured,
     status: status,
     file_parts: file_parts,
+    file_types: file_types,
     primary_file: file_parts[0],
     dependencies: dependencies,
   };

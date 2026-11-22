@@ -355,6 +355,7 @@
     "spigot": 126462,
     "modrinth": "allium-essentials",
     "modrinth_project_id": "ygnk0YMD",
+    "supplementary_asset_pattern": "Addon-*-{version}.jar",
     "hangar": {
       "project_id": "Allium",
       "channel": "Release"
