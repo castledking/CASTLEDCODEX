@@ -377,6 +377,7 @@ jobs:
                 :addons:partylocator:build \
                 :addons:spawnercraft:build \
                 -PdistributablePack=true \
+                -Dorg.gradle.java.installations.paths= \
                 --no-daemon
 
               jar="build/libs/Allium.jar"
