@@ -1,0 +1,57 @@
+[CENTER][URL='https://github.com/castledking/Allium/wiki'][IMG]https://castled.codes/assets/alliumv2-banner.png?v=3[/IMG][/URL][/CENTER]
+
+[CENTER][SIZE=6][B]Allium Documentation[/B][/SIZE][/CENTER]
+
+[CENTER][URL='https://discord.gg/D6CeVTtJpF'][IMG]https://img.shields.io/badge/Discord-Community-5865F2?style=for-the-badge&logo=discord&logoColor=white[/IMG][/URL] [URL='https://github.com/castledking/Allium/releases'][IMG]https://img.shields.io/badge/GitHub-Releases-181717?style=for-the-badge&logo=github[/IMG][/URL] [URL='https://github.com/castledking/Allium/wiki'][IMG]https://img.shields.io/badge/GitHub-Wiki-181717?style=for-the-badge&logo=github[/IMG][/URL] [URL='https://castled.codes'][IMG]https://castled.codes/assets/logo-banner.png[/IMG][/URL][/CENTER]
+
+For the complete, always-up-to-date reference of all commands, permissions, placeholders, signs, and addons, visit the [URL='https://github.com/castledking/Allium/wiki']Allium Wiki[/URL].
+
+[SIZE=5][B]1. Installation[/B][/SIZE]
+[LIST=1]
+[*]Drop [ICODE]Allium-1.0.0.jar[/ICODE] into your server's [ICODE]plugins/[/ICODE] folder and start the server.
+[*]Install official addons in [ICODE]plugins/Allium/addons/[/ICODE] either in-game with [ICODE]/allium addon download <addon>[/ICODE], automatically via [ICODE]addons.auto-download: true[/ICODE], or manually from [URL='https://github.com/castledking/Allium/releases']GitHub Releases[/URL].
+[*]Restart the server after downloading, enabling, or disabling addons.
+[/LIST]
+
+[SIZE=5][B]2. Managing Official Addons[/B][/SIZE]
+[CODE]/allium addon list
+/allium addon download <addon>
+/allium addon enable <addon>
+/allium addon disable <addon>[/CODE]
+[LIST]
+[*][ICODE]crops[/ICODE] — Custom crops, fertilizers, sprinklers, Kitchen baking & pies, and Jade overlays.
+[*][ICODE]curios[/ICODE] — Trading cards, 7-slot Relics equipment, morphs, [ICODE]/frame[/ICODE], and chat hover frames.
+[*][ICODE]ores[/ICODE] — Deterministic CraftEngine custom ore generation, [ICODE]/pregen[/ICODE], and Jade ore overlays.
+[*][ICODE]partylocator[/ICODE] — [ICODE]/party[/ICODE] groups and vanilla 1.21.6+ locator bar integration.
+[*][ICODE]spawnercraft[/ICODE] — 208+ signed mob head drops, Spawner Changers, and recipe slideshow guides.
+[/LIST]
+
+[SIZE=5][B]3. Configuration Files[/B][/SIZE]
+[LIST]
+[*][ICODE]plugins/Allium/config.yml[/ICODE] — Core modules, database, economy, travel, teleport, mail, kits, signs, chat, moderation, resource pack delivery, restore, and addon toggles.
+[*][ICODE]plugins/Allium/modguard.yml[/ICODE] — ModGuard client-modification detection rules (reloaded with [ICODE]/allium modguard reload[/ICODE]).
+[*][ICODE]plugins/Allium/hide.yml[/ICODE] — Per-group command execution and tab-completion hiding.
+[*][ICODE]plugins/Allium/autorestart.yml[/ICODE] — Scheduled restarts, pre-commands, countdowns, and Discord notices.
+[*][ICODE]plugins/Allium/explosions.yml[/ICODE] — Regenerating explosion sources and pacing.
+[*][ICODE]plugins/Allium/rtp.yml[/ICODE] — Named random teleport regions and world bounds.
+[*][ICODE]plugins/Allium/worth.yml[/ICODE] — Item sell values and permission multipliers.
+[*][ICODE]plugins/Allium/kits/*.yml[/ICODE] & [ICODE]plugins/Allium/tools/*.yml[/ICODE] — Kit definitions and signed tools/powertools.
+[/LIST]
+
+[SIZE=5][B]4. Migrating from Essentials / EssentialsX[/B][/SIZE]
+[LIST=1]
+[*]Keep [ICODE]plugins/Essentials/[/ICODE] present (configure optional world renames in [ICODE]plugins/Allium/import/essentials.yml[/ICODE]).
+[*]Run [ICODE]/allium import essentials[/ICODE] and inspect [ICODE]plugins/Allium/import/essentials/<run>/summary.txt[/ICODE].
+[*]With no players online, run [ICODE]/allium import essentials apply <run>[/ICODE]. Existing dark-blue Essentials world signs adopt into Allium automatically.
+[/LIST]
+
+[SIZE=5][B]5. Wiki Guides[/B][/SIZE]
+[LIST]
+[*][URL='https://github.com/castledking/Allium/wiki/Configuration-Guide']Configuration Guide[/URL]
+[*][URL='https://github.com/castledking/Allium/wiki/Commands-and-Permissions']Commands & Permissions[/URL]
+[*][URL='https://github.com/castledking/Allium/wiki/Economy-and-Mail']Economy & Mail[/URL]
+[*][URL='https://github.com/castledking/Allium/wiki/Live-Signs']Interactive Signs[/URL]
+[*][URL='https://github.com/castledking/Allium/wiki/Chat-and-Moderation']Chat, Moderation & ModGuard[/URL]
+[*][URL='https://github.com/castledking/Allium/wiki/Official-Addons']Official Addons[/URL]
+[*][URL='https://github.com/castledking/Allium/wiki/Administration-and-Maintenance']Administration, Importers & Maintenance[/URL]
+[/LIST]
