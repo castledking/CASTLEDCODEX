@@ -1,12 +1,12 @@
-[CENTER][URL='https://github.com/castledking/Allium/wiki'][IMG]https://castled.codes/assets/alliumv2-banner.png?v=3[/IMG][/URL][/CENTER]
+[CENTER][URL='https://github.com/castledking/Allium/wiki'][IMG]https://repository-images.githubusercontent.com/1241676082/584be25a-5a5a-4322-a1f8-5d595b62bd59[/IMG][/URL][/CENTER]
 
 [CENTER][SIZE=6][B]The modular essentials, economy, moderation & addon suite for modern Minecraft servers[/B][/SIZE][/CENTER]
 
 [CENTER][URL='https://discord.gg/D6CeVTtJpF'][IMG]https://img.shields.io/badge/Discord-Community-5865F2?style=for-the-badge&logo=discord&logoColor=white[/IMG][/URL] [URL='https://github.com/castledking/Allium/releases'][IMG]https://img.shields.io/badge/GitHub-Releases-181717?style=for-the-badge&logo=github[/IMG][/URL] [URL='https://github.com/castledking/Allium/wiki'][IMG]https://img.shields.io/badge/GitHub-Wiki-181717?style=for-the-badge&logo=github[/IMG][/URL] [URL='https://castled.codes'][IMG]https://castled.codes/assets/logo-banner.png[/IMG][/URL][/CENTER]
 
-[B]Allium[/B] replaces fragmented essentials, economy, sign, mail, moderation, and custom-tool plugins with one clean, modular engine built for [B]Spigot, Paper, Purpur, and Folia (1.20 – 26.x)[/B] — backed by an official addon ecosystem for custom crops, trading cards & relics, custom ores, party locator bars, and spawner crafting.
+[B]Allium[/B] replaces fragmented essentials, economy, sign, mail, moderation, and custom-tool plugins with a modular engine for [B]Spigot, Paper, and Purpur[/B]. Official addons add custom crops, trading cards and relics, custom ores, party locator bars, and spawner crafting.
 
-Every major system can be toggled independently in [ICODE]config.yml[/ICODE], runs with crash-safe SQLite/MySQL persistence, and integrates cleanly with Vault, LuckPerms, PlaceholderAPI, PacketEvents, DiscordSRV, Nexo, CraftEngine, Oraxen, GriefPrevention / GriefPrevention3D, and ResourcePackManager.
+Every major system can be toggled independently in [ICODE]config.yml[/ICODE]. Allium integrates with Vault, LuckPerms, PlaceholderAPI, PacketEvents, DiscordSRV, Nexo, CraftEngine, Oraxen, GriefPrevention / GriefPrevention3D, and ResourcePackManager.
 
 ---
 
@@ -16,7 +16,7 @@ Every major system can be toggled independently in [ICODE]config.yml[/ICODE], ru
   Homes, warps, default & per-group spawns, [ICODE]/tpa[/ICODE]/[ICODE]/tpahere[/ICODE]/[ICODE]/back[/ICODE]/[ICODE]/rtp[/ICODE], [ICODE]/fly[/ICODE] (with persistent timed flight), [ICODE]/heal[/ICODE], [ICODE]/feed[/ICODE], [ICODE]/repair[/ICODE], [ICODE]/enchant[/ICODE], [ICODE]/spawnmob[/ICODE], [ICODE]/give[/ICODE] with a full custom item library, [ICODE]/worth[/ICODE] & [ICODE]/sell[/ICODE], kits, custom text pages ([ICODE]/motd[/ICODE], [ICODE]/rules[/ICODE], [ICODE]/info[/ICODE], [ICODE]/customtext[/ICODE]), scheduled broadcasts, and [ICODE]/autorestart[/ICODE].
 
 - [B]Journaled Economy & Vault Provider[/B]
-  Crash-safe SQLite (WAL [ICODE]synchronous=FULL[/ICODE]) or MySQL/MariaDB ledger with Vault integration, [ICODE]/bal[/ICODE], [ICODE]/pay[/ICODE], [ICODE]/baltop[/ICODE], [ICODE]/eco[/ICODE], [ICODE]/paytoggle[/ICODE], [ICODE]/payconfirm[/ICODE], transaction taxes with refund audit trails, signed physical bank cheques ([ICODE]/cheque[/ICODE]), and safe cross-module reservations for paid signs, kits, and mail gifts. Full support for Geyser/Floodgate [ICODE].[/ICODE]-prefixed Bedrock usernames.
+  Single-server SQLite ledger with WAL [ICODE]synchronous=FULL[/ICODE], optional Vault integration, [ICODE]/bal[/ICODE], [ICODE]/pay[/ICODE], [ICODE]/baltop[/ICODE], [ICODE]/eco[/ICODE], [ICODE]/paytoggle[/ICODE], [ICODE]/payconfirm[/ICODE], transaction taxes with refund audit trails, signed physical bank cheques ([ICODE]/cheque[/ICODE]), and safe cross-module reservations for paid signs, kits, and mail gifts. Full support for Geyser/Floodgate [ICODE].[/ICODE]-prefixed Bedrock usernames.
   [CODE]economy:
   vault-provider-enabled: true
   starting-balance: '100.00'[/CODE]
@@ -69,8 +69,18 @@ adopt-essentials-signs: false # Automatically adopt legacy dark-blue [Type] sign
 [*][ICODE]es_ES[/ICODE] — Spanish
 [/LIST]
 
-[SIZE=5][B]Supported Platforms: Spigot, Paper, Purpur, and Folia.[/B][/SIZE]
-Allium targets and supports Minecraft [B]1.20 – 26.x[/B] on Java 17+ (Java 21+ for Paper 1.20.5+ and optional Java 21 item providers).
+[SIZE=5][B]Server Compatibility[/B][/SIZE]
+Allium targets Minecraft [B]1.20 through 26.x[/B] on Spigot, Paper, and Purpur. Folia compatibility is unavailable in the recode. Live regression coverage includes Spigot 1.20.1 and Paper 26.3. [URL='https://github.com/castledking/Allium/blob/master/tests/live/signs/RESULTS.md']Live test results[/URL]
+
+The core JAR targets Java 17. Use the Java version required by your server build and any addons or integrations you install.
+[LIST]
+[*][B]Minecraft 1.20–1.20.4[/B] uses Java 17 on Spigot. Paper recommends Java 21.
+[*][B]Minecraft 1.20.5–1.21.11[/B] uses Java 21.
+[*][B]Minecraft 26.1 and later in 26.x[/B] uses Java 25.
+[/LIST]
+[URL='https://docs.papermc.io/paper/getting-started/#requirements']Paper Java requirements[/URL] · [URL='https://github.com/castledking/Allium/blob/master/README.md#server-compatibility']Allium compatibility details[/URL]
+
+The built-in economy, optional Vault provider, and paid workflows that use Allium's ledger require [ICODE]database.type: SQLITE[/ICODE] on a single server. For MySQL or MariaDB storage on compatible modules, use [ICODE]database.type: MYSQL[/ICODE] with [ICODE]modules.economy: false[/ICODE].
 
 [SIZE=5][B]Links & Support[/B][/SIZE]
 [LIST]

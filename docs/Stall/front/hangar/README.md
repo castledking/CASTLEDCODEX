@@ -1,5 +1,5 @@
 <p align="center">
-<img alt="Stall" width=100% height=auto src="https://castled.codes/assets/stall-banner.png">
+<img alt="Stall" width=100% height=auto src="https://repository-images.githubusercontent.com/1432633879/bbf4e67b-8a41-4572-9fb6-e09fcdba33fb">
 </p>
 
 # <p align="center">Physical player shops for Spigot and Paper, with no client mod</p>

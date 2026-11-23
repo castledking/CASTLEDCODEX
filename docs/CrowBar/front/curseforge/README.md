@@ -1,4 +1,4 @@
-![CrowBar](https://castled.codes/assets/crowbar-banner.png)
+![CrowBar](https://repository-images.githubusercontent.com/1249648986/542059ea-789c-4ee7-a7b5-349840df05ee)
 
 ## <p style="text-align: center;">Readable player locator bar for Minecraft — Fabric and NeoForge</p>
 

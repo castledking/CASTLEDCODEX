@@ -1,4 +1,4 @@
-![Starward](https://castled.codes/assets/starward-banner.png)
+![Starward](https://repository-images.githubusercontent.com/1449659444/99a1eac8-271b-40a4-a705-5fd5df25f213)
 
 ## <p style="text-align: center;">Interplanetary space exploration for Paper servers — join with a 100% vanilla client</p>
 

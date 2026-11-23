@@ -1,4 +1,4 @@
-![Stall](https://castled.codes/assets/stall-banner.png)
+![Stall](https://repository-images.githubusercontent.com/1432633879/bbf4e67b-8a41-4572-9fb6-e09fcdba33fb)
 
 # Physical player shops for Spigot and Paper, with no client mod
 

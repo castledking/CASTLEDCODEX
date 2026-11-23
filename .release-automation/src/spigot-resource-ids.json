@@ -390,7 +390,6 @@
     "loaders": [
       "paper",
       "purpur",
-      "folia",
       "spigot",
       "bukkit"
     ],

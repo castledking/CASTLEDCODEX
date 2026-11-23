@@ -4,7 +4,7 @@
       "name": "Allium",
       "channel_id": "1528335612526985296",
       "github_repo": "Allium",
-      "avatar_url": "https://castled.codes/assets/allium.png",
+      "avatar_url": "https://castled.codes/assets/alliumv2.png",
       "color": 12413908,
       "notes_url": "https://modrinth.com/plugin/allium-essentials/version/{version}",
       "download_links": [
@@ -22,8 +22,8 @@
         }
       ],
       "emoji": {
-        "id": "1564092025446473758",
-        "name": "project_allium"
+        "id": "1574127971718140014",
+        "name": "allium"
       }
     },
     "axion": {

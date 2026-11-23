@@ -1,4 +1,4 @@
-[![Karasu](https://castled.codes/assets/karasu-banner.png)](https://github.com/castledking/Karasu)
+[![Karasu](https://repository-images.githubusercontent.com/1365630070/a55aec66-ac3b-40f5-acf2-496150f7af8f)](https://github.com/castledking/Karasu)
 
 <p align="center">
   <a href="https://discord.com/invite/pCKdCX6nYr"><img alt="Discord" src="https://img.shields.io/badge/Discord-Community-5865F2?style=for-the-badge&logo=discord&logoColor=white"></a>

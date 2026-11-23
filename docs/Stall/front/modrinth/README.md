@@ -1,4 +1,4 @@
-[![Stall](https://castled.codes/assets/stall-banner.png)](https://github.com/castledking/Stall)
+[![Stall](https://repository-images.githubusercontent.com/1432633879/bbf4e67b-8a41-4572-9fb6-e09fcdba33fb)](https://github.com/castledking/Stall)
 
 <p align="center">
   <a href="https://discord.com/invite/pCKdCX6nYr"><img alt="Discord" src="https://img.shields.io/badge/Discord-Community-5865F2?style=for-the-badge&logo=discord&logoColor=white"></a>

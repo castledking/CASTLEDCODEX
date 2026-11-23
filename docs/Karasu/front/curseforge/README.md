@@ -1,4 +1,4 @@
-![Karasu](https://castled.codes/assets/karasu-banner.png)
+![Karasu](https://repository-images.githubusercontent.com/1365630070/a55aec66-ac3b-40f5-acf2-496150f7af8f)
 
 ## <p style="text-align: center;">Turns you into a crow — inspired by Itachi</p>
 

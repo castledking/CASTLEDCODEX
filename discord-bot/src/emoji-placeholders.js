@@ -5,7 +5,7 @@ export const EMOJI_TAGS = {
   modrinth: '<:modrinth:1568677210536288429>',
   curseforge: '<:curseforge:1568679069745418381>',
   castledcodex: '<:castledcodex:1568677373455634612>',
-  allium: '<:allium:1571136722249584640>',
+  allium: '<:allium:1574127971718140014>',
   curios: '<:curios:1571138018776195092>',
   crops: '<:crops:1571137791323283486>',
   spawnercraft: '<:spawnercraft:1571137937616142416>',

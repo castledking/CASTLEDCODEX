@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://castled.codes/assets/chess-banner.png" alt="Chess" width="637">
+  <img src="https://repository-images.githubusercontent.com/1332391210/63ae6fff-c4b6-4558-b6dd-9b0272c500ad" alt="Chess" width="637">
 </p>
 
 <h3 align="center">Complete timed chess matches in Minecraft's native Paper dialog UI</h3>

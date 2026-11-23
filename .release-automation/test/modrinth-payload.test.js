@@ -153,6 +153,7 @@ test('Allium uploads Allium-1.0.0.jar as primary_file and all five Addon-*-1.0.0
   });
 
   assert.equal(submittedMeta.primary_file, 'file0');
+  assert.deepEqual(submittedMeta.loaders, ['paper', 'purpur', 'spigot', 'bukkit']);
   assert.deepEqual(submittedMeta.file_parts, ['file0', 'file1', 'file2', 'file3', 'file4', 'file5']);
   assert.deepEqual(submittedMeta.file_types, {
     file0: null, file1: null, file2: null, file3: null, file4: null, file5: null,
