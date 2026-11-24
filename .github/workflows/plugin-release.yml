@@ -594,12 +594,20 @@ jobs:
                 echo "::error::$jar is missing fabric.mod.json"
                 exit 1
               }
+              neoforge_metadata=$(unzip -p "$jar" META-INF/neoforge.mods.toml) || {
+                echo "::error::$jar is missing META-INF/neoforge.mods.toml"
+                exit 1
+              }
               if ! grep -Fq "version: \"${VERSION}\"" <<< "$plugin_metadata"; then
                 echo "::error::$jar plugin.yml does not declare v${VERSION}"
                 exit 1
               fi
               if ! grep -Fq "\"version\": \"${VERSION}\"" <<< "$fabric_metadata"; then
                 echo "::error::$jar fabric.mod.json does not declare v${VERSION}"
+                exit 1
+              fi
+              if ! grep -Fq "version=\"${VERSION}\"" <<< "$neoforge_metadata"; then
+                echo "::error::$jar META-INF/neoforge.mods.toml does not declare v${VERSION}"
                 exit 1
               fi
 

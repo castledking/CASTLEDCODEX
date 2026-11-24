@@ -118,7 +118,8 @@
           "paper",
           "purpur",
           "spigot",
-          "fabric"
+          "fabric",
+          "neoforge"
         ],
         "version_type": "release",
         "version_number": "{version}",

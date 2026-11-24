@@ -17,7 +17,7 @@ const workflow = readFileSync(
 );
 const changelogScript = readFileSync(new URL('../src/modrinth-release.js', import.meta.url), 'utf8');
 
-test('GriefPrevention3D publishes one release for Bukkit-family loaders and Fabric', () => {
+test('GriefPrevention3D publishes one release for Bukkit-family loaders, Fabric, and NeoForge', () => {
   const projects = config.GriefPrevention3D.modrinth_releases;
 
   assert.ok(Array.isArray(projects));
@@ -29,7 +29,7 @@ test('GriefPrevention3D publishes one release for Bukkit-family loaders and Fabr
   assert.equal(universal.game_versions[0], '1.8.8');
   assert.ok(universal.game_versions.includes('1.21.1'));
   assert.equal(universal.game_versions.at(-1), '26.3');
-  assert.deepEqual(universal.loaders, ['bukkit', 'folia', 'paper', 'purpur', 'spigot', 'fabric']);
+  assert.deepEqual(universal.loaders, ['bukkit', 'folia', 'paper', 'purpur', 'spigot', 'fabric', 'neoforge']);
   assert.equal(universal.version_type, 'release');
   assert.equal(universal.version_number, '{version}');
   assert.equal(universal.asset_pattern, '*/release-assets/GriefPrevention3D.jar');
@@ -85,7 +85,7 @@ test('the universal Modrinth version resolves release metadata for every support
     version: '19.0.0',
     name: 'GriefPrevention3D v19.0.0',
     gameVersions: project.game_versions,
-    loaders: ['bukkit', 'folia', 'paper', 'purpur', 'spigot', 'fabric'],
+    loaders: ['bukkit', 'folia', 'paper', 'purpur', 'spigot', 'fabric', 'neoforge'],
     dependencies: project.dependencies,
     environment: 'dedicated_server_only',
     versionType: 'release',
@@ -94,18 +94,18 @@ test('the universal Modrinth version resolves release metadata for every support
   });
 });
 
-test('the upload stays inside Fabric floor and the release widens the listing', () => {
+test('the upload stays inside NeoForge/Fabric floor and the release widens the listing', () => {
   const universal = config.GriefPrevention3D.modrinth_releases[0];
   const plan = planGameVersions({
     gameVersions: universal.game_versions,
     loaders: universal.loaders,
   });
 
-  assert.equal(plan.createGameVersions[0], '1.14');
+  assert.equal(plan.createGameVersions[0], '1.20.1');
   assert.ok(!plan.createGameVersions.includes('1.8.8'));
-  assert.ok(!plan.createGameVersions.includes('1.9'));
-  assert.ok(!plan.createGameVersions.includes('1.13.2'));
-  assert.ok(plan.createGameVersions.includes('1.14'));
+  assert.ok(!plan.createGameVersions.includes('1.14'));
+  assert.ok(!plan.createGameVersions.includes('1.20'));
+  assert.ok(plan.createGameVersions.includes('1.20.1'));
   assert.ok(plan.createGameVersions.includes('26.3'));
   assert.deepEqual(plan.patchGameVersions, universal.game_versions);
 });

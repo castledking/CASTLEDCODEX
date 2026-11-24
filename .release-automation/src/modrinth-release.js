@@ -115,10 +115,11 @@ export function readChangelogBody(notesDir, version) {
 }
 
 // Labrinth rejects a version at upload time when any listed game version predates
-// Fabric's floor of `18w43b` (2018-10-10). `1.13.2` is older than that snapshot, so
-// `1.14` is the earliest Minecraft release that passes the check. Older targets are
-// still valid for the Bukkit-family loaders and are added after the version exists.
+// a loader's floor: Fabric's floor is `18w43b` (`1.14` is the earliest release),
+// and NeoForge's earliest Minecraft release is `1.20.1`. Older targets are still
+// valid for the Bukkit-family loaders and are PATCHed on after the version exists.
 const FABRIC_MIN_GAME_VERSION = '1.14';
+const NEOFORGE_MIN_GAME_VERSION = '1.20.1';
 
 export function parseGameVersion(version) {
   // Snapshots such as `17w47a` are deliberately unparsable: ordering them by their
@@ -150,10 +151,19 @@ export function planGameVersions({ gameVersions, loaders = [] }) {
     patchGameVersions: null,
   };
 
-  if (!loaders.includes('fabric') || gameVersions.length === 0) return noPatch;
+  if (gameVersions.length === 0) return noPatch;
+
+  let minGameVersion = null;
+  if (loaders.includes('neoforge')) {
+    minGameVersion = NEOFORGE_MIN_GAME_VERSION;
+  } else if (loaders.includes('fabric')) {
+    minGameVersion = FABRIC_MIN_GAME_VERSION;
+  }
+
+  if (!minGameVersion) return noPatch;
 
   const createGameVersions = gameVersions.filter((gameVersion) => {
-    const order = compareGameVersions(gameVersion, FABRIC_MIN_GAME_VERSION);
+    const order = compareGameVersions(gameVersion, minGameVersion);
     return order !== null && order >= 0;
   });
 
