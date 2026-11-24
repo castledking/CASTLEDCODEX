@@ -90,7 +90,7 @@ Enforce a minimum distance between top-level claims to prevent claim spam and ov
 *   Existing nearby claims auto-grant neighbor trust to each other, cleaned up automatically when claims are abandoned.
 *   **Scroll Resize** `/scrollresize` Resize a claim or subdivision with your mouse wheel while holding the claim tool, with a live preview of the new boundary. Scrolling up pushes the side you are facing away from you, scrolling down pulls it toward you. Right-click applies the resize; left-click, drop, or swapping hands cancels it. Works on 3D subdivisions and shaped claims, down to a single block.
 *   **Wither Explosion Toggle** `/witherexplosions` Use this command to toggle wither explosions inside your claim.
-*   **Fabric Support** 18.2.16+ GriefPrevention3D builds now are a universal jar for fabric and paper/spigot servers. View the progress [here](https://github.com/castledking/GriefPrevention3D/blob/master/platforms/fabric-common/ROADMAP.md)
+*   **Fabric & NeoForge Support** GriefPrevention3D builds ship as a single universal JAR for Spigot/Paper/Purpur/Folia, Fabric (1.21.2 – latest, requires Fabric API), and NeoForge (1.21.11 and 26.1 – latest, server-side only with no extra required dependencies). View the progress [here](https://github.com/castledking/GriefPrevention3D/blob/master/platforms/fabric-common/ROADMAP.md)
 
 ### Subtle Changes
 
@@ -105,7 +105,7 @@ Enforce a minimum distance between top-level claims to prevent claim spam and ov
 *   Soft-muted players' messages are now blocked on DiscordSRV's side too, so they no longer leak into Discord chat
 *   Various bug fixes and quality-of-life improvements
 *   Full compatibility with original GriefPrevention features
-*   Works with Spigot, Paper, Purpur, and Folia
+*   Works with Spigot, Paper, Purpur, Folia, Fabric, and NeoForge
 *   Maintains all anti-grief protections
 
 ## Supported Languages
@@ -135,10 +135,11 @@ falling back to English.
 See the [Locale guide](https://github.com/castledking/GriefPrevention3D/wiki/Locale) for how to customise messages or
 add a language of your own.
 
-## Supported Platforms: Fabric, Spigot, Paper, Purpur, and Folia.
+## Supported Platforms: NeoForge, Fabric, Spigot, Paper, Purpur, and Folia.
 
-### GriefPrevention3D targets and supports 1.8 - latest available version for non-fabric servers.
-### Fabric support currently only covers 1.21.11 - latest.
+### GriefPrevention3D targets and supports 1.8 - latest available version for Bukkit/Spigot/Paper/Purpur/Folia servers.
+### Fabric support covers 1.21.2 - latest (requires Fabric API).
+### NeoForge support covers 1.21.11 and 26.1 - latest (server-side only).
 
 ## Download
 
