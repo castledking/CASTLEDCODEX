@@ -140,9 +140,9 @@ test('Stall goes to Hangar as the Paper jar with Folia support', () => {
   assert.match(hangarSource, /\(repoConfig\.loaders \|\| \[\]\)\.includes\("folia"\)[\s\S]*ensureFoliaTag\(session, projectId\)/);
 });
 
-test('Hangar release metadata excludes Folia for Allium', () => {
+test('Hangar release metadata includes Folia for Allium', () => {
   assert.ok(config.Allium.hangar);
-  assert.equal(config.Allium.loaders.includes('folia'), false);
+  assert.ok(config.Allium.loaders.includes('folia'));
   for (const [name, project] of Object.entries(config)) {
     if (!project.hangar || name === 'Stall' || name === 'Allium') continue;
     assert.ok(project.loaders.includes('folia'), `${name} would lose its SUPPORTS_FOLIA tag`);

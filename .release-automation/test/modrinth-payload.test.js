@@ -95,36 +95,38 @@ test('a failed version lookup aborts instead of guessing that an upload is neede
   await assert.rejects(releaseToModrinth(request), /503.*lookup|lookup.*503/);
 });
 
-test('Allium uploads Allium-1.0.0.jar as primary_file and all five Addon-*-1.0.0.jar as Modrinth v3 supplementary files', async t => {
+test('Allium uploads Allium-1.0.1.jar as primary_file and all six Addon-*-1.0.1.jar as Modrinth v3 supplementary files', async t => {
   const dir = mkdtempSync(join(tmpdir(), 'modrinth-allium-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const names = [
-    'Addon-Crops-1.0.0.jar',
-    'Addon-Curios-1.0.0.jar',
-    'Addon-Ores-1.0.0.jar',
-    'Addon-PartyLocator-1.0.0.jar',
-    'Addon-SpawnerCraft-1.0.0.jar',
-    'Allium-1.0.0.jar',
+    'Addon-Crops-1.0.1.jar',
+    'Addon-Curios-1.0.1.jar',
+    'Addon-Menus-1.0.1.jar',
+    'Addon-Ores-1.0.1.jar',
+    'Addon-PartyLocator-1.0.1.jar',
+    'Addon-SpawnerCraft-1.0.1.jar',
+    'Allium-1.0.1.jar',
   ];
   const paths = names.map(name => {
     const file = join(dir, name);
     writeFileSync(file, `bytes:${name}`);
     return file;
   });
-  const primaryJarPath = join(dir, 'Allium-1.0.0.jar');
+  const primaryJarPath = join(dir, 'Allium-1.0.1.jar');
   const jarPaths = resolveSingleReleaseJars({
     primaryJarPath,
     envJarPaths: paths,
     supplementaryPattern: config.Allium.supplementary_asset_pattern,
-    version: '1.0.0',
+    version: '1.0.1',
   });
   assert.deepEqual(jarPaths.map(p => p.split('/').pop()), [
-    'Allium-1.0.0.jar',
-    'Addon-Crops-1.0.0.jar',
-    'Addon-Curios-1.0.0.jar',
-    'Addon-Ores-1.0.0.jar',
-    'Addon-PartyLocator-1.0.0.jar',
-    'Addon-SpawnerCraft-1.0.0.jar',
+    'Allium-1.0.1.jar',
+    'Addon-Crops-1.0.1.jar',
+    'Addon-Curios-1.0.1.jar',
+    'Addon-Menus-1.0.1.jar',
+    'Addon-Ores-1.0.1.jar',
+    'Addon-PartyLocator-1.0.1.jar',
+    'Addon-SpawnerCraft-1.0.1.jar',
   ]);
 
   const originalFetch = globalThis.fetch;
@@ -138,33 +140,34 @@ test('Allium uploads Allium-1.0.0.jar as primary_file and all five Addon-*-1.0.0
     const bodyText = Buffer.from(options.body).toString('utf8');
     submittedParts = [...bodyText.matchAll(/name="(file\d+)"; filename="([^"]+)"/g)]
       .map(m => ({ part: m[1], filename: m[2] }));
-    return new Response(JSON.stringify({ id: 'allium-v1', version_number: '1.0.0' }), { status: 200 });
+    return new Response(JSON.stringify({ id: 'allium-v1', version_number: '1.0.1' }), { status: 200 });
   };
 
   await releaseToModrinth({
     token: 'test-token',
     projectId: config.Allium.modrinth_project_id,
-    version: '1.0.0',
-    name: 'Allium v1.0.0',
-    changelogMd: 'Release 1.0.0',
+    version: '1.0.1',
+    name: 'Allium v1.0.1',
+    changelogMd: 'Release 1.0.1',
     gameVersions: config.Allium.game_versions,
     loaders: config.Allium.loaders,
     jarPaths,
   });
 
   assert.equal(submittedMeta.primary_file, 'file0');
-  assert.deepEqual(submittedMeta.loaders, ['paper', 'purpur', 'spigot', 'bukkit']);
-  assert.deepEqual(submittedMeta.file_parts, ['file0', 'file1', 'file2', 'file3', 'file4', 'file5']);
+  assert.deepEqual(submittedMeta.loaders, ['paper', 'purpur', 'spigot', 'folia', 'bukkit']);
+  assert.deepEqual(submittedMeta.file_parts, ['file0', 'file1', 'file2', 'file3', 'file4', 'file5', 'file6']);
   assert.deepEqual(submittedMeta.file_types, {
-    file0: null, file1: null, file2: null, file3: null, file4: null, file5: null,
+    file0: null, file1: null, file2: null, file3: null, file4: null, file5: null, file6: null,
   });
   assert.deepEqual(submittedParts, [
-    { part: 'file0', filename: 'Allium-1.0.0.jar' },
-    { part: 'file1', filename: 'Addon-Crops-1.0.0.jar' },
-    { part: 'file2', filename: 'Addon-Curios-1.0.0.jar' },
-    { part: 'file3', filename: 'Addon-Ores-1.0.0.jar' },
-    { part: 'file4', filename: 'Addon-PartyLocator-1.0.0.jar' },
-    { part: 'file5', filename: 'Addon-SpawnerCraft-1.0.0.jar' },
+    { part: 'file0', filename: 'Allium-1.0.1.jar' },
+    { part: 'file1', filename: 'Addon-Crops-1.0.1.jar' },
+    { part: 'file2', filename: 'Addon-Curios-1.0.1.jar' },
+    { part: 'file3', filename: 'Addon-Menus-1.0.1.jar' },
+    { part: 'file4', filename: 'Addon-Ores-1.0.1.jar' },
+    { part: 'file5', filename: 'Addon-PartyLocator-1.0.1.jar' },
+    { part: 'file6', filename: 'Addon-SpawnerCraft-1.0.1.jar' },
   ]);
 
   assert.throws(
@@ -172,8 +175,8 @@ test('Allium uploads Allium-1.0.0.jar as primary_file and all five Addon-*-1.0.0
       primaryJarPath,
       envJarPaths: [primaryJarPath],
       supplementaryPattern: config.Allium.supplementary_asset_pattern,
-      version: '1.0.0',
+      version: '1.0.1',
     }),
-    /No supplementary JARs matched "Addon-\*-1\.0\.0\.jar"/,
+    /No supplementary JARs matched "Addon-\*-1\.0\.1\.jar"/,
   );
 });
