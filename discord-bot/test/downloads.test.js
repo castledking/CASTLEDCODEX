@@ -135,3 +135,42 @@ test('Pandora Enhanced uses its custom icon in the latest release line, subscrib
   );
   assert.equal(dmEmbed.thumbnail.url, 'https://castled.codes/assets/pandora.png');
 });
+
+test('Sugarcane appears in the download picker with its icon and is labelled by build number', async () => {
+  const before = buildGlobalMessage(stmts.latestPerProject.all());
+  const unreleased = before.components[0].toJSON().components[0].options.find(o => o.value === 'sugarcane');
+  assert.equal(unreleased.label, 'Sugarcane · No release yet');
+  assert.deepEqual(unreleased.emoji, { id: '1571137624821731409', name: 'sugarcane' });
+
+  stmts.insertRelease.run(
+    'Sugarcane-build-12',
+    'sugarcane',
+    '12',
+    'Sugarcane Build #12',
+    '',
+    'https://github.com/castledking/Sugarcane/releases/tag/build-12',
+    'https://castled.codes/sugarcane/downloads',
+    '2026-11-27T12:00:00Z',
+  );
+
+  const globalMsg = buildGlobalMessage(stmts.latestPerProject.all());
+  const option = globalMsg.components[0].toJSON().components[0].options.find(o => o.value === 'sugarcane');
+  assert.equal(option.label, 'Sugarcane · Build 12');
+  assert.match(globalMsg.embeds[0].toJSON().description, /\*\*Latest release:\*\* <:sugarcane:1571137624821731409> Sugarcane Build 12/);
+
+  const click = selection(['sugarcane']);
+  assert.equal(await handleInteraction(click.interaction), true);
+  assert.match(click.reply().content, /Sugarcane · Build 12/);
+  assert.equal(click.reply().components[0].toJSON().components[0].url, 'https://castled.codes/sugarcane/downloads');
+
+  const dm = buildReleaseDmMessage({
+    project_id: 'sugarcane',
+    version: '12',
+    release_url: 'https://github.com/castledking/Sugarcane/releases/tag/build-12',
+    published_at: '2026-11-27T12:00:00Z',
+  });
+  assert.equal(
+    dm.embeds[0].toJSON().description,
+    '**Sugarcane** has updated to [Build 12](https://github.com/castledking/Sugarcane/releases/tag/build-12)',
+  );
+});

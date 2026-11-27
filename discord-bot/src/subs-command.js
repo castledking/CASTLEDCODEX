@@ -3,6 +3,7 @@ import { db, stmts } from './db.js';
 import { projects } from './config.js';
 import { SUBSCRIBE_ROLE_ID, SUBS_OWNER_ID } from './constants.js';
 import { sendReleaseDm } from './dm-worker.js';
+import { formatProjectVersion } from './downloads.js';
 
 const ALL_PROJECTS = 'all';
 
@@ -114,7 +115,7 @@ async function testSubscriptions(interaction) {
       continue;
     }
     await sendReleaseDm(interaction.client, user.id, release);
-    sent.push(`${projects[projectId]?.name ?? projectId} v${release.version}`);
+    sent.push(`${projects[projectId]?.name ?? projectId} ${formatProjectVersion(projects[projectId], release.version)}`);
   }
 
   const messages = [];

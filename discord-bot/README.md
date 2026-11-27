@@ -14,6 +14,9 @@ need guild emoji slots or the Use External Emojis permission. Shared custom emoj
 convenient placeholders in `src/emoji-placeholders.js` (e.g. `:cmb:`, `:github:`) and are resolved to
 real `<:name:id>` tags when building the updates pinned channel embed.
 
+A project numbered by build rather than by version sets `version_format`, for example
+`"Build {version}"` for Sugarcane; everywhere else versions show as `v<version>`.
+
 To create or recover icon IDs, run from this directory with the bot's existing `.env`:
 
 ```sh

@@ -21,8 +21,9 @@ on:
           - Cinchs_Missing_Blocks_Paperized
           - Stall
           - PandoraLauncher-Enhanced
+          - Sugarcane
       version:
-        description: Version without the v prefix, for example 18.0.7 (the first plugin's version in a combined release)
+        description: Version without the v prefix, for example 18.0.7 (the first plugin's version in a combined release). For Sugarcane, the build number, for example 12.
         required: true
         type: string
       crowbar_version:
@@ -129,7 +130,8 @@ jobs:
     env:
       REPO_NAME: ${{ matrix.repository }}
       VERSION: ${{ matrix.version }}
-      RELEASE_TAG: v${{ matrix.version }}
+      # Sugarcane tags its releases build-<N>; every other project uses v<version>.
+      RELEASE_TAG: ${{ matrix.repository == 'Sugarcane' && format('build-{0}', matrix.version) || format('v{0}', matrix.version) }}
 
     steps:
       - name: Checkout controller repo
@@ -138,6 +140,13 @@ jobs:
       - name: Validate version format
         shell: bash
         run: |
+          if [ "$REPO_NAME" = "Sugarcane" ]; then
+            if ! echo "$VERSION" | grep -qP '^\d+$'; then
+              echo "::error::Invalid Sugarcane build number: '$VERSION'. Enter the build number only, for example 12."
+              exit 1
+            fi
+            exit 0
+          fi
           if ! echo "$VERSION" | grep -qP '^\d+(\.\d+)+[a-zA-Z]*$'; then
             echo "::error::Invalid version format: '$VERSION'. Must be a numeric semver like 18.0.7 or 0.2.2a (optional alphabetic suffix allowed)."
             exit 1
@@ -207,6 +216,10 @@ jobs:
               echo "default_ref=master" >> "$GITHUB_OUTPUT"
               echo "docs_name=PE" >> "$GITHUB_OUTPUT"
               ;;
+            Sugarcane)
+              echo "default_ref=main" >> "$GITHUB_OUTPUT"
+              echo "docs_name=Sugarcane" >> "$GITHUB_OUTPUT"
+              ;;
             *)
               echo "::error::Unsupported repository: $REPO_NAME"
               exit 1
@@ -228,7 +241,7 @@ jobs:
           token: ${{ secrets.RELEASE_GITHUB_TOKEN || github.token }}
 
       - name: Install release automation dependencies
-        if: ${{ matrix.repository != 'Axion' && matrix.repository != 'PandoraLauncher-Enhanced' }}
+        if: ${{ matrix.repository != 'Axion' && matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' }}
         run: npm ci --prefix .release-automation
 
       - name: Set up JDK 8 (for GriefPrevention3D legacy verification)
@@ -246,7 +259,7 @@ jobs:
           java-version: '17'
 
       - name: Set up JDK
-        if: ${{ matrix.repository != 'PandoraLauncher-Enhanced' && (inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar) }}
+        if: ${{ matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' && (inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar) }}
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -288,6 +301,18 @@ jobs:
         run: |
           mvn install -DskipTests -B
 
+      - name: Verify Sugarcane build number
+        if: ${{ matrix.repository == 'Sugarcane' }}
+        shell: bash
+        working-directory: ${{ env.TARGET_DIR }}
+        run: |
+          set -euo pipefail
+          declared_build=$(tr -d '[:space:]' < build.number)
+          if [ "$declared_build" != "$VERSION" ]; then
+            echo "::error::Sugarcane build.number declares ${declared_build}, but build ${VERSION} was requested"
+            exit 1
+          fi
+
       - name: Verify PandoraLauncher-Enhanced version
         if: ${{ matrix.repository == 'PandoraLauncher-Enhanced' }}
         shell: bash
@@ -302,7 +327,7 @@ jobs:
 
       - name: Build release artifacts
         id: build
-        if: ${{ matrix.repository != 'PandoraLauncher-Enhanced' && (inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar) }}
+        if: ${{ matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' && (inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar) }}
         shell: bash
         working-directory: ${{ env.TARGET_DIR }}
         run: |
@@ -704,7 +729,7 @@ jobs:
 
           if [ -f "$source_notes" ]; then
             cp "$source_notes" "$notes_path"
-          elif [ "$REPO_NAME" = "Axion" ] || [ "$REPO_NAME" = "Chess" ] || [ "$REPO_NAME" = "PandoraLauncher-Enhanced" ]; then
+          elif [ "$REPO_NAME" = "Axion" ] || [ "$REPO_NAME" = "Chess" ] || [ "$REPO_NAME" = "PandoraLauncher-Enhanced" ] || [ "$REPO_NAME" = "Sugarcane" ]; then
             echo "::error::Missing ${REPO_NAME} release notes: $source_notes"
             exit 1
           else
@@ -746,6 +771,27 @@ jobs:
 
           repo="${REPO_OWNER}/${REPO_NAME}"
           target_sha=$(git -C "$TARGET_DIR" rev-parse HEAD)
+
+          # Sugarcane's own release-build.yml creates build-<N> when the tag is pushed, and the jars
+          # for every Minecraft version are attached to it from the build machine. Releasing here
+          # only checks that release is in place, then sets its title and the docs/Sugarcane notes.
+          if [ "$REPO_NAME" = "Sugarcane" ]; then
+            if ! gh release view "$RELEASE_TAG" --repo "$repo" >/dev/null 2>&1; then
+              echo "::error::${repo} has no ${RELEASE_TAG} release yet. Push the ${RELEASE_TAG} tag in Sugarcane and attach the jars first."
+              exit 1
+            fi
+            jars=$(gh release view "$RELEASE_TAG" --repo "$repo" --json assets --jq "[.assets[].name | select(test(\"^sugarcane-.+-${VERSION}\\\\.jar$\"))] | length")
+            if [ "$jars" -eq 0 ]; then
+              echo "::error::${repo} ${RELEASE_TAG} has no sugarcane-<version>-${VERSION}.jar assets"
+              exit 1
+            fi
+            echo "${RELEASE_TAG} has ${jars} Sugarcane jars"
+            gh release edit "$RELEASE_TAG" \
+              --repo "$repo" \
+              --title "Build #${VERSION}" \
+              --notes-file "${{ steps.notes.outputs.body_path }}"
+            exit 0
+          fi
 
           # PandoraLauncher-Enhanced builds its signed Linux/Windows/macOS binaries and update
           # manifests in its own CD workflow on tag push. Push the tag if missing, wait for CD
@@ -810,7 +856,7 @@ jobs:
           fi
 
       - name: Publish to Modrinth
-        if: ${{ !inputs.dry_run && matrix.repository != 'Axion' && matrix.repository != 'PandoraLauncher-Enhanced' && inputs.publish_modrinth }}
+        if: ${{ !inputs.dry_run && matrix.repository != 'Axion' && matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' && inputs.publish_modrinth }}
         env:
           MODRINTH_API_KEY: ${{ secrets.MODRINTH_API_KEY || secrets.MODRINTH_TOKEN }}
           JAR_PATH: ${{ steps.build.outputs.primary_jar }}
@@ -825,11 +871,11 @@ jobs:
           node .release-automation/src/modrinth-release.js
 
       - name: Build SpigotMC automation image
-        if: ${{ inputs.publish_spigot && matrix.repository != 'Axion' && matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'CrowBar' && matrix.repository != 'Cinchs_Missing_Blocks_Paperized' }}
+        if: ${{ inputs.publish_spigot && matrix.repository != 'Axion' && matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' && matrix.repository != 'CrowBar' && matrix.repository != 'Cinchs_Missing_Blocks_Paperized' }}
         run: docker build -t castled-release-automation .release-automation
 
       - name: Publish to SpigotMC
-        if: ${{ inputs.publish_spigot && matrix.repository != 'Axion' && matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'CrowBar' && matrix.repository != 'Cinchs_Missing_Blocks_Paperized' }}
+        if: ${{ inputs.publish_spigot && matrix.repository != 'Axion' && matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' && matrix.repository != 'CrowBar' && matrix.repository != 'Cinchs_Missing_Blocks_Paperized' }}
         env:
           SPIGOT_USERNAME: ${{ secrets.SPIGOT_USERNAME }}
           SPIGOT_PASSWORD: ${{ secrets.SPIGOT_PASSWORD }}
@@ -861,7 +907,7 @@ jobs:
             castled-release-automation
 
       - name: Upload SpigotMC debug artifacts
-        if: ${{ failure() && inputs.publish_spigot && matrix.repository != 'Axion' && matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'CrowBar' && matrix.repository != 'Cinchs_Missing_Blocks_Paperized' }}
+        if: ${{ failure() && inputs.publish_spigot && matrix.repository != 'Axion' && matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' && matrix.repository != 'CrowBar' && matrix.repository != 'Cinchs_Missing_Blocks_Paperized' }}
         uses: actions/upload-artifact@v4
         with:
           name: spigot-debug
@@ -884,7 +930,7 @@ jobs:
           node .release-automation/src/curseforge-release.js
 
       - name: Publish to Hangar
-        if: ${{ inputs.publish_hangar && matrix.repository != 'Axion' && matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'CrowBar' && matrix.repository != 'Cinchs_Missing_Blocks_Paperized' }}
+        if: ${{ inputs.publish_hangar && matrix.repository != 'Axion' && matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' && matrix.repository != 'CrowBar' && matrix.repository != 'Cinchs_Missing_Blocks_Paperized' }}
         env:
           HANGAR_API_KEY: ${{ secrets.HANGAR_API_KEY }}
           JAR_PATH: ${{ steps.build.outputs.primary_jar }}
@@ -928,6 +974,8 @@ jobs:
             project_id="pandora"
             title="Pandora Enhanced v${VERSION}"
             download_url="https://github.com/${REPO_OWNER}/${REPO_NAME}/releases/latest"
+          elif [ "$REPO_NAME" = "Sugarcane" ]; then
+            download_url="https://castled.codes/sugarcane/downloads"
           fi
 
           payload=$(jq -n \

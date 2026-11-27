@@ -1,6 +1,7 @@
 import { EmbedBuilder } from 'discord.js';
 import { stmts } from './db.js';
 import { projects } from './config.js';
+import { formatProjectVersion } from './downloads.js';
 
 let discordClient = null;
 const MAX_RETRIES = 3;
@@ -54,8 +55,8 @@ export function buildReleaseDmMessage(release) {
     .setColor(color)
     .setDescription(
       notesUrl
-        ? `**${projectName}** has updated to [v${release.version}](${notesUrl})`
-        : `**${projectName}** has updated to v${release.version}`,
+        ? `**${projectName}** has updated to [${formatProjectVersion(projectConfig, release.version)}](${notesUrl})`
+        : `**${projectName}** has updated to ${formatProjectVersion(projectConfig, release.version)}`,
     )
     .setTimestamp(new Date(release.published_at));
 

@@ -11,6 +11,7 @@ This directory contains the controller-side release tooling used by
 - Chess
 - Stall
 - PandoraLauncher-Enhanced
+- Sugarcane
 
 Run the workflow manually from GitHub Actions, choose a repository and version,
 and optionally select a source ref. The workflow checks out the public repository,
@@ -131,6 +132,25 @@ workflow on tag push. The controller release job:
 
 The Modrinth, SpigotMC, CurseForge, and Hangar publishing steps are skipped for
 PandoraLauncher-Enhanced.
+
+## Sugarcane
+
+Sugarcane is a Paper fork with one jar per Minecraft version, and it is released from its own
+repository. Pushing the `build-<N>` tag in `castledking/Sugarcane` runs its `release-build.yml`, which
+creates the GitHub release with the main version's jar; the other versions' jars are built and attached
+from the build machine, and the same jars go to `castled.codes/sugarcane/dl`. Run this workflow once
+the release has every jar. Enter the build number on its own (`12`, not `v12`). The release job:
+
+1. verifies that `build.number` on `main` (or the selected ref) matches the requested build;
+2. requires `docs/Sugarcane/v<build>.md`;
+3. requires the `build-<build>` release to exist with at least one `sugarcane-<version>-<build>.jar`;
+4. retitles it `Build #<build>` and replaces its notes with the docs file, minus the title line;
+5. sends the Discord notification under project ID `sugarcane`, with event ID `Sugarcane-build-<build>`,
+   linking downloads to `https://castled.codes/sugarcane/downloads`.
+
+Nothing is built, and the Modrinth, SpigotMC, CurseForge, and Hangar steps are skipped. The bot labels
+Sugarcane releases `Build <N>` instead of `v<N>`, and `global_send_version: "12"` sends its inaugural
+announcement to every updates subscriber.
 
 ## Release Notes
 

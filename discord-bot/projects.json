@@ -228,6 +228,30 @@
         "id": "1571137391966560419",
         "name": "pandora"
       }
+    },
+    "sugarcane": {
+      "name": "Sugarcane",
+      "global_send_version": "12",
+      "channel_id": "1528335612526985296",
+      "github_repo": "Sugarcane",
+      "avatar_url": "https://castled.codes/assets/sugar_cane.png",
+      "color": 7652186,
+      "version_format": "Build {version}",
+      "notes_url": "https://github.com/castledking/Sugarcane/releases/tag/build-{version}",
+      "download_links": [
+        {
+          "label": "Downloads",
+          "url": "https://castled.codes/sugarcane/downloads"
+        },
+        {
+          "label": "GitHub",
+          "url": "https://github.com/castledking/Sugarcane/releases/latest"
+        }
+      ],
+      "emoji": {
+        "id": "1571137624821731409",
+        "name": "sugarcane"
+      }
     }
   }
 }

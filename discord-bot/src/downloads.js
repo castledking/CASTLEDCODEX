@@ -29,8 +29,14 @@ export function projectDownload(project, release) {
   return fallback ? { label: fallback.label, url: fallback.url.href } : null;
 }
 
+/** "v1.2.3" by default; projects numbered by build set `version_format`, e.g. "Build {version}". */
+export function formatProjectVersion(project, version) {
+  const bare = String(version).replace(/^v/, '');
+  return project?.version_format ? project.version_format.replaceAll('{version}', bare) : `v${bare}`;
+}
+
 export function projectReleaseLabel(project, release) {
-  return `${project.name} · ${release?.version ? `v${release.version.replace(/^v/, '')}` : 'No release yet'}`;
+  return `${project.name} · ${release?.version ? formatProjectVersion(project, release.version) : 'No release yet'}`;
 }
 
 /** A private link button is necessary: Discord select options cannot navigate to URLs. */

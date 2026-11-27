@@ -1,7 +1,7 @@
 import { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } from 'discord.js';
 import { stmts } from './db.js';
 import { projects } from './config.js';
-import { projectReleaseLabel } from './downloads.js';
+import { formatProjectVersion, projectReleaseLabel } from './downloads.js';
 import { formatProjectEmoji, resolveEmojiPlaceholders } from './emoji-placeholders.js';
 
 export function buildGlobalMessage(latest, catalog = projects) {
@@ -11,7 +11,7 @@ export function buildGlobalMessage(latest, catalog = projects) {
   const description = ['Pick a project to get its download link.'];
   if (mostRecent) {
     const project = catalog[mostRecent.project_id];
-    const version = mostRecent.version ? `v${mostRecent.version.replace(/^v/, '')}` : 'No release yet';
+    const version = mostRecent.version ? formatProjectVersion(project, mostRecent.version) : 'No release yet';
     const icon = formatProjectEmoji(project.emoji);
     const releaseText = icon ? `${icon} ${project.name} ${version}` : `${project.name} ${version}`;
     description.push(resolveEmojiPlaceholders(`**Latest release:** ${releaseText}`));
