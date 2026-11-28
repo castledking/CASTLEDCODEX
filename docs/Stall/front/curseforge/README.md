@@ -42,6 +42,10 @@ Running Spigot, Paper or Folia instead? The plugin is on [Modrinth](https://modr
 
 *   **Protected Stock** Other players can't break or open a shop, and hoppers can't drain it.
 
+*   **Quiet When You Want It** Each player can turn off purchase confirmations, sale messages or both with `/stall messages`, and the choice is kept across restarts.
+
+*   **Token Hints** Using a token on air or on a block that can't become a shop tells the player what it's for, with a message you set in `lang.yml`.
+
 *   **Saved With the World** Shops are kept in the world's own folder, so a world backup includes them.
 
 Explosions leave shop containers and their stock intact. Missing containers are cleaned up automatically, with tokens waiting for `/stall reclaim`. Double chests are one shop covering both halves, with 54 slots of stock. Copper chests are excluded because copper golems can remove their contents.
@@ -64,6 +68,7 @@ Explosions leave shop containers and their stock intact. Missing containers are 
 | `/stall remove` | Remove the shop you're looking at and give its token back to its owner. |
 | `/stall reclaim` | Collect tokens from shops removed while you were offline. |
 | `/stall preview` | See your own shops the way buyers do. |
+| `/stall messages [purchases\|sales]` | Turn your purchase confirmations, sale messages, or both off or back on. |
 | `/stall admin give <player> [amount]` | Give a player Stall tokens. |
 | `/stall admin max <limit\|offers> <set\|add\|take> <player> <amount>` | Set, add, or take from a player's shop limit or max offers override. |
 | `/stall admin max <limit\|offers> reset <player>` | Reset a player's shop limit or max offers override. |

@@ -34,6 +34,8 @@ Stall shops are real blocks with real stock. There is no client mod or resource 
 - **Shop limits & overrides:** permission tiers (`stall.limit.<n>`) and admin override commands (`/stall admin max`) with Vault synchronization.
 - **Claim friendly:** shops can only go where their owner could open the container anyway, so GriefPrevention and other protection plugins and mods decide where shops can go. Buyers can still use shops inside claims they aren't trusted in.
 - **Protected stock:** other players can't break or open a shop, and hoppers can't drain it.
+- **Quiet when you want it:** each player can turn off purchase confirmations, sale messages or both with `/stall messages`, and the choice is kept across restarts.
+- **Token hints:** using a token on air or on a block that can't become a shop tells the player what it's for, with a message you set in `lang.yml`.
 - **Vanilla clients:** nothing to install on the client, on either platform.
 - **One data format:** Paper and Fabric servers read and write the same shop files, kept in the world's own folder.
 
@@ -62,6 +64,7 @@ The same plugin jar works on Spigot, Paper, Purpur and Folia. Folia uses the sam
 | `/stall remove` | Remove the shop you're looking at and give its token back to its owner. |
 | `/stall reclaim` | Collect tokens from shops removed while you were offline. |
 | `/stall preview` | See your own shops the way buyers do, to test them. |
+| `/stall messages [purchases\|sales]` | Turn your purchase confirmations, sale messages, or both off or back on. |
 | `/stall admin give <player> [amount]` | Give a player Stall tokens. |
 | `/stall admin max <limit\|offers> <set\|add\|take> <player> <amount>` | Set, add, or take from a player's shop limit or max offers override. |
 | `/stall admin max <limit\|offers> reset <player>` | Reset a player's shop limit or max offers override. |
