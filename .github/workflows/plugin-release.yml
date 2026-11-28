@@ -159,7 +159,7 @@ jobs:
           case "$REPO_NAME" in
             Allium)
               echo "default_ref=master" >> "$GITHUB_OUTPUT"
-              echo "java=21" >> "$GITHUB_OUTPUT"
+              echo "java=25" >> "$GITHUB_OUTPUT"
               echo "cache=gradle" >> "$GITHUB_OUTPUT"
               echo "docs_name=Allium" >> "$GITHUB_OUTPUT"
               ;;
@@ -244,19 +244,29 @@ jobs:
         if: ${{ matrix.repository != 'Axion' && matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' }}
         run: npm ci --prefix .release-automation
 
-      - name: Set up JDK 8 (for GriefPrevention3D legacy verification)
-        if: ${{ matrix.repository == 'GriefPrevention3D' && (inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar) }}
+      - name: Set up JDK 8 (for legacy verification and Allium Fabric 1.14)
+        id: jdk8
+        if: ${{ (matrix.repository == 'GriefPrevention3D' || matrix.repository == 'Allium') && (inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar) }}
         uses: actions/setup-java@v4
         with:
           distribution: zulu
           java-version: '8'
 
-      - name: Set up JDK 17 (for Allium Java 17 bytecode toolchain)
+      - name: Set up JDK 17 (for Allium Java 17 bytecode toolchains)
+        id: jdk17
         if: ${{ matrix.repository == 'Allium' && (inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar) }}
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
+      - name: Set up JDK 21 (for Allium Fabric 1.21.11 adapter)
+        id: jdk21
+        if: ${{ matrix.repository == 'Allium' && (inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar) }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
 
       - name: Set up JDK
         if: ${{ matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' && (inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar) }}
@@ -395,20 +405,21 @@ jobs:
               # Addon resource pack builders (Crops, Curios, SpawnerCraft) use PyYAML and Pillow.
               python3 -m pip install --disable-pip-version-check pyyaml pillow
               chmod +x gradlew
-              ./gradlew clean check shadowJar \
+              ./gradlew clean check platformJars \
                 :addons:crops:build \
                 :addons:curios:build \
                 :addons:menus:build \
                 :addons:ores:build \
                 :addons:partylocator:build \
                 :addons:spawnercraft:build \
+                -PmodPlatforms=true \
                 -PdistributablePack=true \
-                -Dorg.gradle.java.installations.paths= \
+                -Dorg.gradle.java.installations.paths="${{ steps.jdk8.outputs.path }},${{ steps.jdk17.outputs.path }},${{ steps.jdk21.outputs.path }}" \
                 --no-daemon
 
-              jar="build/libs/Allium.jar"
+              jar="build/platforms/Allium-Paper-${VERSION}.jar"
               if [ ! -f "$jar" ]; then
-                echo "::error::Shaded jar $jar not found — shadowJar did not run"
+                echo "::error::Unified Paper jar $jar not found — platformJars did not produce it"
                 exit 1
               fi
               if ! unzip -l "$jar" | grep 'codes/castled/allium/lib/hikari/HikariConfig.class' >/dev/null; then
@@ -424,9 +435,40 @@ jobs:
                 exit 1
               fi
 
-              cp "$jar" "$assets_dir/Allium-${VERSION}.jar"
+              fabric_jar="build/platforms/Allium-Fabric-${VERSION}.jar"
+              if [ ! -f "$fabric_jar" ]; then
+                echo "::error::Unified Fabric jar $fabric_jar not found"
+                exit 1
+              fi
+              fabric_meta=$(unzip -p "$fabric_jar" fabric.mod.json) || {
+                echo "::error::$fabric_jar is missing fabric.mod.json"
+                exit 1
+              }
+              if ! grep -Fq "\"version\": \"${VERSION}\"" <<< "$fabric_meta"; then
+                echo "::error::$fabric_jar fabric.mod.json does not declare v${VERSION}"
+                exit 1
+              fi
 
-              # Publish all official addon jars alongside Allium-${VERSION}.jar on GitHub Releases.
+              neoforge_jar="build/platforms/Allium-NeoForge-${VERSION}.jar"
+              if [ ! -f "$neoforge_jar" ]; then
+                echo "::error::Unified NeoForge jar $neoforge_jar not found"
+                exit 1
+              fi
+              neoforge_meta=$(unzip -p "$neoforge_jar" META-INF/neoforge.mods.toml) || {
+                echo "::error::$neoforge_jar is missing META-INF/neoforge.mods.toml"
+                exit 1
+              }
+              if ! grep -Eq "^version[[:space:]]*=[[:space:]]*\"${VERSION}\"" <<< "$neoforge_meta"; then
+                echo "::error::$neoforge_jar META-INF/neoforge.mods.toml does not declare v${VERSION}"
+                exit 1
+              fi
+
+              cp "$jar" "$assets_dir/Allium-Paper-${VERSION}.jar"
+              cp "$fabric_jar" "$assets_dir/Allium-Fabric-${VERSION}.jar"
+              cp "$neoforge_jar" "$assets_dir/Allium-NeoForge-${VERSION}.jar"
+
+              # Publish all official addon jars alongside the platform jars on GitHub Releases
+              # (and as supplementary files on the Paper Modrinth release only).
               addon_pairs=(
                 "crops:Addon-Crops"
                 "curios:Addon-Curios"
@@ -453,11 +495,11 @@ jobs:
                 fi
                 cp "$addon_jar" "$assets_dir/${base}-${VERSION}.jar"
               done
-              (cd "$assets_dir" && sha256sum Addon-*-"${VERSION}".jar "Allium-${VERSION}.jar" | LC_ALL=C sort -k2 > SHA256SUMS.txt)
+              (cd "$assets_dir" && sha256sum Addon-*-"${VERSION}".jar "Allium-Fabric-${VERSION}.jar" "Allium-NeoForge-${VERSION}.jar" "Allium-Paper-${VERSION}.jar" | LC_ALL=C sort -k2 > SHA256SUMS.txt)
 
-              # Addon-* sorts before Allium-* alphabetically; keep Allium-${VERSION}.jar as the
-              # primary jar for Modrinth, Hangar, and SpigotMC while GitHub Releases gets all jars.
-              primary_jar_override="$assets_dir/Allium-${VERSION}.jar"
+              # Keep Allium-Paper-${VERSION}.jar as the primary jar for Hangar and SpigotMC
+              # while GitHub Releases gets all jars and Modrinth publishes 3 separate releases.
+              primary_jar_override="$assets_dir/Allium-Paper-${VERSION}.jar"
               ;;
             Axion)
               declared_version=$(awk -F= '$1 == "mod_version" { print $2 }' gradle.properties)

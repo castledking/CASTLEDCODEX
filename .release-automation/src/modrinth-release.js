@@ -237,12 +237,25 @@ async function main() {
         ? filterJarPaths(envJars, project.asset_pattern, version)
         : [];
       // An explicit asset pattern must never fall back to another platform's jars.
-      const resolvedJars = project.asset_pattern
+      let resolvedJars = project.asset_pattern
         ? jars
         : (project.jar_pattern ? findAllJars(jarDir, project.jar_pattern) : envJars);
       if (!resolvedJars.length) {
         allErrors.push(`${projectLabel}: no matching JARs were found`);
         continue;
+      }
+      if (project.supplementary_asset_pattern) {
+        try {
+          resolvedJars = resolveSingleReleaseJars({
+            primaryJarPath: resolvedJars[0],
+            envJarPaths: envJars,
+            supplementaryPattern: project.supplementary_asset_pattern,
+            version,
+          });
+        } catch (err) {
+          allErrors.push(`${projectLabel}: ${err.message}`);
+          continue;
+        }
       }
 
       try {

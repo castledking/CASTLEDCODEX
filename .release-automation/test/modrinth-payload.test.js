@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { resolveProjectReleaseMetadata, resolveSingleReleaseJars } from '../src/modrinth-release.js';
+import { filterJarPaths, resolveProjectReleaseMetadata, resolveSingleReleaseJars } from '../src/modrinth-release.js';
 import { releaseToModrinth } from '../src/modrinth.js';
 
 const config = JSON.parse(readFileSync(new URL('../src/spigot-resource-ids.json', import.meta.url)));
@@ -19,6 +19,9 @@ for (const [label, repoName, project] of [
   ['Stall plugin', 'Stall', config.Stall.modrinth[0]],
   ['Stall Fabric', 'Stall', config.Stall.modrinth[1]],
   ['GP3D universal', 'GriefPrevention3D', config.GriefPrevention3D.modrinth_releases[0]],
+  ['Allium Paper', 'Allium', config.Allium.modrinth_releases[0]],
+  ['Allium Fabric', 'Allium', config.Allium.modrinth_releases[1]],
+  ['Allium NeoForge', 'Allium', config.Allium.modrinth_releases[2]],
 ]) {
   test(`${label} sends only loader-supported environment metadata`, async t => {
     const dir = mkdtempSync(join(tmpdir(), 'modrinth-payload-'));
@@ -37,9 +40,9 @@ for (const [label, repoName, project] of [
       }
       return new Response(JSON.stringify({ id: 'uploaded', version_number: submitted.version_number }), { status: 200 });
     };
-    const metadata = resolveProjectReleaseMetadata({ repoName, version: '1.0.1', project, repoConfig: config[repoName] });
+    const metadata = resolveProjectReleaseMetadata({ repoName, version: '1.0.2', project, repoConfig: config[repoName] });
     await releaseToModrinth({ token: 'test-token', ...metadata, jarPath: jar });
-    if (label === 'Stall plugin') assert.equal(Object.hasOwn(submitted, 'environment'), false);
+    if (label === 'Stall plugin' || label === 'Allium Paper') assert.equal(Object.hasOwn(submitted, 'environment'), false);
     else assert.equal(submitted.environment, 'dedicated_server_only');
   });
 }
@@ -95,39 +98,73 @@ test('a failed version lookup aborts instead of guessing that an upload is neede
   await assert.rejects(releaseToModrinth(request), /503.*lookup|lookup.*503/);
 });
 
-test('Allium uploads Allium-1.0.1.jar as primary_file and all six Addon-*-1.0.1.jar as Modrinth v3 supplementary files', async t => {
+test('Allium publishes separate Paper (with addons), Fabric (alpha, no addons), and NeoForge (alpha, no addons) Modrinth releases', async t => {
   const dir = mkdtempSync(join(tmpdir(), 'modrinth-allium-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const names = [
-    'Addon-Crops-1.0.1.jar',
-    'Addon-Curios-1.0.1.jar',
-    'Addon-Menus-1.0.1.jar',
-    'Addon-Ores-1.0.1.jar',
-    'Addon-PartyLocator-1.0.1.jar',
-    'Addon-SpawnerCraft-1.0.1.jar',
-    'Allium-1.0.1.jar',
+    'Addon-Crops-1.0.2.jar',
+    'Addon-Curios-1.0.2.jar',
+    'Addon-Menus-1.0.2.jar',
+    'Addon-Ores-1.0.2.jar',
+    'Addon-PartyLocator-1.0.2.jar',
+    'Addon-SpawnerCraft-1.0.2.jar',
+    'Allium-Fabric-1.0.2.jar',
+    'Allium-NeoForge-1.0.2.jar',
+    'Allium-Paper-1.0.2.jar',
   ];
   const paths = names.map(name => {
     const file = join(dir, name);
     writeFileSync(file, `bytes:${name}`);
     return file;
   });
-  const primaryJarPath = join(dir, 'Allium-1.0.1.jar');
-  const jarPaths = resolveSingleReleaseJars({
-    primaryJarPath,
+
+  const [paperCfg, fabricCfg, neoforgeCfg] = config.Allium.modrinth_releases;
+  const paperMeta = resolveProjectReleaseMetadata({ repoName: 'Allium', version: '1.0.2', project: paperCfg, repoConfig: config.Allium });
+  const fabricMeta = resolveProjectReleaseMetadata({ repoName: 'Allium', version: '1.0.2', project: fabricCfg, repoConfig: config.Allium });
+  const neoforgeMeta = resolveProjectReleaseMetadata({ repoName: 'Allium', version: '1.0.2', project: neoforgeCfg, repoConfig: config.Allium });
+
+  assert.equal(paperMeta.version, '1.0.2+mc1.12.2-26.3-paper');
+  assert.equal(paperMeta.versionType, 'release');
+  assert.deepEqual(paperMeta.loaders, ['paper', 'bukkit', 'purpur', 'spigot', 'folia']);
+  assert.equal(paperMeta.gameVersions[0], '1.12.2');
+  assert.equal(paperMeta.gameVersions.at(-1), '26.3');
+
+  assert.equal(fabricMeta.version, '1.0.2+mc1.14-26.3-fabric');
+  assert.equal(fabricMeta.versionType, 'alpha');
+  assert.deepEqual(fabricMeta.loaders, ['fabric']);
+  assert.equal(fabricMeta.gameVersions[0], '1.14');
+  assert.equal(fabricMeta.gameVersions.at(-1), '26.3');
+  assert.equal(fabricCfg.supplementary_asset_pattern, undefined);
+
+  assert.equal(neoforgeMeta.version, '1.0.2+mc1.20.2-26.3-neoforge');
+  assert.equal(neoforgeMeta.versionType, 'alpha');
+  assert.deepEqual(neoforgeMeta.loaders, ['neoforge']);
+  assert.equal(neoforgeMeta.gameVersions[0], '1.20.2');
+  assert.equal(neoforgeMeta.gameVersions.at(-1), '26.3');
+  assert.equal(neoforgeCfg.supplementary_asset_pattern, undefined);
+
+  const paperPrimary = filterJarPaths(paths, paperCfg.asset_pattern, '1.0.2');
+  const paperJars = resolveSingleReleaseJars({
+    primaryJarPath: paperPrimary[0],
     envJarPaths: paths,
-    supplementaryPattern: config.Allium.supplementary_asset_pattern,
-    version: '1.0.1',
+    supplementaryPattern: paperCfg.supplementary_asset_pattern,
+    version: '1.0.2',
   });
-  assert.deepEqual(jarPaths.map(p => p.split('/').pop()), [
-    'Allium-1.0.1.jar',
-    'Addon-Crops-1.0.1.jar',
-    'Addon-Curios-1.0.1.jar',
-    'Addon-Menus-1.0.1.jar',
-    'Addon-Ores-1.0.1.jar',
-    'Addon-PartyLocator-1.0.1.jar',
-    'Addon-SpawnerCraft-1.0.1.jar',
+  assert.deepEqual(paperJars.map(p => p.split('/').pop()), [
+    'Allium-Paper-1.0.2.jar',
+    'Addon-Crops-1.0.2.jar',
+    'Addon-Curios-1.0.2.jar',
+    'Addon-Menus-1.0.2.jar',
+    'Addon-Ores-1.0.2.jar',
+    'Addon-PartyLocator-1.0.2.jar',
+    'Addon-SpawnerCraft-1.0.2.jar',
   ]);
+
+  const fabricJars = filterJarPaths(paths, fabricCfg.asset_pattern, '1.0.2');
+  assert.deepEqual(fabricJars.map(p => p.split('/').pop()), ['Allium-Fabric-1.0.2.jar']);
+
+  const neoforgeJars = filterJarPaths(paths, neoforgeCfg.asset_pattern, '1.0.2');
+  assert.deepEqual(neoforgeJars.map(p => p.split('/').pop()), ['Allium-NeoForge-1.0.2.jar']);
 
   const originalFetch = globalThis.fetch;
   t.after(() => { globalThis.fetch = originalFetch; });
@@ -140,43 +177,36 @@ test('Allium uploads Allium-1.0.1.jar as primary_file and all six Addon-*-1.0.1.
     const bodyText = Buffer.from(options.body).toString('utf8');
     submittedParts = [...bodyText.matchAll(/name="(file\d+)"; filename="([^"]+)"/g)]
       .map(m => ({ part: m[1], filename: m[2] }));
-    return new Response(JSON.stringify({ id: 'allium-v1', version_number: '1.0.1' }), { status: 200 });
+    return new Response(JSON.stringify({ id: 'allium-v102', version_number: submittedMeta.version_number }), { status: 200 });
   };
 
   await releaseToModrinth({
     token: 'test-token',
-    projectId: config.Allium.modrinth_project_id,
-    version: '1.0.1',
-    name: 'Allium v1.0.1',
-    changelogMd: 'Release 1.0.1',
-    gameVersions: config.Allium.game_versions,
-    loaders: config.Allium.loaders,
-    jarPaths,
+    ...paperMeta,
+    changelogMd: 'Release 1.0.2',
+    jarPaths: paperJars,
   });
 
   assert.equal(submittedMeta.primary_file, 'file0');
-  assert.deepEqual(submittedMeta.loaders, ['paper', 'purpur', 'spigot', 'folia', 'bukkit']);
+  assert.deepEqual(submittedMeta.loaders, ['paper', 'bukkit', 'purpur', 'spigot', 'folia']);
   assert.deepEqual(submittedMeta.file_parts, ['file0', 'file1', 'file2', 'file3', 'file4', 'file5', 'file6']);
-  assert.deepEqual(submittedMeta.file_types, {
-    file0: null, file1: null, file2: null, file3: null, file4: null, file5: null, file6: null,
-  });
   assert.deepEqual(submittedParts, [
-    { part: 'file0', filename: 'Allium-1.0.1.jar' },
-    { part: 'file1', filename: 'Addon-Crops-1.0.1.jar' },
-    { part: 'file2', filename: 'Addon-Curios-1.0.1.jar' },
-    { part: 'file3', filename: 'Addon-Menus-1.0.1.jar' },
-    { part: 'file4', filename: 'Addon-Ores-1.0.1.jar' },
-    { part: 'file5', filename: 'Addon-PartyLocator-1.0.1.jar' },
-    { part: 'file6', filename: 'Addon-SpawnerCraft-1.0.1.jar' },
+    { part: 'file0', filename: 'Allium-Paper-1.0.2.jar' },
+    { part: 'file1', filename: 'Addon-Crops-1.0.2.jar' },
+    { part: 'file2', filename: 'Addon-Curios-1.0.2.jar' },
+    { part: 'file3', filename: 'Addon-Menus-1.0.2.jar' },
+    { part: 'file4', filename: 'Addon-Ores-1.0.2.jar' },
+    { part: 'file5', filename: 'Addon-PartyLocator-1.0.2.jar' },
+    { part: 'file6', filename: 'Addon-SpawnerCraft-1.0.2.jar' },
   ]);
 
   assert.throws(
     () => resolveSingleReleaseJars({
-      primaryJarPath,
-      envJarPaths: [primaryJarPath],
-      supplementaryPattern: config.Allium.supplementary_asset_pattern,
-      version: '1.0.1',
+      primaryJarPath: paperPrimary[0],
+      envJarPaths: [paperPrimary[0]],
+      supplementaryPattern: paperCfg.supplementary_asset_pattern,
+      version: '1.0.2',
     }),
-    /No supplementary JARs matched "Addon-\*-1\.0\.1\.jar"/,
+    /No supplementary JARs matched "Addon-\*-1\.0\.2\.jar"/,
   );
 });

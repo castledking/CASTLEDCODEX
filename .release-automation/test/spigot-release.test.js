@@ -15,7 +15,7 @@ const jarContents = 'allium-core-jar-fixture';
 test('the Allium SpigotMC step mounts the staged core jar under its upload name', () => {
   assert.equal(config.Allium.spigot_upload, true);
   assert.equal(config.Stall.spigot_upload, undefined);
-  assert.match(workflow, /primary_jar_override="\$assets_dir\/Allium-\$\{VERSION\}\.jar"/);
+  assert.match(workflow, /primary_jar_override="\$assets_dir\/Allium-Paper-\$\{VERSION\}\.jar"/);
   assert.match(workflow, /PRIMARY_JAR: \$\{\{ steps\.build\.outputs\.primary_jar \}\}/);
   assert.match(workflow, /"\$PRIMARY_JAR:\/tmp\/Allium\.jar:ro" -e JAR_PATH=\/tmp\/Allium\.jar/);
 });
