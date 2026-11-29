@@ -136,6 +136,19 @@ test('Pandora Enhanced uses its custom icon in the latest release line, subscrib
   assert.equal(dmEmbed.thumbnail.url, 'https://castled.codes/assets/pandora.png');
 });
 
+test('Allium DMs link the Modrinth versions tab, which lists the Paper, Fabric and NeoForge files', () => {
+  const dm = buildReleaseDmMessage({
+    project_id: 'allium',
+    version: '1.0.3',
+    release_url: 'https://github.com/castledking/Allium/releases/tag/v1.0.3',
+    published_at: '2026-11-29T20:40:00Z',
+  });
+  assert.equal(
+    dm.embeds[0].toJSON().description,
+    '**Allium** has updated to [v1.0.3](https://modrinth.com/plugin/allium-essentials/versions)',
+  );
+});
+
 test('Sugarcane appears in the download picker with its icon and is labelled by build number', async () => {
   const before = buildGlobalMessage(stmts.latestPerProject.all());
   const unreleased = before.components[0].toJSON().components[0].options.find(o => o.value === 'sugarcane');
