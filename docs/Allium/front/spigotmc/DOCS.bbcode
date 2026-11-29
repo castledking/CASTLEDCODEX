@@ -8,7 +8,8 @@ For the complete, always-up-to-date reference of all commands, permissions, plac
 
 [SIZE=5][B]1. Installation[/B][/SIZE]
 [LIST=1]
-[*]Drop [ICODE]Allium-1.0.0.jar[/ICODE] into your server's [ICODE]plugins/[/ICODE] folder and start the server.
+[*]Drop [ICODE]Allium-Paper-<version>.jar[/ICODE] into your server's [ICODE]plugins/[/ICODE] folder and start the server. The same JAR runs on Bukkit, Spigot, Paper, Purpur and Folia from 1.12.2 to 26.3.
+[*]On Fabric or NeoForge, put [ICODE]Allium-Fabric-<version>.jar[/ICODE] or [ICODE]Allium-NeoForge-<version>.jar[/ICODE] (from [URL='https://modrinth.com/plugin/allium-essentials/versions']Modrinth[/URL]) in [ICODE]mods/[/ICODE] instead. Fabric 1.20.1 and newer also needs Fabric API. Configuration still lives in [ICODE]plugins/Allium/[/ICODE].
 [*]Install official addons in [ICODE]plugins/Allium/addons/[/ICODE] either in-game with [ICODE]/allium addon download <addon>[/ICODE], automatically via [ICODE]addons.auto-download: true[/ICODE], or manually from [URL='https://github.com/castledking/Allium/releases']GitHub Releases[/URL].
 [*]Restart the server after downloading, enabling, or disabling addons.
 [/LIST]
@@ -20,7 +21,8 @@ For the complete, always-up-to-date reference of all commands, permissions, plac
 /allium addon disable <addon>[/CODE]
 [LIST]
 [*][ICODE]crops[/ICODE] — Custom crops, fertilizers, sprinklers, Kitchen baking & pies, and Jade overlays.
-[*][ICODE]curios[/ICODE] — Trading cards, 7-slot Relics equipment, morphs, [ICODE]/frame[/ICODE], and chat hover frames.
+[*][ICODE]curios[/ICODE] — Trading cards, 7-slot Relics equipment, [ICODE]/frame[/ICODE], and chat hover frames.
+[*][ICODE]menus[/ICODE] — Player settings, homes, warps, shop, and staff menus.
 [*][ICODE]ores[/ICODE] — Deterministic CraftEngine custom ore generation, [ICODE]/pregen[/ICODE], and Jade ore overlays.
 [*][ICODE]partylocator[/ICODE] — [ICODE]/party[/ICODE] groups and vanilla 1.21.6+ locator bar integration.
 [*][ICODE]spawnercraft[/ICODE] — 208+ signed mob head drops, Spawner Changers, and recipe slideshow guides.
@@ -30,10 +32,10 @@ For the complete, always-up-to-date reference of all commands, permissions, plac
 [LIST]
 [*][ICODE]plugins/Allium/config.yml[/ICODE] — Core modules, database, economy, travel, teleport, mail, kits, signs, chat, moderation, resource pack delivery, restore, and addon toggles.
 [*][ICODE]plugins/Allium/modguard.yml[/ICODE] — ModGuard client-modification detection rules (reloaded with [ICODE]/allium modguard reload[/ICODE]).
-[*][ICODE]plugins/Allium/hide.yml[/ICODE] — Per-group command execution and tab-completion hiding.
+[*][ICODE]plugins/Allium/hide.yml[/ICODE] — Per-group command execution and tab-completion hiding (also on Fabric and NeoForge).
 [*][ICODE]plugins/Allium/autorestart.yml[/ICODE] — Scheduled restarts, pre-commands, countdowns, and Discord notices.
 [*][ICODE]plugins/Allium/explosions.yml[/ICODE] — Regenerating explosion sources and pacing.
-[*][ICODE]plugins/Allium/rtp.yml[/ICODE] — Named random teleport regions and world bounds.
+[*][ICODE]plugins/Allium/rtp.yml[/ICODE] — Random teleport locations, world bounds, and portals.
 [*][ICODE]plugins/Allium/worth.yml[/ICODE] — Item sell values and permission multipliers.
 [*][ICODE]plugins/Allium/kits/*.yml[/ICODE] & [ICODE]plugins/Allium/tools/*.yml[/ICODE] — Kit definitions and signed tools/powertools.
 [/LIST]

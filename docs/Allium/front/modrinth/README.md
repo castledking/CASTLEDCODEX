@@ -1,109 +1,55 @@
-[![Allium](https://repository-images.githubusercontent.com/1241676082/584be25a-5a5a-4322-a1f8-5d595b62bd59)](https://github.com/castledking/Allium/wiki)
-
-# <p align="center">The modular essentials, economy, moderation &amp; addon suite for modern Minecraft servers</p>
+<p align="center"><a href="https://github.com/castledking/Allium/wiki"><img alt="Allium" src="https://castled.codes/assets/alliumv2-banner.png" width="640"></a></p>
 
 <p align="center">
-  <a href="https://discord.gg/D6CeVTtJpF"><img alt="Discord" src="https://img.shields.io/badge/Discord-Community-5865F2?style=for-the-badge&logo=discord&logoColor=white"></a>
-  <a href="https://github.com/castledking/Allium/releases"><img alt="GitHub Releases" src="https://img.shields.io/badge/GitHub-Releases-181717?style=for-the-badge&logo=github"></a>
-  <a href="https://github.com/castledking/Allium/wiki"><img alt="Wiki" src="https://img.shields.io/badge/GitHub-Wiki-181717?style=for-the-badge&logo=github"></a>
+  <a href="https://modrinth.com/plugin/allium-essentials/versions"><img alt="Download" src="https://img.shields.io/badge/Download-All%20platforms-1BD96A?style=for-the-badge&logo=modrinth&logoColor=white"></a>
+  <a href="https://github.com/castledking/Allium/wiki"><img alt="Wiki" src="https://img.shields.io/badge/Wiki-Docs%20%26%20FAQ-7C4DFF?style=for-the-badge&logo=gitbook&logoColor=white"></a>
+  <a href="https://discord.gg/D6CeVTtJpF"><img alt="Discord" src="https://img.shields.io/badge/Discord-Support-5865F2?style=for-the-badge&logo=discord&logoColor=white"></a>
   <a href="https://castled.codes"><img alt="CASTLED CODEX" src="https://castled.codes/assets/logo-banner.png" width="140" height="35"></a>
 </p>
 
-**Allium** replaces fragmented essentials, economy, sign, mail, moderation, and custom-tool plugins with a modular engine for **Spigot, Paper, and Purpur**. Official addons add custom crops, trading cards and relics, custom ores, party locator bars, and spawner crafting.
+## About Allium
 
-Every major system can be toggled independently in `config.yml`. Allium integrates with Vault, LuckPerms, PlaceholderAPI, PacketEvents, DiscordSRV, Nexo, CraftEngine, Oraxen, GriefPrevention / GriefPrevention3D, and ResourcePackManager.
+Allium is the essentials suite for Minecraft servers: **200 commands** for homes, teleports, economy, chat, mail, signs and moderation in one plugin, so you can drop the separate essentials, economy, sign, mail, moderation and custom-tool plugins. Every system can be switched off in `config.yml`, and the heavier gameplay features ship as optional addons.
 
----
+One JAR runs on **Bukkit, Spigot, Paper, Purpur and Folia from 1.12.2 to 26.3**. Alpha builds for **Fabric** and **NeoForge** bring over 100 of those commands to modded servers, with the same `plugins/Allium/` config and lang files.
 
-## Key Features
+## What's inside
 
-- **Complete Essentials & Travel Suite**
-  Homes, warps, default & per-group spawns, `/tpa`/`/tpahere`/`/back`/`/rtp`, `/fly` (with persistent timed flight), `/heal`, `/feed`, `/repair`, `/enchant`, `/spawnmob`, `/give` with a full custom item library, `/worth` & `/sell`, kits, custom text pages (`/motd`, `/rules`, `/info`, `/customtext`), scheduled broadcasts, and `/autorestart`.
-####
-- **Journaled Economy & Vault Provider**
-  Single-server SQLite ledger with WAL `synchronous=FULL`, optional Vault integration, `/bal`, `/pay`, `/baltop`, `/eco`, `/paytoggle`, `/payconfirm`, transaction taxes with refund audit trails, signed physical bank cheques (`/cheque`), and safe cross-module reservations for paid signs, kits, and mail gifts. Full support for Geyser/Floodgate `.`-prefixed Bedrock usernames.
-  ```yaml
-  economy:
-    vault-provider-enabled: true
-    starting-balance: '100.00'
-  ```
-####
-- **22 Interactive Signs & Short Price Formatting**
-  Full non-shop EssentialsX sign parity: `[Balance]`, `[Warp]`, `[Kit]`, `[Mail]`, `[Heal]`, `[Repair]`, `[Disposal]`, `[Info]`, `[Color]`, `[Workbench]`, `[Anvil]`, `[Cartography]`, `[Grindstone]`, `[Loom]`, `[Smithing]`, `[Gamemode]`, `[Time]`, `[Weather]`, `[RandomTeleport]` (`[RTP]`), `[Free]`, `[Enchant]`, and `[Spawnmob]` (including `wolf:tamed` owned by the clicking player).
-  ```yaml
-  sign-short-prices: true       # $1,100 -> $1.1K, $1,500,000 -> $1.5M
-  adopt-essentials-signs: false # Automatically adopt legacy dark-blue [Type] signs
-  ```
-####
-- **Seamless Essentials / EssentialsX & Legacy Migration**
-  Preview every change with a read-only dry run before applying under an automatic login fence:
-  ```
-  /allium import essentials
-  /allium import essentials apply <run>
-  ```
-  Imports balances, homes, warps, spawns, logout locations, legacy & structured mail, nicknames, ignore lists, preferences, jails, active mutes, jailed players, account names, and `enabledSigns` — and automatically converts existing dark-blue Essentials world signs into Allium signs on load or click. Upgrading from legacy Allium (`0.x`) also migrates `config.yml`, `modguard.yml`, `autorestart.yml`, `explosions.yml`, and addon configs automatically on first boot.
-####
-- **Official Addon Ecosystem & In-Game Installer**
-  Heavier gameplay features ship as modular addons in `plugins/Allium/addons/` (available as supplementary files on each Modrinth release or installed directly in-game):
-  ```
-  /allium addon list
-  /allium addon download <addon>
-  /allium addon enable <addon>
-  /allium addon disable <addon>
-  ```
-  | Addon | Jar | Description |
-  | --- | --- | --- |
-  | **Crops** | `Addon-Crops-1.0.0.jar` | Custom crops, fertilizers, sprinklers, Kitchen baking & pies, and Jade overlays. |
-  | **Curios** | `Addon-Curios-1.0.0.jar` | Trading cards, 7-slot Relics equipment, textured menus, morphs, `/frame`, and chat hover frames. |
-  | **Ores** | `Addon-Ores-1.0.0.jar` | Deterministic CraftEngine custom ore generation, `/pregen`, and Jade ore overlays. |
-  | **PartyLocator** | `Addon-PartyLocator-1.0.0.jar` | `/party` groups and vanilla `1.21.6+` locator bar integration. |
-  | **SpawnerCraft** | `Addon-SpawnerCraft-1.0.0.jar` | 208+ signed mob head drops, Spawner Changers, and multi-recipe slideshow guides. |
-####
-- **Chat, Hover Tooltips, Message Deletion & Offline Mail**
-  Static RGB/MiniMessage chat formatting with per-group `chat-format.groups`, hover tooltips, packet-level `/deletemsg` resync, `@mentions`, persistent `/nick`, private messaging (`/msg`, `/reply`, `/ignore`, `/msgtoggle`, `/messagesounds`, `/socialspy`), and offline text mail & atomic item gifts (`/mail`).
-####
-- **Moderation, Discord Feeds, `/restore` & ModGuard**
-  - Persistent discipline commands (`/ban`, `/tempban`, `/ipban`, `/mute`, `/jail`, `/freeze`, `/warn`, `/notes`, `/vanish`, `/invsee`, `/enderchest`) with `/report` and `/escalate` Discord webhook/DiscordSRV feeds.
-  - Interactive `/restore` inventory & ender chest snapshot editor with retention pruning.
-  - **ModGuard** (`modguard.yml`): client brand, plugin channel, Forge/Lunar mod list, and PacketEvents sign translation probe detection with `/allium modguard <reload|alerts [on|off]>`.
-  - Command hiding (`hide.yml`) and alt-account detection (`/altexempt`).
-####
-- **Signed Privileged Tools & Regenerating Explosions**
-  HMAC-signed `Mob Disarmer`, `Phantom Obliterator`, `Lazy Axe`, `Handcuffs`, `Claim Handcuffs`, and configurable `/powertool` definitions under `plugins/Allium/tools/*.yml`, plus bottom-up crash-safe regenerating explosions (`explosions.yml`).
-####
-- **Built-in Resource Pack Delivery**
-  Bundles Allium's deterministic core pack, automatically merges enabled official addon packs, and delivers via built-in standalone HTTP self-hosting (`resource-pack.owner: standalone`) or ResourcePackManager (`resource-pack.owner: rpm-export`).
+- **Essentials & travel**: homes, warps, spawns, teleport requests, `/back`, random teleport with portals, kits, timed flight, `/give` with a custom item library, `/worth` and `/sell`, text pages, broadcasts and scheduled restarts.
+- **Economy**: a journaled ledger on SQLite, MySQL or MariaDB, a Vault economy provider, taxes, signed cheques and Bedrock (Floodgate) names.
+- **Chat & messaging**: formatting per group, channels, mentions, private messages, social spy, message deletion and offline mail with item gifts.
+- **Moderation**: bans, mutes, jails, warnings, notes, vanish, inventory restore snapshots, Discord feeds, client-mod detection (ModGuard), command hiding and alt detection.
+- **22 interactive signs**, matching EssentialsX's non-shop signs.
+- **EssentialsX and legacy Allium import**, previewed as a dry run before anything is written.
+- **Signed tools and powertools**, plus regenerating explosions.
+- **Resource pack delivery**, self-hosted or through ResourcePackManager.
+- **Official addons**: Crops, Curios (trading cards and relics), Menus, Ores, PartyLocator and SpawnerCraft, installed in game with `/allium addon download <addon>`.
 
----
+Allium works with Vault, LuckPerms, PlaceholderAPI, PacketEvents, DiscordSRV, Nexo, CraftEngine, Oraxen, GriefPrevention / GriefPrevention3D and ResourcePackManager.
 
-## Supported Languages
+## Requirements
 
-| Code | Language |
-| --- | --- |
-| `en_US` | English |
-| `es_ES` | Spanish |
+| Platform | Minecraft | Java | Notes |
+| --- | --- | --- | --- |
+| Bukkit, Spigot, Paper, Purpur, Folia | 1.12.2–1.19.4 | 8+ | Compatibility runtime, started automatically |
+| | 1.20–1.20.4 | 17+ | Paper recommends Java 21 |
+| | 1.20.5–1.21.11 | 21 | |
+| | 26.1–26.3 | 25 | |
+| Fabric (alpha) | 1.14, 1.20.1, 1.21.11, 26.1–26.3 | As the game requires | Fabric Loader 0.19.3+; Fabric API on 1.20.1 and newer |
+| NeoForge (alpha) | 1.20.2–26.3 | As the game requires | |
 
----
+- **LuckPerms** is recommended for permissions. **Vault** lets other plugins use Allium's economy and gives chat formatting group prefixes.
+- Addons need Bukkit, Spigot, Paper, Purpur or Folia 1.20 or newer.
+- Languages: English (`en_US`) and Spanish (`es_ES`); every message and sound can be changed in `plugins/Allium/lang/`.
 
-## Server Compatibility
+## Support
 
-Allium targets Minecraft `1.20` through `26.x` on Spigot, Paper, and Purpur. Folia compatibility is unavailable in the recode. Live regression coverage includes Spigot `1.20.1` and Paper `26.3`. [Live test results](https://github.com/castledking/Allium/blob/master/tests/live/signs/RESULTS.md)
+Need help? Join the Discord for support and development updates, or read the [wiki](https://github.com/castledking/Allium/wiki).
 
-The core JAR targets Java 17. Use the Java version required by your server build and any addons or integrations you install.
+<p align="center"><a href="https://discord.gg/D6CeVTtJpF"><img alt="Join on Discord" src="https://img.shields.io/badge/Join%20on%20Discord-Community%20support-5865F2?style=for-the-badge&logo=discord&logoColor=white"></a></p>
 
-| Minecraft version | Server Java |
-| --- | --- |
-| `1.20`–`1.20.4` | Java 17 on Spigot. Paper recommends Java 21. |
-| `1.20.5`–`1.21.11` | Java 21 |
-| `26.1` and later in `26.x` | Java 25 |
+Report bugs and request features on the [issue tracker](https://github.com/castledking/Allium/issues). Please search existing issues first. The [README](https://github.com/castledking/Allium/blob/master/README.md) has the full feature reference.
 
-[Allium compatibility details](https://github.com/castledking/Allium/blob/master/README.md#server-compatibility) · [Spigot BuildTools requirements](https://www.spigotmc.org/wiki/buildtools/) · [Paper Java requirements](https://docs.papermc.io/paper/getting-started/#requirements) · [Minecraft 1.20.5 release notes](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-20-5) · [Minecraft 26.1 release notes](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-1)
+## Statistics
 
-The built-in economy, optional Vault provider, and paid workflows that use Allium's ledger require `database.type: SQLITE` on a single server. For MySQL or MariaDB storage on compatible modules, use `database.type: MYSQL` with `modules.economy: false`.
-
-## Links & Support
-- [📖 Documentation Wiki](https://github.com/castledking/Allium/wiki)
-- [⬇ GitHub Releases](https://github.com/castledking/Allium/releases)
-- [🌐 Website (castled.codes)](https://castled.codes)
-- [🐛 Issue Tracker](https://github.com/castledking/Allium/issues)
-- [💬 Discord Community](https://discord.gg/D6CeVTtJpF)
+<p align="center"><a href="https://bstats.org/plugin/bukkit/Allium"><img alt="Allium on bStats" src="https://bstats.org/signatures/bukkit/Allium.svg"></a></p>
