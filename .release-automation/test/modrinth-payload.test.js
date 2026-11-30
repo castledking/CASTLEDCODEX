@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { filterJarPaths, resolveProjectReleaseMetadata, resolveSingleReleaseJars } from '../src/modrinth-release.js';
+import { filterJarPaths, resolveProjectReleaseMetadata, resolveSingleReleaseJars, selectPlatformReleases } from '../src/modrinth-release.js';
 import { releaseToModrinth } from '../src/modrinth.js';
 
 const config = JSON.parse(readFileSync(new URL('../src/spigot-resource-ids.json', import.meta.url)));
@@ -209,4 +209,22 @@ test('Allium publishes separate Paper (with addons), Fabric (alpha, no addons), 
     }),
     /No supplementary JARs matched "Addon-\*-1\.0\.2\.jar"/,
   );
+});
+
+test('split Allium artifacts advertise disjoint Bukkit ranges and leave old releases intact', () => {
+  const version = '1.1.0';
+  const repo = config.Allium;
+  assert.equal(selectPlatformReleases('Allium', version, repo, ['Allium-Paper-1.1.0.jar']),
+    repo.modrinth_releases);
+  const jars = ['Allium-Paper-1.1.0.jar', 'Allium-Legacy-1.1.0.jar', 'Addon-Importer-1.1.0.jar'];
+  const [paper, fabric, neoForge, legacy] = selectPlatformReleases('Allium', version, repo, jars);
+  assert.equal(fabric, repo.modrinth_releases[1]);
+  assert.equal(neoForge, repo.modrinth_releases[2]);
+  assert.equal(paper.game_versions[0], '1.20');
+  assert.equal(paper.game_versions.at(-1), '26.3');
+  assert.equal(legacy.game_versions[0], '1.12.2');
+  assert.equal(legacy.game_versions.at(-1), '1.19.4');
+  assert.equal(legacy.loaders.includes('folia'), false);
+  assert.equal(legacy.supplementary_asset_pattern, undefined);
+  assert.deepEqual(filterJarPaths(jars, legacy.asset_pattern, version), ['Allium-Legacy-1.1.0.jar']);
 });

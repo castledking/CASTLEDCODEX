@@ -2,6 +2,7 @@ import { readFileSync, existsSync } from 'fs';
 import { execSync } from 'child_process';
 import { pathToFileURL } from 'url';
 import { editModrinthVersionGameVersions, releaseToModrinth, resolveModrinthProjectId } from './modrinth.js';
+import { hasAlliumLegacyJar, isLegacyBukkitVersion, LEGACY_ASSET_PATTERN } from './allium-bukkit-artifacts.js';
 
 function log(...args) {
   console.log(`[${new Date().toISOString()}] [Modrinth]`, ...args);
@@ -198,6 +199,35 @@ export function resolveProjectReleaseMetadata({ repoName, version, project, repo
   };
 }
 
+export function selectPlatformReleases(repoName, version, repoConfig, jars) {
+  const releases = repoConfig.modrinth_releases || repoConfig.modrinth;
+  if (!Array.isArray(releases) || !hasAlliumLegacyJar(repoName, version, jars)) return releases;
+
+  const paper = releases.find(project => project.asset_pattern === 'Allium-Paper-{version}.jar');
+  if (!paper) throw new Error('Allium has a legacy jar but no Paper release configuration');
+  const modernVersion = '{version}+mc1.20-26.3-paper';
+  const legacyVersion = '{version}+mc1.12.2-1.19.4-legacy';
+  return [
+    ...releases.map(project => project !== paper ? project : {
+      ...paper,
+      game_versions: paper.game_versions.filter(version => !isLegacyBukkitVersion(version)),
+      version_number: modernVersion,
+      name: modernVersion,
+    }),
+    {
+      label: 'Allium Legacy Bukkit',
+      slug: paper.slug,
+      project_id: paper.project_id,
+      game_versions: paper.game_versions.filter(isLegacyBukkitVersion),
+      loaders: paper.loaders.filter(loader => loader !== 'folia'),
+      version_type: paper.version_type,
+      version_number: legacyVersion,
+      name: legacyVersion,
+      asset_pattern: LEGACY_ASSET_PATTERN,
+    },
+  ];
+}
+
 async function main() {
   log('=== Modrinth Release ===');
 
@@ -217,7 +247,8 @@ async function main() {
 
   const allErrors = [];
 
-  const configuredReleases = repoConfig.modrinth_releases || repoConfig.modrinth;
+  const envJars = env('JAR_PATHS', '').split(',').filter(p => p && existsSync(p));
+  const configuredReleases = selectPlatformReleases(repoName, version, repoConfig, envJars);
 
   if (Array.isArray(configuredReleases)) {
     const projectIndex = env('PROJECT_INDEX', '');
@@ -231,8 +262,6 @@ async function main() {
 
     for (const project of projects) {
       const projectLabel = project.label || project.slug || project.project_id;
-      const jarsFromEnv = env('JAR_PATHS', '');
-      const envJars = jarsFromEnv.split(',').filter(p => p && existsSync(p));
       const jars = project.asset_pattern
         ? filterJarPaths(envJars, project.asset_pattern, version)
         : [];

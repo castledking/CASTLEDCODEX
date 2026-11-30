@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "fs";
+import { hasAlliumLegacyJar, isLegacyBukkitVersion } from "./allium-bukkit-artifacts.js";
 
 const API_BASE = "https://hangar.papermc.io/api";
 
@@ -338,7 +339,11 @@ async function main() {
     const session = await authenticateWithApiKey(apiKey);
     log("Authentication successful");
 
-    const paperVersions = repoConfig.game_versions || FALLBACK_PAPER_VERSIONS;
+    const versions = repoConfig.game_versions || FALLBACK_PAPER_VERSIONS;
+    const jars = env("JAR_PATHS", "").split(",").filter(path => path && existsSync(path));
+    const paperVersions = hasAlliumLegacyJar(repoName, version, jars)
+      ? versions.filter(version => !isLegacyBukkitVersion(version))
+      : versions;
     const result = await createVersion(
       session,
       projectId,

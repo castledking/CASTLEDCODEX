@@ -405,6 +405,12 @@ jobs:
               # Addon resource pack builders (Crops, Curios, SpawnerCraft) use PyYAML and Pillow.
               python3 -m pip install --disable-pip-version-check pyyaml pillow
               chmod +x gradlew
+              optional_addon_tasks=()
+              for addon in creativemanager importer; do
+                if [ -f "addons/$addon/build.gradle.kts" ]; then
+                  optional_addon_tasks+=(":addons:$addon:build")
+                fi
+              done
               ./gradlew clean check platformJars \
                 :addons:crops:build \
                 :addons:curios:build \
@@ -412,6 +418,7 @@ jobs:
                 :addons:ores:build \
                 :addons:partylocator:build \
                 :addons:spawnercraft:build \
+                "${optional_addon_tasks[@]}" \
                 -PmodPlatforms=true \
                 -PdistributablePack=true \
                 -Dorg.gradle.java.installations.paths="${{ steps.jdk8.outputs.path }},${{ steps.jdk17.outputs.path }},${{ steps.jdk21.outputs.path }}" \
@@ -419,7 +426,7 @@ jobs:
 
               jar="build/platforms/Allium-Paper-${VERSION}.jar"
               if [ ! -f "$jar" ]; then
-                echo "::error::Unified Paper jar $jar not found — platformJars did not produce it"
+                echo "::error::Paper jar $jar not found — platformJars did not produce it"
                 exit 1
               fi
               if ! unzip -l "$jar" | grep 'codes/castled/allium/lib/hikari/HikariConfig.class' >/dev/null; then
@@ -463,6 +470,17 @@ jobs:
                 exit 1
               fi
 
+              legacy_assets=()
+              if grep -q 'val legacyPlatformJar' build.gradle.kts; then
+                legacy_name="Allium-Legacy-${VERSION}.jar"
+                if [ ! -s "build/platforms/$legacy_name" ]; then
+                  echo "::error::Missing Allium legacy artifact: $legacy_name"
+                  exit 1
+                fi
+                cp "build/platforms/$legacy_name" "$assets_dir/$legacy_name"
+                legacy_assets+=("$legacy_name")
+              fi
+
               cp "$jar" "$assets_dir/Allium-Paper-${VERSION}.jar"
               cp "$fabric_jar" "$assets_dir/Allium-Fabric-${VERSION}.jar"
               cp "$neoforge_jar" "$assets_dir/Allium-NeoForge-${VERSION}.jar"
@@ -477,6 +495,12 @@ jobs:
                 "partylocator:Addon-PartyLocator"
                 "spawnercraft:Addon-SpawnerCraft"
               )
+              if [ -f addons/creativemanager/build.gradle.kts ]; then
+                addon_pairs+=("creativemanager:Addon-CreativeManager")
+              fi
+              if [ -f addons/importer/build.gradle.kts ]; then
+                addon_pairs+=("importer:Addon-Importer")
+              fi
               for pair in "${addon_pairs[@]}"; do
                 mod="${pair%%:*}"
                 base="${pair##*:}"
@@ -495,10 +519,10 @@ jobs:
                 fi
                 cp "$addon_jar" "$assets_dir/${base}-${VERSION}.jar"
               done
-              (cd "$assets_dir" && sha256sum Addon-*-"${VERSION}".jar "Allium-Fabric-${VERSION}.jar" "Allium-NeoForge-${VERSION}.jar" "Allium-Paper-${VERSION}.jar" | LC_ALL=C sort -k2 > SHA256SUMS.txt)
+              (cd "$assets_dir" && sha256sum Addon-*-"${VERSION}".jar "Allium-Fabric-${VERSION}.jar" "Allium-NeoForge-${VERSION}.jar" "Allium-Paper-${VERSION}.jar" "${legacy_assets[@]}" | LC_ALL=C sort -k2 > SHA256SUMS.txt)
 
               # Keep Allium-Paper-${VERSION}.jar as the primary jar for Hangar and SpigotMC
-              # while GitHub Releases gets all jars and Modrinth publishes 3 separate releases.
+              # while GitHub Releases gets all jars and Modrinth publishes per-platform releases.
               primary_jar_override="$assets_dir/Allium-Paper-${VERSION}.jar"
               ;;
             Axion)
@@ -976,6 +1000,7 @@ jobs:
         env:
           HANGAR_API_KEY: ${{ secrets.HANGAR_API_KEY }}
           JAR_PATH: ${{ steps.build.outputs.primary_jar }}
+          JAR_PATHS: ${{ steps.build.outputs.jar_paths }}
           DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
         run: |
           if [ -z "${HANGAR_API_KEY:-}" ]; then
