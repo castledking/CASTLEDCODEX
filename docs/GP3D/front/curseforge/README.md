@@ -2,7 +2,7 @@
 
 ## <p style="text-align: center;">The self-service anti-griefing plugin for Minecraft servers — now with full 3D subdivisions</p>
 
-[![Discord](https://img.shields.io/badge/Discord-Community-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com/invite/pCKdCX6nYr) [![GitHub Repository](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github)](https://github.com/castledking/GriefPrevention3D) [![GitHub Issues](https://img.shields.io/badge/GitHub-Issues-181717?style=for-the-badge&logo=github)](https://github.com/castledking/GriefPrevention3D/issues) [![GitHub Wiki](https://img.shields.io/badge/GitHub-Wiki-181717?style=for-the-badge&logo=github)](https://github.com/castledking/GriefPrevention3D/wiki)
+[![Download all platforms](https://img.shields.io/badge/Download-All%20platforms-1BD96A?style=for-the-badge&logo=modrinth&logoColor=white)](https://modrinth.com/plugin/griefprevention-3d/versions) [![Wiki docs and FAQ](https://img.shields.io/badge/Wiki-Docs%20%26%20FAQ-0F9B93?style=for-the-badge&logo=gitbook&logoColor=white)](https://github.com/castledking/GriefPrevention3D/wiki) [![Browse addons](https://img.shields.io/badge/Addons-Browse-6E40C9?style=for-the-badge&logo=github&logoColor=white)](https://github.com/GriefPrevention/GriefPrevention/discussions/categories/addons) [![Discord community](https://img.shields.io/badge/Discord-Community-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/D6CeVTtJpF)
 
 Stop _responding_ to grief and prevent it instead. GriefPrevention stops grief before it starts automatically without any effort from administrators, and with very little (self service) effort from players.
 
