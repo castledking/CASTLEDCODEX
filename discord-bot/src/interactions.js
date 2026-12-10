@@ -1,9 +1,10 @@
 import {
   ActionRowBuilder, StringSelectMenuBuilder, ButtonBuilder, ButtonStyle,
 } from 'discord.js';
-import { stmts } from './db.js';
+import { db, stmts } from './db.js';
 import { projects } from './config.js';
 import { SUBSCRIBE_ROLE_ID } from './constants.js';
+import { DM_MEMBERSHIP_REQUIRED, getBotDmMember } from './dm-member.js';
 import { buildDownloadReply } from './downloads.js';
 
 const pendingSelections = new Map();
@@ -95,6 +96,46 @@ function buildPickerMessage(userId) {
 }
 
 export async function handleInteraction(interaction) {
+  if (interaction.isChatInputCommand?.() && interaction.commandName === 'follow') {
+    const inGuild = Boolean(interaction.guildId || interaction.guild);
+    const projectId = interaction.options.getString('project', true);
+    const project = Object.hasOwn(projects, projectId) ? projects[projectId] : null;
+    if (!project) {
+      await interaction.reply({ content: 'That project is no longer available.', ...(inGuild ? { flags: 64 } : {}) });
+      return true;
+    }
+
+    await interaction.deferReply(inGuild ? { flags: 64 } : {});
+    const dmMember = inGuild ? null : await getBotDmMember(interaction);
+    if (!inGuild && !dmMember) {
+      await interaction.editReply({ content: DM_MEMBERSHIP_REQUIRED });
+      return true;
+    }
+    const userId = interaction.user.id;
+    db.transaction(() => {
+      stmts.subscribe.run(userId);
+      stmts.subscribeProject.run(userId, projectId);
+    })();
+
+    let roleWarning = '';
+    try {
+      let member = dmMember ?? interaction.member;
+      if (!member?.roles?.add) {
+        const guild = interaction.guild ?? await interaction.client.guilds.fetch(interaction.guildId);
+        member = await guild.members.fetch(userId);
+      }
+      await member.roles.add(SUBSCRIBE_ROLE_ID);
+    } catch (err) {
+      console.error('[Follow] Could not assign the Updates role:', err.message);
+      roleWarning = '\nYour subscription was saved, but I couldn’t assign the Updates role.';
+    }
+
+    await interaction.editReply({
+      content: `You’ll get a DM when **${project.name}** releases an update.${roleWarning}`,
+    });
+    return true;
+  }
+
   if (!interaction.isButton() && !interaction.isStringSelectMenu()) return false;
 
   const [prefix, action] = interaction.customId.split(':');

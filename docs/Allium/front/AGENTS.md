@@ -2,6 +2,7 @@ Allium/front/<site>/README.* contains the front page readmes (and docs for spigo
 
 Styling nits:
 
+CurseForge: md, html (style="text-align: center;")
 Hangar: md + html
 Modrinth: md + html
 SpigotMC: bbcode

@@ -15,6 +15,13 @@ async function setup() {
   console.log('Registering slash commands...');
   try {
     await rest.put(Routes.applicationCommands(clientId), { body: commands });
+    if (process.env.GUILD_ID) {
+      // Give the configured server an immediate update to /follow as well.
+      const { name, description, options } = commands.find(command => command.name === 'follow');
+      await rest.post(Routes.applicationGuildCommands(clientId, process.env.GUILD_ID), {
+        body: { name, description, options },
+      });
+    }
     console.log('Slash commands registered successfully.');
   } catch (err) {
     console.error('Failed to register commands:', err);

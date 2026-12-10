@@ -7,7 +7,9 @@
     "start": "node src/index.js",
     "setup": "node scripts/setup.js",
     "test": "node --test test/*.test.js",
-    "sync-icons": "node scripts/sync-project-emojis.js"
+    "sync-icons": "node scripts/sync-project-emojis.js",
+    "sync-server-age-roles": "node scripts/sync-server-age-roles.js",
+    "backfill-activity-roles": "node scripts/backfill-activity-roles.js"
   },
   "engines": {
     "node": ">=22"

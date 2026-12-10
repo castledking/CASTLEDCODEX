@@ -60,6 +60,38 @@ db.exec(`
     sent_at TEXT,
     PRIMARY KEY (event_id, user_id)
   );
+
+  CREATE TABLE IF NOT EXISTS xp_users (
+    guild_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    xp INTEGER NOT NULL DEFAULT 0,
+    messages INTEGER NOT NULL DEFAULT 0,
+    last_xp_at INTEGER,
+    last_message TEXT,
+    PRIMARY KEY (guild_id, user_id)
+  );
+
+  CREATE TABLE IF NOT EXISTS tickets (
+    channel_id TEXT PRIMARY KEY,
+    channel_name TEXT,
+    guild_id TEXT NOT NULL,
+    message_id TEXT,
+    user_id TEXT NOT NULL,
+    username TEXT NOT NULL,
+    project TEXT NOT NULL,
+    project_label TEXT NOT NULL,
+    type TEXT NOT NULL,
+    type_label TEXT NOT NULL,
+    details TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'open',
+    claimed_by TEXT,
+    claimed_by_name TEXT,
+    created_at TEXT NOT NULL,
+    closed_at TEXT,
+    closed_by TEXT,
+    closed_by_name TEXT,
+    close_reason TEXT
+  );
 `);
 
 const stmts = {
@@ -188,6 +220,53 @@ const stmts = {
     UPDATE delivery_jobs SET status = 'pending', next_attempt_at = datetime('now', '+' || ? || ' minutes'),
            last_error = ?, attempts = ?
     WHERE event_id = ? AND user_id = ?
+  `),
+
+  // --- Tickets ---
+  insertTicket: db.prepare(`
+    INSERT INTO tickets (
+      channel_id, channel_name, guild_id, user_id, username,
+      project, project_label, type, type_label, details, created_at
+    )
+    VALUES (
+      @channel_id, @channel_name, @guild_id, @user_id, @username,
+      @project, @project_label, @type, @type_label, @details, @created_at
+    )
+  `),
+
+  getTicket: db.prepare(`SELECT * FROM tickets WHERE channel_id = ?`),
+
+  setTicketMessage: db.prepare(`UPDATE tickets SET message_id = ? WHERE channel_id = ?`),
+
+  setTicketClaimed: db.prepare(`
+    UPDATE tickets SET claimed_by = ?, claimed_by_name = ? WHERE channel_id = ?
+  `),
+
+  closeTicket: db.prepare(`
+    UPDATE tickets
+    SET status = 'closed', closed_at = ?, closed_by = ?, closed_by_name = ?, close_reason = ?
+    WHERE channel_id = ?
+  `),
+
+  // --- XP / activity roles ---
+  getXpUser: db.prepare(`SELECT * FROM xp_users WHERE guild_id = ? AND user_id = ?`),
+
+  allXpUsers: db.prepare(`SELECT * FROM xp_users WHERE guild_id = ?`),
+
+  upsertXpUser: db.prepare(`
+    INSERT INTO xp_users (guild_id, user_id, xp, messages, last_xp_at, last_message)
+    VALUES (@guild_id, @user_id, @xp, @messages, @last_xp_at, @last_message)
+    ON CONFLICT(guild_id, user_id) DO UPDATE SET
+      xp = excluded.xp,
+      messages = excluded.messages,
+      last_xp_at = excluded.last_xp_at,
+      last_message = excluded.last_message
+  `),
+
+  setXpLastMessage: db.prepare(`
+    INSERT INTO xp_users (guild_id, user_id, xp, messages, last_message)
+    VALUES (?, ?, 0, 0, ?)
+    ON CONFLICT(guild_id, user_id) DO UPDATE SET last_message = excluded.last_message
   `),
 };
 

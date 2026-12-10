@@ -8,6 +8,9 @@ import { startDmWorker } from './dm-worker.js';
 import { updateGlobalMessage } from './release-message.js';
 import { handleSubsCommand } from './subs-command.js';
 import { handleHintCommand } from './hint-command.js';
+import { startServerAgeRoleManager } from './server-age-roles.js';
+import { startActivityRoleManager, reconcileActivityRoles, handleXpCommand } from './activity-roles.js';
+import { handleTicketInteraction, handleTicketCommand, syncTicketPanel } from './tickets.js';
 
 const VIP_ROLE_ID = process.env.VIP_ROLE_ID?.trim();
 const RESTRICTED_CHANNELS = (process.env.RESTRICTED_CHANNELS || '')
@@ -35,8 +38,40 @@ client.once('ready', async () => {
     console.error('[Bot] Failed to create/update global message on startup:', err.message);
   }
 
-  syncRoleSubscribers(client, null).catch(err => {
+  // Sequenced to avoid hammering Discord with concurrent member fetches + role edits.
+  await syncRoleSubscribers(client, null).catch(err => {
     console.error('[Bot] Failed to sync role subscribers on startup:', err.message);
+  });
+
+  // Ticket system: create or refresh the panel embed in the panel channel.
+  try {
+    await syncTicketPanel(client);
+  } catch (err) {
+    console.error('[Tickets] Failed to sync ticket panel:', err.message,
+      `| code=${err.code}`, `| method=${err.method}`, `| url=${err.url}`);
+    console.error(err.stack ?? err);
+  }
+
+  // Server age automatic role manager: full member sweep on (re)build/restart,
+  // reconcile new joins, and periodic re-sweeps. Roles live in server-age-roles.md.
+  let serverAgeManager = null;
+  try {
+    serverAgeManager = startServerAgeRoleManager(client);
+  } catch (err) {
+    console.error('[ServerAgeRoles] Failed to start server age role manager:', err.message);
+  }
+  if (serverAgeManager?.ready) await serverAgeManager.ready.catch(() => {});
+
+  // XP / activity automatic role manager: award XP on chat + assign activity roles.
+  try {
+    startActivityRoleManager(client);
+  } catch (err) {
+    console.error('[ActivityRoles] Failed to start activity role manager:', err.message);
+  }
+
+  // Reconcile activity roles from stored XP across every member on (re)build.
+  await reconcileActivityRoles(client).catch(err => {
+    console.error('[ActivityRoles] Failed to reconcile activity roles on startup:', err.message);
   });
 });
 
@@ -81,7 +116,10 @@ client.on(Events.MessageCreate, async (message) => {
 client.on('interactionCreate', (interaction) => {
   Promise.resolve()
     .then(async () => {
+      if (await handleXpCommand(interaction)) return;
       if (await handleSubsCommand(interaction)) return;
+      if (await handleTicketCommand(interaction)) return;
+      if (await handleTicketInteraction(interaction)) return;
       await handleInteraction(interaction);
     })
     .catch(async err => {

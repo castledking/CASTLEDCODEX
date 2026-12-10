@@ -1,7 +1,8 @@
 import { MessageFlags } from 'discord.js';
+import { canUseAdminCommands } from './admin-access.js';
 import { db, stmts } from './db.js';
 import { projects } from './config.js';
-import { SUBSCRIBE_ROLE_ID, SUBS_OWNER_ID } from './constants.js';
+import { SUBSCRIBE_ROLE_ID } from './constants.js';
 import { sendReleaseDm } from './dm-worker.js';
 import { formatProjectVersion } from './downloads.js';
 
@@ -127,9 +128,9 @@ async function testSubscriptions(interaction) {
 export async function handleSubsCommand(interaction) {
   if (!interaction.isChatInputCommand() || interaction.commandName !== 'subs') return false;
 
-  if (interaction.user.id !== SUBS_OWNER_ID) {
+  if (!canUseAdminCommands(interaction)) {
     await interaction.reply({
-      content: 'You are not authorized to use this command.',
+      content: 'Only administrators can use this command.',
       flags: MessageFlags.Ephemeral,
     });
     return true;

@@ -249,7 +249,8 @@
                 transition: border-color 0.2s;
             }
             .pd-shot__text code,
-            .pd-note code {
+            .pd-note code,
+            .pd-dl-card__hint code {
                 font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
                 font-size: 0.85em;
                 background: rgba(0, 0, 0, 0.35);
@@ -332,6 +333,19 @@
                 color: var(--text-muted);
                 font-size: 0.75rem;
                 font-weight: 500;
+            }
+
+            .pd-dl-card__hint {
+                margin-top: 0.15rem;
+                font-size: 0.78rem;
+                color: var(--text-muted);
+                line-height: 1.6;
+            }
+            .pd-dl-card__hint code {
+                display: inline-block;
+                margin-top: 0.3rem;
+                user-select: all;
+                overflow-wrap: anywhere;
             }
 
             .pd-dl-more {
@@ -826,6 +840,26 @@
                                     />
                                 </svg> </span
                         ></a>
+                        <!-- Releases before v4.2.7 have no Flatpak, so the fallback is pinned there -->
+                        <a
+                            class="pd-dl-link"
+                            data-asset="\.flatpak$"
+                            href="https://github.com/castledking/PandoraLauncher-Enhanced/releases/download/v4.2.7/PandoraLauncher-Linux-x86_64.flatpak"
+                            >Flatpak
+                            <span class="pd-dl-link__meta"
+                                ><span data-size></span
+                                ><svg
+                                    viewBox="0 0 16 16"
+                                    fill="currentColor"
+                                >
+                                    <path
+                                        d="M2.75 14A1.75 1.75 0 0 1 1 12.25v-2.5a.75.75 0 0 1 1.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25v-2.5a.75.75 0 0 1 1.5 0v2.5A1.75 1.75 0 0 1 13.25 14H2.75z"
+                                    />
+                                    <path
+                                        d="M7.25 7.689V2a.75.75 0 0 1 1.5 0v5.689l1.97-1.97a.75.75 0 1 1 1.06 1.06l-3.25 3.25a.75.75 0 0 1-1.06 0L4.22 6.78a.75.75 0 0 1 1.06-1.06l1.97 1.97z"
+                                    />
+                                </svg> </span
+                        ></a>
                         <a
                             class="pd-dl-link"
                             data-asset="^PandoraLauncher-Linux-x86_64-Portable$"
@@ -845,6 +879,10 @@
                                     />
                                 </svg> </span
                         ></a>
+                        <p class="pd-dl-card__hint">
+                            Install the Flatpak with
+                            <code>flatpak install --user PandoraLauncher-Linux-x86_64.flatpak</code>
+                        </p>
                     </div>
 
                     <div class="pd-dl-card">
