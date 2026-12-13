@@ -11,6 +11,7 @@ import { handleHintCommand } from './hint-command.js';
 import { startServerAgeRoleManager } from './server-age-roles.js';
 import { startActivityRoleManager, reconcileActivityRoles, handleXpCommand } from './activity-roles.js';
 import { handleTicketInteraction, handleTicketCommand, syncTicketPanel } from './tickets.js';
+import { snapshotRestrictedViolation, reportRestrictedViolation } from './restricted-channels.js';
 
 const VIP_ROLE_ID = process.env.VIP_ROLE_ID?.trim();
 const RESTRICTED_CHANNELS = (process.env.RESTRICTED_CHANNELS || '')
@@ -99,8 +100,26 @@ client.on(Events.MessageCreate, async (message) => {
 
   console.log(`[ChatFilter] Blocked message from ${message.author.tag} in channel ${message.channelId} - missing VIP role`);
 
+  // Snapshot who/what/when before deleting, so the removal can be reported
+  // in the violations log channel afterwards.
+  const violation = snapshotRestrictedViolation(message, {
+    reason: 'Missing VIP role in a restricted channel',
+    removedBy: client.user ? { id: client.user.id, username: client.user.username } : null,
+  });
+
   try {
     await message.delete();
+  } catch (e) {
+    console.error('[ChatFilter] Error handling restricted channel message:', e);
+    return;
+  }
+
+  violation.removedAt = new Date();
+
+  // Report the removed message (never throws, so it can't undo the removal).
+  await reportRestrictedViolation(client, violation);
+
+  try {
     // For a hint command the embed already answered; only nag on plain chat.
     if (!wasHint) {
       await message.reply({
