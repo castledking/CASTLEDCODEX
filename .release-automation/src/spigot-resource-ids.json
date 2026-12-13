@@ -418,7 +418,8 @@
           "26.1.1",
           "26.1.2",
           "26.2",
-          "26.3"
+          "26.3",
+          "26.4"
         ],
         "loaders": [
           "paper",
@@ -428,8 +429,8 @@
           "folia"
         ],
         "version_type": "release",
-        "version_number": "{version}+mc1.12.2-26.3-paper",
-        "name": "{version}+mc1.12.2-26.3-paper",
+        "version_number": "{version}+mc1.12.2-26.4-paper",
+        "name": "{version}+mc1.12.2-26.4-paper",
         "asset_pattern": "Allium-Paper-{version}.jar",
         "supplementary_asset_pattern": "Addon-*-{version}.jar"
       },
@@ -485,15 +486,16 @@
           "26.1.1",
           "26.1.2",
           "26.2",
-          "26.3"
+          "26.3",
+          "26.4"
         ],
         "loaders": [
           "fabric"
         ],
         "environment": "dedicated_server_only",
         "version_type": "alpha",
-        "version_number": "{version}+mc1.14-26.3-fabric",
-        "name": "{version}+mc1.14-26.3-fabric",
+        "version_number": "{version}+mc1.14-26.4-fabric",
+        "name": "{version}+mc1.14-26.4-fabric",
         "asset_pattern": "Allium-Fabric-{version}.jar",
         "dependencies": [
           {
@@ -528,15 +530,16 @@
           "26.1.1",
           "26.1.2",
           "26.2",
-          "26.3"
+          "26.3",
+          "26.4"
         ],
         "loaders": [
           "neoforge"
         ],
         "environment": "dedicated_server_only",
         "version_type": "alpha",
-        "version_number": "{version}+mc1.20.2-26.3-neoforge",
-        "name": "{version}+mc1.20.2-26.3-neoforge",
+        "version_number": "{version}+mc1.20.2-26.4-neoforge",
+        "name": "{version}+mc1.20.2-26.4-neoforge",
         "asset_pattern": "Allium-NeoForge-{version}.jar",
         "dependencies": []
       }
@@ -597,7 +600,8 @@
       "26.1.1",
       "26.1.2",
       "26.2",
-      "26.3"
+      "26.3",
+      "26.4"
     ],
     "loaders": [
       "paper",

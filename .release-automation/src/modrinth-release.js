@@ -205,7 +205,7 @@ export function selectPlatformReleases(repoName, version, repoConfig, jars) {
 
   const paper = releases.find(project => project.asset_pattern === 'Allium-Paper-{version}.jar');
   if (!paper) throw new Error('Allium has a legacy jar but no Paper release configuration');
-  const modernVersion = '{version}+mc1.20-26.3-paper';
+  const modernVersion = '{version}+mc1.20-26.4-paper';
   const legacyVersion = '{version}+mc1.12.2-1.19.4-legacy';
   return [
     ...releases.map(project => project !== paper ? project : {

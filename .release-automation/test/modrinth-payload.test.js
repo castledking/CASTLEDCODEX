@@ -123,24 +123,24 @@ test('Allium publishes separate Paper (with addons), Fabric (alpha, no addons), 
   const fabricMeta = resolveProjectReleaseMetadata({ repoName: 'Allium', version: '1.0.2', project: fabricCfg, repoConfig: config.Allium });
   const neoforgeMeta = resolveProjectReleaseMetadata({ repoName: 'Allium', version: '1.0.2', project: neoforgeCfg, repoConfig: config.Allium });
 
-  assert.equal(paperMeta.version, '1.0.2+mc1.12.2-26.3-paper');
+  assert.equal(paperMeta.version, '1.0.2+mc1.12.2-26.4-paper');
   assert.equal(paperMeta.versionType, 'release');
   assert.deepEqual(paperMeta.loaders, ['paper', 'bukkit', 'purpur', 'spigot', 'folia']);
   assert.equal(paperMeta.gameVersions[0], '1.12.2');
-  assert.equal(paperMeta.gameVersions.at(-1), '26.3');
+  assert.equal(paperMeta.gameVersions.at(-1), '26.4');
 
-  assert.equal(fabricMeta.version, '1.0.2+mc1.14-26.3-fabric');
+  assert.equal(fabricMeta.version, '1.0.2+mc1.14-26.4-fabric');
   assert.equal(fabricMeta.versionType, 'alpha');
   assert.deepEqual(fabricMeta.loaders, ['fabric']);
   assert.equal(fabricMeta.gameVersions[0], '1.14');
-  assert.equal(fabricMeta.gameVersions.at(-1), '26.3');
+  assert.equal(fabricMeta.gameVersions.at(-1), '26.4');
   assert.equal(fabricCfg.supplementary_asset_pattern, undefined);
 
-  assert.equal(neoforgeMeta.version, '1.0.2+mc1.20.2-26.3-neoforge');
+  assert.equal(neoforgeMeta.version, '1.0.2+mc1.20.2-26.4-neoforge');
   assert.equal(neoforgeMeta.versionType, 'alpha');
   assert.deepEqual(neoforgeMeta.loaders, ['neoforge']);
   assert.equal(neoforgeMeta.gameVersions[0], '1.20.2');
-  assert.equal(neoforgeMeta.gameVersions.at(-1), '26.3');
+  assert.equal(neoforgeMeta.gameVersions.at(-1), '26.4');
   assert.equal(neoforgeCfg.supplementary_asset_pattern, undefined);
 
   const paperPrimary = filterJarPaths(paths, paperCfg.asset_pattern, '1.0.2');
@@ -221,7 +221,7 @@ test('split Allium artifacts advertise disjoint Bukkit ranges and leave old rele
   assert.equal(fabric, repo.modrinth_releases[1]);
   assert.equal(neoForge, repo.modrinth_releases[2]);
   assert.equal(paper.game_versions[0], '1.20');
-  assert.equal(paper.game_versions.at(-1), '26.3');
+  assert.equal(paper.game_versions.at(-1), '26.4');
   assert.equal(legacy.game_versions[0], '1.12.2');
   assert.equal(legacy.game_versions.at(-1), '1.19.4');
   assert.equal(legacy.loaders.includes('folia'), false);
