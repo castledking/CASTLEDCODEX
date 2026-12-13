@@ -65,6 +65,16 @@ on:
         required: false
         default: true
         type: boolean
+      curseforge_skip_assets:
+        description: Comma-separated CurseForge JAR filenames that already uploaded successfully.
+        required: false
+        default: ''
+        type: string
+      reuse_allium_release_jars:
+        description: For an Allium retry, use the JARs and checksums from the existing GitHub release.
+        required: false
+        default: false
+        type: boolean
       publish_hangar:
         description: Publish to Hangar. Ignored for Axion.
         required: false
@@ -340,6 +350,9 @@ jobs:
         if: ${{ matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' && (inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar) }}
         shell: bash
         working-directory: ${{ env.TARGET_DIR }}
+        env:
+          REUSE_ALLIUM_RELEASE_JARS: ${{ inputs.reuse_allium_release_jars }}
+          GH_TOKEN: ${{ inputs.reuse_allium_release_jars && (secrets.RELEASE_GITHUB_TOKEN || github.token) || '' }}
         run: |
           set -euo pipefail
 
@@ -353,7 +366,11 @@ jobs:
           # more than one jar sets this when sorted order would hand them the wrong one.
           primary_jar_override=""
 
-          case "$REPO_NAME" in
+          release_source="$REPO_NAME"
+          if [ "$REPO_NAME" = "Allium" ] && [ "$REUSE_ALLIUM_RELEASE_JARS" = "true" ]; then
+            release_source="Allium-existing"
+          fi
+          case "$release_source" in
             Cinchs_Missing_Blocks_Paperized)
               # The jar bundles a pack generated from the pinned upstream mod, so this is not
               # just a compile: it fetches the mod and Mojang's client jar, generates ~4,000
@@ -395,6 +412,19 @@ jobs:
               cp "$models_zip" "$assets_dir/"
               echo "::notice::models archive built; install it in plugins/BetterModel/models"
               ;;
+            Allium-existing)
+              gh release download "$RELEASE_TAG" --repo "$REPO_OWNER/$REPO_NAME" \
+                --pattern '*.jar' --pattern 'SHA256SUMS.txt' --dir "$assets_dir"
+              (cd "$assets_dir" && sha256sum --check --strict SHA256SUMS.txt)
+              for variant in Paper Legacy Fabric NeoForge; do
+                name="Allium-${variant}-${VERSION}.jar"
+                if [ ! -f "$assets_dir/$name" ] || ! grep -Fqx "$(cd "$assets_dir" && sha256sum "$name")" "$assets_dir/SHA256SUMS.txt"; then
+                  echo "::error::Existing release is missing a verified $name"
+                  exit 1
+                fi
+              done
+              primary_jar_override="$assets_dir/Allium-Paper-${VERSION}.jar"
+              ;;
             Allium)
               declared_version=$(sed -n -E 's/^version[[:space:]]*=[[:space:]]*([^[:space:]]+).*/\1/p' gradle.properties)
               if [ "$declared_version" != "$VERSION" ]; then
@@ -406,7 +436,7 @@ jobs:
               python3 -m pip install --disable-pip-version-check pyyaml pillow
               chmod +x gradlew
               optional_addon_tasks=()
-              for addon in creativemanager importer; do
+              for addon in creativemanager importer voting; do
                 if [ -f "addons/$addon/build.gradle.kts" ]; then
                   optional_addon_tasks+=(":addons:$addon:build")
                 fi
@@ -506,6 +536,9 @@ jobs:
               fi
               if [ -f addons/importer/build.gradle.kts ]; then
                 addon_pairs+=("importer:Addon-Importer")
+              fi
+              if [ -f addons/voting/build.gradle.kts ]; then
+                addon_pairs+=("voting:Addon-Voting")
               fi
               for pair in "${addon_pairs[@]}"; do
                 mod="${pair%%:*}"
@@ -991,6 +1024,7 @@ jobs:
           CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
           JAR_PATH: ${{ steps.build.outputs.primary_jar }}
           JAR_PATHS: ${{ steps.build.outputs.jar_paths }}
+          CURSEFORGE_SKIP_ASSETS: ${{ inputs.curseforge_skip_assets }}
           DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
         run: |
           if [ -z "${CURSEFORGE_API_TOKEN:-}" ]; then

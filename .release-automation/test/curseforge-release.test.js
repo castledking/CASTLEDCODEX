@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { resolveGameVersionIds } from '../src/curseforge-release.js';
+import { planFileUploads, resolveGameVersionIds } from '../src/curseforge-release.js';
 
 const config = JSON.parse(readFileSync(new URL('../src/spigot-resource-ids.json', import.meta.url)));
 
@@ -78,7 +78,7 @@ test('Allium declares a Bukkit CurseForge project with modern, legacy, Fabric, a
   const [modern, legacy, fabric, neoforge] = curseforge.files;
   assert.equal(modern.game_versions[0], '1.20');
   assert.equal(modern.game_versions.at(-1), '26.4');
-  assert.equal(legacy.game_versions[0], '1.12.2');
+  assert.equal(legacy.game_versions[0], '1.12');
   assert.equal(legacy.game_versions.at(-1), '1.19.4');
   assert.equal(fabric.game_versions[0], '1.14');
   assert.equal(fabric.game_versions.at(-1), '26.4');
@@ -89,6 +89,23 @@ test('Allium declares a Bukkit CurseForge project with modern, legacy, Fabric, a
   for (const file of curseforge.files) {
     assert.ok(!file.game_versions.includes('1.17.1'), file.label);
   }
+});
+
+test('Allium resolves the remaining CurseForge files after the modern one has uploaded', () => {
+  const curseforge = config.Allium.curseforge;
+  const version = '1.0.6';
+  const jars = curseforge.files.map(file => '/tmp/' + file.asset_pattern.replace('{version}', version));
+  const missingBukkitLabels = ['1.12.2', '1.13.1', '1.13.2', '1.14.1', '1.14.2', '1.14.3', '1.14.4',
+    '1.15.1', '1.15.2', '1.16.1', '1.16.2', '1.16.3', '1.16.4', '1.16.5'];
+  const versionNames = new Set(curseforge.files.flatMap(file => file.game_versions));
+  const availableVersions = [...versionNames, ...missingBukkitLabels].map((name, index) => ({
+    id: index + 1, name, gameVersionTypeID: missingBukkitLabels.includes(name) ? 73242 : 1,
+  }));
+  const uploads = planFileUploads(curseforge, availableVersions, jars, version, ['Allium-Paper-1.0.6.jar']);
+  assert.deepEqual(uploads.map(upload => upload.jarPath), jars.slice(1));
+  assert.ok(uploads[0].resolved.resolved[0].startsWith('1.12='));
+  assert.throws(() => planFileUploads(curseforge, availableVersions, jars, version, ['Allium-Paper-1.0.5.jar']),
+    /Unknown CurseForge assets to skip/);
 });
 
 test('CrowBar excludes the Bukkit version type and declares CurseForge relations', () => {

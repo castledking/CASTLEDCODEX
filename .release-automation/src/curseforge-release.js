@@ -284,6 +284,41 @@ function filterJarPaths(paths, pattern, version) {
   });
 }
 
+export function planFileUploads(curseforge, availableVersions, jars, version, skipAssets = []) {
+  const remainingSkips = new Set(skipAssets);
+  const uploads = [];
+  for (const file of curseforge.files) {
+    const label = file.label || file.asset_pattern;
+    const matches = file.asset_pattern ? filterJarPaths(jars, file.asset_pattern, version) : [];
+    if (matches.length !== 1) {
+      throw new Error(`${label}: expected one JAR matching ${file.asset_pattern}, found ${matches.length}`);
+    }
+    const jarPath = matches[0];
+    const filename = jarPath.split('/').pop();
+    if (remainingSkips.delete(filename)) {
+      log(`Skipping previously uploaded CurseForge asset: ${filename}`);
+      continue;
+    }
+    // Modloader and environment selectors also use entries from the game's versions catalog.
+    const configuredVersions = [
+      ...(file.game_versions || []),
+      ...(file.loaders || curseforge.loaders || []),
+      ...(file.environments || curseforge.environments || []),
+    ];
+    try {
+      const resolved = resolveGameVersionIds(availableVersions, configuredVersions,
+        curseforge.game_version_type_ids || [], curseforge.excluded_game_version_type_ids || []);
+      uploads.push({ file, label, jarPath, resolved });
+    } catch (error) {
+      throw new Error(`${label}: ${error.message}`, { cause: error });
+    }
+  }
+  if (remainingSkips.size) {
+    throw new Error(`Unknown CurseForge assets to skip: ${[...remainingSkips].join(', ')}`);
+  }
+  return uploads;
+}
+
 async function main() {
   log('=== CurseForge Release ===');
 
@@ -291,6 +326,7 @@ async function main() {
   const repoName = env('REPO_NAME');
   const version = env('VERSION');
   const dryRun = env('DRY_RUN', 'false') === 'true';
+  const skipAssets = env('CURSEFORGE_SKIP_ASSETS', '').split(',').map(name => name.trim()).filter(Boolean);
 
   const repoConfig = loadRepoConfig(repoName);
   const curseforge = repoConfig && repoConfig.curseforge;
@@ -320,37 +356,15 @@ async function main() {
     const envJars = jarsFromEnv.split(',').filter(p => p && existsSync(p));
     const allErrors = [];
 
-    for (const file of curseforge.files) {
-      const label = file.label || file.asset_pattern;
-      const jars = file.asset_pattern
-        ? filterJarPaths(envJars, file.asset_pattern, version)
-        : [];
-      if (!jars.length) {
-        allErrors.push(`${label}: no matching JARs found`);
-        continue;
-      }
-      const jarPath = jars[0];
-
-      // CurseForge treats modloaders and the client/server environment as game
-      // versions in their own groups, and a Mods project upload is rejected unless
-      // the environment group is represented.
-      const configuredVersions = [
-        ...(file.game_versions || []),
-        ...(file.loaders || curseforge.loaders || []),
-        ...(file.environments || curseforge.environments || []),
-      ];
-      const resolvedGameVersions = resolveGameVersionIds(
-        availableVersions,
-        configuredVersions,
-        gameVersionTypeIds,
-        excludedGameVersionTypeIds,
-      );
+    // Resolve every file before uploading the first one, so a bad catalog entry cannot leave a partial release.
+    const uploads = planFileUploads(curseforge, availableVersions, envJars, version, skipAssets);
+    for (const { file, label, jarPath, resolved: resolvedGameVersions } of uploads) {
       const gameVersions = resolvedGameVersions.ids;
 
       const metadata = {
         changelog,
         changelogType: 'markdown',
-        displayName: `${repoName} ${displayVersion}`,
+        displayName: repoName === 'Allium' ? `${label} ${displayVersion}` : `${repoName} ${displayVersion}`,
         gameVersions,
         gameVersionSelections: resolvedGameVersions.selections,
         releaseType: releaseTypeFor(version),
@@ -384,6 +398,13 @@ async function main() {
     if (allErrors.length) die(allErrors.join('; '));
   } else {
     const jarPath = env('JAR_PATH');
+    if (skipAssets.length) {
+      if (skipAssets.length !== 1 || skipAssets[0] !== jarPath.split('/').pop()) {
+        throw new Error(`Unknown CurseForge assets to skip: ${skipAssets.join(', ')}`);
+      }
+      log(`Skipping previously uploaded CurseForge asset: ${skipAssets[0]}`);
+      return;
+    }
     if (!jarPath || !existsSync(jarPath)) {
       log(`JAR not found at ${jarPath}, skipping CurseForge release`);
       return;

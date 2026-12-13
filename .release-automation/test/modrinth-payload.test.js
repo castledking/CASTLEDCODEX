@@ -228,3 +228,21 @@ test('split Allium artifacts advertise disjoint Bukkit ranges and leave old rele
   assert.equal(legacy.supplementary_asset_pattern, undefined);
   assert.deepEqual(filterJarPaths(jars, legacy.asset_pattern, version), ['Allium-Legacy-1.1.0.jar']);
 });
+
+test('Voting is staged and selected only for the Paper Modrinth upload', () => {
+  const workflow = readFileSync(new URL('../../.github/workflows/plugin-release.yml', import.meta.url), 'utf8');
+  assert.match(workflow, /for addon in creativemanager importer voting/);
+  assert.match(workflow, /addon_pairs\+=\("voting:Addon-Voting"\)/);
+
+  const version = '1.0.6';
+  const paths = ['Allium-Paper-1.0.6.jar', 'Allium-Legacy-1.0.6.jar', 'Allium-Fabric-1.0.6.jar',
+    'Allium-NeoForge-1.0.6.jar', 'Addon-Voting-1.0.6.jar'];
+  const platforms = selectPlatformReleases('Allium', version, config.Allium, paths);
+  for (const platform of platforms) {
+    const [primaryJarPath] = filterJarPaths(paths, platform.asset_pattern, version);
+    const jars = resolveSingleReleaseJars({
+      primaryJarPath, envJarPaths: paths, supplementaryPattern: platform.supplementary_asset_pattern, version,
+    });
+    assert.equal(jars.includes('Addon-Voting-1.0.6.jar'), primaryJarPath === 'Allium-Paper-1.0.6.jar', platform.label);
+  }
+});
