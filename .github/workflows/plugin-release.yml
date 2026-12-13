@@ -61,7 +61,7 @@ on:
         default: true
         type: boolean
       publish_curseforge:
-        description: Publish to CurseForge. GriefPrevention3D, CrowBar, and Stall have CurseForge config.
+        description: Publish to CurseForge. GriefPrevention3D, CrowBar, Stall, and Allium have CurseForge config.
         required: false
         default: true
         type: boolean
@@ -980,7 +980,7 @@ jobs:
           path: /tmp/spigot-debug/
 
       - name: Publish to CurseForge
-        if: ${{ inputs.publish_curseforge && (matrix.repository == 'GriefPrevention3D' || matrix.repository == 'CrowBar' || matrix.repository == 'Stall') }}
+        if: ${{ inputs.publish_curseforge && (matrix.repository == 'GriefPrevention3D' || matrix.repository == 'CrowBar' || matrix.repository == 'Stall' || matrix.repository == 'Allium') }}
         env:
           CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
           JAR_PATH: ${{ steps.build.outputs.primary_jar }}

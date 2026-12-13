@@ -62,6 +62,35 @@ test('CurseForge version resolution reports excluded types when nothing resolves
   );
 });
 
+test('Allium declares a Bukkit CurseForge project with modern, legacy, Fabric, and NeoForge files', () => {
+  const curseforge = config.Allium.curseforge;
+
+  assert.equal(curseforge.project_id, 1840979);
+  assert.deepEqual(curseforge.game_version_type_ids, [1]);
+  assert.ok(!curseforge.excluded_game_version_type_ids);
+  assert.deepEqual(curseforge.files.map(file => file.asset_pattern), [
+    'Allium-Paper-{version}.jar',
+    'Allium-Legacy-{version}.jar',
+    'Allium-Fabric-{version}.jar',
+    'Allium-NeoForge-{version}.jar',
+  ]);
+
+  const [modern, legacy, fabric, neoforge] = curseforge.files;
+  assert.equal(modern.game_versions[0], '1.20');
+  assert.equal(modern.game_versions.at(-1), '26.4');
+  assert.equal(legacy.game_versions[0], '1.12.2');
+  assert.equal(legacy.game_versions.at(-1), '1.19.4');
+  assert.equal(fabric.game_versions[0], '1.14');
+  assert.equal(fabric.game_versions.at(-1), '26.4');
+  assert.equal(neoforge.game_versions[0], '1.20.2');
+  assert.equal(neoforge.game_versions.at(-1), '26.4');
+
+  // The Bukkit (type 1) namespace has no 1.17.1 label; see the GP3D test above.
+  for (const file of curseforge.files) {
+    assert.ok(!file.game_versions.includes('1.17.1'), file.label);
+  }
+});
+
 test('CrowBar excludes the Bukkit version type and declares CurseForge relations', () => {
   const curseforge = config.CrowBar.curseforge;
 
