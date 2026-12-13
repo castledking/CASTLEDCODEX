@@ -424,7 +424,7 @@ jobs:
                 -Dorg.gradle.java.installations.paths="${{ steps.jdk8.outputs.path }},${{ steps.jdk17.outputs.path }},${{ steps.jdk21.outputs.path }}" \
                 --no-daemon
 
-              jar="build/platforms/Allium-Paper-${VERSION}.jar"
+              jar="build/libs/platforms/Allium-Paper-${VERSION}.jar"
               if [ ! -f "$jar" ]; then
                 echo "::error::Paper jar $jar not found — platformJars did not produce it"
                 exit 1
@@ -442,7 +442,7 @@ jobs:
                 exit 1
               fi
 
-              fabric_jar="build/platforms/Allium-Fabric-${VERSION}.jar"
+              fabric_jar="build/libs/platforms/Allium-Fabric-${VERSION}.jar"
               if [ ! -f "$fabric_jar" ]; then
                 echo "::error::Unified Fabric jar $fabric_jar not found"
                 exit 1
@@ -456,7 +456,7 @@ jobs:
                 exit 1
               fi
 
-              neoforge_jar="build/platforms/Allium-NeoForge-${VERSION}.jar"
+              neoforge_jar="build/libs/platforms/Allium-NeoForge-${VERSION}.jar"
               if [ ! -f "$neoforge_jar" ]; then
                 echo "::error::Unified NeoForge jar $neoforge_jar not found"
                 exit 1
@@ -473,17 +473,23 @@ jobs:
               legacy_assets=()
               if grep -q 'val legacyPlatformJar' build.gradle.kts; then
                 legacy_name="Allium-Legacy-${VERSION}.jar"
-                if [ ! -s "build/platforms/$legacy_name" ]; then
+                if [ ! -s "build/libs/platforms/$legacy_name" ]; then
                   echo "::error::Missing Allium legacy artifact: $legacy_name"
                   exit 1
                 fi
-                cp "build/platforms/$legacy_name" "$assets_dir/$legacy_name"
+                cp "build/libs/platforms/$legacy_name" "$assets_dir/$legacy_name"
                 legacy_assets+=("$legacy_name")
               fi
 
               cp "$jar" "$assets_dir/Allium-Paper-${VERSION}.jar"
               cp "$fabric_jar" "$assets_dir/Allium-Fabric-${VERSION}.jar"
               cp "$neoforge_jar" "$assets_dir/Allium-NeoForge-${VERSION}.jar"
+              universal_jar="build/libs/Allium-Universal-${VERSION}.jar"
+              if [ ! -f "$universal_jar" ]; then
+                echo "::error::Universal jar $universal_jar not found"
+                exit 1
+              fi
+              cp "$universal_jar" "$assets_dir/Allium-Universal-${VERSION}.jar"
 
               # Publish all official addon jars alongside the platform jars on GitHub Releases
               # (and as supplementary files on the Paper Modrinth release only).
@@ -504,7 +510,7 @@ jobs:
               for pair in "${addon_pairs[@]}"; do
                 mod="${pair%%:*}"
                 base="${pair##*:}"
-                addon_jar="addons/${mod}/build/libs/${base}-${VERSION}.jar"
+                addon_jar="build/libs/addons/${base}-${VERSION}.jar"
                 if [ ! -f "$addon_jar" ]; then
                   echo "::error::Missing Allium addon release artifact: $addon_jar"
                   exit 1
@@ -519,7 +525,7 @@ jobs:
                 fi
                 cp "$addon_jar" "$assets_dir/${base}-${VERSION}.jar"
               done
-              (cd "$assets_dir" && sha256sum Addon-*-"${VERSION}".jar "Allium-Fabric-${VERSION}.jar" "Allium-NeoForge-${VERSION}.jar" "Allium-Paper-${VERSION}.jar" "${legacy_assets[@]}" | LC_ALL=C sort -k2 > SHA256SUMS.txt)
+              (cd "$assets_dir" && sha256sum Addon-*-"${VERSION}".jar "Allium-Fabric-${VERSION}.jar" "Allium-NeoForge-${VERSION}.jar" "Allium-Paper-${VERSION}.jar" "Allium-Universal-${VERSION}.jar" "${legacy_assets[@]}" | LC_ALL=C sort -k2 > SHA256SUMS.txt)
 
               # Keep Allium-Paper-${VERSION}.jar as the primary jar for Hangar and SpigotMC
               # while GitHub Releases gets all jars and Modrinth publishes per-platform releases.
