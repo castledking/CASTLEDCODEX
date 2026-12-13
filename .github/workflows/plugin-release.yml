@@ -411,7 +411,7 @@ jobs:
                   optional_addon_tasks+=(":addons:$addon:build")
                 fi
               done
-              ./gradlew clean check platformJars \
+              ./gradlew clean check platformJars collectAddonJars \
                 :addons:crops:build \
                 :addons:curios:build \
                 :addons:menus:build \
