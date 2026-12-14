@@ -1,8 +1,6 @@
-![GriefPrevention3D](https://repository-images.githubusercontent.com/1022939485/ef85f3d2-d323-448d-93c7-76755134e54d)
+![GriefPrevention3D](https://repository-images.githubusercontent.com/1022939485/9479cc6a-2fd9-43b4-80bb-f5cc3984e0a4)
 
-## <p style="text-align: center;">The self-service anti-griefing plugin for Minecraft servers — now with full 3D subdivisions</p>
-
-[![Download all platforms](https://img.shields.io/badge/Download-All%20platforms-1BD96A?style=for-the-badge&logo=modrinth&logoColor=white)](https://modrinth.com/plugin/griefprevention-3d/versions) [![Wiki docs and FAQ](https://img.shields.io/badge/Wiki-Docs%20%26%20FAQ-0F9B93?style=for-the-badge&logo=gitbook&logoColor=white)](https://github.com/castledking/GriefPrevention3D/wiki) [![Browse addons](https://img.shields.io/badge/Addons-Browse-6E40C9?style=for-the-badge&logo=github&logoColor=white)](https://github.com/GriefPrevention/GriefPrevention/discussions/categories/addons) [![Discord community](https://img.shields.io/badge/Discord-Community-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/D6CeVTtJpF)
+[![Download all platforms](<https://img.shields.io/badge/Download-All platforms-1BD96A?style=for-the-badge&logo=modrinth&logoColor=white>)](https://modrinth.com/plugin/griefprevention-3d/versions) [![Wiki docs and FAQ](<https://img.shields.io/badge/Wiki-Docs & FAQ-0F9B93?style=for-the-badge&logo=gitbook&logoColor=white>)](https://github.com/castledking/GriefPrevention3D/wiki) [![Browse addons](https://img.shields.io/badge/Addons-Browse-6E40C9?style=for-the-badge&logo=github&logoColor=white)](https://github.com/GriefPrevention/GriefPrevention/discussions/categories/addons) [![Discord community](https://img.shields.io/badge/Discord-Community-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/D6CeVTtJpF)
 
 Stop _responding_ to grief and prevent it instead. GriefPrevention stops grief before it starts automatically without any effort from administrators, and with very little (self service) effort from players.
 
@@ -110,35 +108,34 @@ Enforce a minimum distance between top-level claims to prevent claim spam and ov
 
 ## Supported Languages
 
-GriefPrevention3D ships with translations for every language below. Set one for the whole server with
-`Locale:` in `config.yml`, or leave `PerPlayerLocale: true` and each player is served their own client language,
-falling back to English.
+GriefPrevention3D ships with translations for every language below. Set one for the whole server with `Locale:` in `config.yml`, or leave `PerPlayerLocale: true` and each player is served their own client language, falling back to English.
 
-| Code | Language |
-|------|----------|
-| `en` | English |
-| `cs_CZ` | Czech |
-| `de_DE` | German |
-| `es` | Spanish |
-| `fr_FR` | French |
-| `id_ID` | Indonesian (Bahasa Indonesia) |
-| `ja_JP` | Japanese |
-| `ms_MY` | Malay |
-| `pl_PL` | Polish |
-| `pt_BR` | Portuguese (Brazil) |
-| `ru_RU` | Russian |
-| `tr_TR` | Turkish |
-| `uk_UA` | Ukrainian |
-| `zh_CN` | Chinese (Simplified) |
-| `en_PT` | Pirate Speak |
+| Code               | Language                      |
+| ------------------ | ----------------------------- |
+| <code>en</code>    | English                       |
+| <code>cs_CZ</code> | Czech                         |
+| <code>de_DE</code> | German                        |
+| <code>es</code>    | Spanish                       |
+| <code>fr_FR</code> | French                        |
+| <code>id_ID</code> | Indonesian (Bahasa Indonesia) |
+| <code>ja_JP</code> | Japanese                      |
+| <code>ms_MY</code> | Malay                         |
+| <code>pl_PL</code> | Polish                        |
+| <code>pt_BR</code> | Portuguese (Brazil)           |
+| <code>ru_RU</code> | Russian                       |
+| <code>tr_TR</code> | Turkish                       |
+| <code>uk_UA</code> | Ukrainian                     |
+| <code>zh_CN</code> | Chinese (Simplified)          |
+| <code>en_PT</code> | Pirate Speak                  |
 
-See the [Locale guide](https://github.com/castledking/GriefPrevention3D/wiki/Locale) for how to customise messages or
-add a language of your own.
+See the [Locale guide](https://github.com/castledking/GriefPrevention3D/wiki/Locale) for how to customise messages or add a language of your own.
 
 ## Supported Platforms: NeoForge, Fabric, Spigot, Paper, Purpur, and Folia.
 
 ### GriefPrevention3D targets and supports 1.8 - latest available version for Bukkit/Spigot/Paper/Purpur/Folia servers.
+
 ### Fabric support covers 1.21.2 - latest (requires Fabric API).
+
 ### NeoForge support covers 1.21.11 and 26.1 - latest (server-side only).
 
 ## Download
@@ -166,4 +163,4 @@ This is a fork of [GriefPrevention](https://www.spigotmc.org/resources/griefprev
 
 ***
 
-[![Weird flex but ok](https://bstats.org/signatures/bukkit/GriefPrevention-legacy.svg)](https://bstats.org/plugin/bukkit/GriefPrevention-legacy)
+[![Servers & Players](https://faststats.dev/embed/default:da2345e0-f65f-4b05-966b-bf2c730baeee:servers-and-players.svg?w=960&h=340&theme=dark)](https://faststats.dev/project/griefprevention3d/dashboards/minecraft-plugin)

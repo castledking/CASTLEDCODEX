@@ -1,8 +1,6 @@
 <p align="center">
-<img alt="GriefPrevention3D" width=100% height=auto src="https://repository-images.githubusercontent.com/1022939485/ef85f3d2-d323-448d-93c7-76755134e54d">
+<img alt="GriefPrevention3D" width=100% height=auto src="https://repository-images.githubusercontent.com/1022939485/9479cc6a-2fd9-43b4-80bb-f5cc3984e0a4">
 </p>
-
-# <p align="center">The self-service anti-griefing plugin for Minecraft servers — now with full 3D subdivisions</p>
 
 <p align="center">
   <a href="https://github.com/castledking/GriefPrevention3D"><img alt="Repository" src="https://img.shields.io/badge/Repository-GitHub-181717?style=for-the-badge&logo=github&logoColor=white"></a>
@@ -173,4 +171,4 @@ This is a fork of [GriefPrevention](https://www.spigotmc.org/resources/griefprev
 
 ---
 
-[![Weird flex but ok](https://bstats.org/signatures/bukkit/GriefPrevention-legacy.svg)](https://bstats.org/plugin/bukkit/GriefPrevention-legacy)
+[![Servers & Players](https://faststats.dev/embed/default:da2345e0-f65f-4b05-966b-bf2c730baeee:servers-and-players.svg?w=960&h=340&theme=dark)](https://faststats.dev/project/griefprevention3d/dashboards/minecraft-plugin)
