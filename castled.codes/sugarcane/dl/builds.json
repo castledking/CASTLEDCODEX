@@ -1,8 +1,15 @@
 {
   "versions": {
     "26.1.2": {
-      "latest": 12,
+      "latest": 13,
       "builds": [
+        {
+          "number": 13,
+          "file": "sugarcane-26.1.2-13.jar",
+          "date": "2026-12-14",
+          "size": "55 MB",
+          "sha256": "83775c44947e6461ce8b68023c979719a2d533ef811315c6570763837669f9de"
+        },
         {
           "number": 12,
           "file": "sugarcane-26.1.2-12.jar",
@@ -69,8 +76,15 @@
       ]
     },
     "1.21.11": {
-      "latest": 12,
+      "latest": 13,
       "builds": [
+        {
+          "number": 13,
+          "file": "sugarcane-1.21.11-13.jar",
+          "date": "2026-12-14",
+          "size": "53 MB",
+          "sha256": "793cfb02120c41cca745d36da835f694bef6f009a4cc65bcac5d07284898e7c4"
+        },
         {
           "number": 12,
           "file": "sugarcane-1.21.11-12.jar",
@@ -130,8 +144,15 @@
       ]
     },
     "26.2": {
-      "latest": 12,
+      "latest": 13,
       "builds": [
+        {
+          "number": 13,
+          "file": "sugarcane-26.2-13.jar",
+          "date": "2026-12-14",
+          "size": "66 MB",
+          "sha256": "f33978c535c717fa13901e0600c8d7a0fb092fc6319a9bce466ea49d77ba6f35"
+        },
         {
           "number": 12,
           "file": "sugarcane-26.2-12.jar",
@@ -184,8 +205,15 @@
       ]
     },
     "26.3": {
-      "latest": 12,
+      "latest": 13,
       "builds": [
+        {
+          "number": 13,
+          "file": "sugarcane-26.3-13.jar",
+          "date": "2026-12-14",
+          "size": "58 MB",
+          "sha256": "93df193a3623596f947a5b61db023a0c340a11f61ccab3aceb6269f66bccbce9"
+        },
         {
           "number": 12,
           "file": "sugarcane-26.3-12.jar",
@@ -222,6 +250,18 @@
           "sha256": "88836aeac1ea47750d39200bad8999e6c09df415bdf31ad927a91e7ea4fc01fd"
         }
       ]
+    },
+    "26.4": {
+      "builds": [
+        {
+          "number": 13,
+          "file": "sugarcane-26.4-13.jar",
+          "date": "2026-12-14",
+          "size": "54 MB",
+          "sha256": "3ea3a653c0a69952daad1995b58c5dfa42fa399def663b05668a7fbb3e61933d"
+        }
+      ],
+      "latest": 13
     }
   }
 }
