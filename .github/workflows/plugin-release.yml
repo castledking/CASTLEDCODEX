@@ -353,8 +353,8 @@ jobs:
         env:
           REUSE_ALLIUM_RELEASE_JARS: ${{ inputs.reuse_allium_release_jars }}
           GH_TOKEN: ${{ inputs.reuse_allium_release_jars && (secrets.RELEASE_GITHUB_TOKEN || github.token) || '' }}
-          # GP3D injects its FastStats project token into the universal jar at build time.
-          FASTSTATS_TOKEN: ${{ secrets.FASTSTATS_TOKEN }}
+          # GP3D and Allium inject their FastStats project tokens into their jars at build time.
+          FASTSTATS_TOKEN: ${{ matrix.repository == 'Allium' && secrets.FASTSTATS_TOKEN_ALLIUM || secrets.FASTSTATS_TOKEN }}
         run: |
           set -euo pipefail
 

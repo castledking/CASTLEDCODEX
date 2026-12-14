@@ -52,4 +52,4 @@ Report bugs and request features on the [issue tracker](https://github.com/castl
 
 ## Statistics
 
-<p align="center"><a href="https://bstats.org/plugin/bukkit/Allium"><img alt="Allium on bStats" src="https://bstats.org/signatures/bukkit/Allium.svg"></a></p>
+<p align="center"><a href="https://faststats.dev/project/allium/dashboards/minecraft-plugin"><img alt="Servers & Players" src="https://faststats.dev/embed/default:cd7b5dcf-f31a-436e-918b-b51bdfa8cdd9:servers-and-players.svg?w=960&h=340&theme=dark"></a></p>
