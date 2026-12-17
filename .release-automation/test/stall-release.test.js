@@ -22,6 +22,8 @@ const workflow = readFileSync(
 const hangarSource = readFileSync(new URL('../src/hangar-release.js', import.meta.url), 'utf8');
 const spigotSource = readFileSync(new URL('../src/spigot-release.js', import.meta.url), 'utf8');
 
+const stallVersions = ['26.1.2', '26.2', '26.3', '26.4', '26.4.1'];
+
 // What the workflow's Stall build case stages in release-assets.
 const stagedJars = [
   '/runner/release-assets/Stall-Fabric-1.0.0.jar',
@@ -34,7 +36,7 @@ test('Stall publishes a Paper and a Fabric version of one Modrinth project', () 
   for (const entry of [paper, fabric]) {
     assert.equal(entry.slug, 'stall');
     assert.equal(entry.project_id, 'bxDVZ6UT');
-    assert.deepEqual(entry.game_versions, ['26.3']);
+    assert.deepEqual(entry.game_versions, stallVersions);
   }
 
   // Stall compiles against Spigot, with runtime adapters and ownership guards for Folia.
@@ -131,7 +133,7 @@ test('a Modrinth slug that does not resolve says to create the project', async (
 
 test('Stall goes to Hangar as the Paper jar with Folia support', () => {
   assert.deepEqual(config.Stall.hangar, { project_id: 'Stall', channel: 'Release' });
-  assert.deepEqual(config.Stall.game_versions, ['26.3']);
+  assert.deepEqual(config.Stall.game_versions, stallVersions);
   assert.ok(config.Stall.loaders.includes('folia'));
 
   // Hangar takes primary_jar, and Stall-Fabric sorts before Stall-Paper.
@@ -157,6 +159,7 @@ test('Stall goes to CurseForge as the Fabric mod', () => {
   assert.deepEqual(curseforge.environments, ['Server']);
   assert.equal(curseforge.files.length, 1);
   assert.deepEqual(curseforge.files[0].loaders, ['Fabric']);
+  assert.deepEqual(curseforge.files[0].game_versions, stallVersions);
   assert.deepEqual(
     filterJarPaths(stagedJars, curseforge.files[0].asset_pattern, '1.0.0'),
     [stagedJars[0]],

@@ -11,7 +11,7 @@
   <a href="https://github.com/castledking/Stall/wiki"><img src="https://img.shields.io/badge/GitHub-Wiki-181717?style=for-the-badge&logo=github" alt="GitHub Wiki"></a>
 </p>
 
-**Stall** is a player shop system for Paper, Purpur, Spigot and Folia 26.1–26.3. Players turn an ordinary barrel, chest or shulker box into a shop, stock it with items, and set up trades that other players buy with a click.
+**Stall** is a player shop system for Paper, Purpur, Spigot and Folia 26.1–26.4.1. Players turn an ordinary barrel, chest or shulker box into a shop, stock it with items, and set up trades that other players buy with a click.
 
 Stall shops are real blocks with real stock. There is no client mod or resource pack: stock lives in the shop container, with large containers’ extra slots saved on the block itself, and players on an unmodified client can use every part of it.
 
@@ -49,7 +49,7 @@ Explosions leave shop containers and their stock intact. Missing containers are 
 
 ## Requirements
 
-- Spigot, Paper, Purpur or Folia 26.1–26.3, Java 25.
+- Spigot, Paper, Purpur or Folia 26.1–26.4.1, Java 25.
 - The same plugin jar works on Spigot, Paper, Purpur and Folia. Folia uses the same plugin jar.
 
 ## Commands

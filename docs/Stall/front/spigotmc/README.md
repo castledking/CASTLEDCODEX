@@ -8,7 +8,7 @@
 
 Stall shops are real blocks with real stock. There is no client mod or resource pack: stock lives in the shop container, with large containers’ extra slots saved on the block itself, and players on an unmodified client can use every part of it.
 
-**Stall supports Spigot, Paper, Purpur and Folia on Minecraft 26.1–26.3. All four use the same plugin jar.** It also runs as a Fabric mod on dedicated servers.
+**Stall supports Spigot, Paper, Purpur and Folia on Minecraft 26.1–26.4.1. All four use the same plugin jar.** It also runs as a Fabric mod on dedicated servers.
 
 ---
 
@@ -70,7 +70,7 @@ Explosions leave shop containers and their stock intact. Missing containers are 
 
 Players without a `stall.limit` tier can own 3 shops.
 
-## Supported Platforms: Spigot, Paper, Purpur and Folia 26.1–26.3, and Fabric dedicated servers.
+## Supported Platforms: Spigot, Paper, Purpur and Folia 26.1–26.4.1, and Fabric dedicated servers.
 **Java 25. Folia uses the same plugin jar.**
 
 ## Download

@@ -4,7 +4,7 @@
 
 [![Discord](https://img.shields.io/badge/Discord-Community-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com/invite/pCKdCX6nYr) [![GitHub Repository](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github)](https://github.com/castledking/Stall) [![GitHub Issues](https://img.shields.io/badge/GitHub-Issues-181717?style=for-the-badge&logo=github)](https://github.com/castledking/Stall/issues) [![GitHub Wiki](https://img.shields.io/badge/GitHub-Wiki-181717?style=for-the-badge&logo=github)](https://github.com/castledking/Stall/wiki)
 
-Stall is a player shop system for Fabric dedicated servers on Minecraft 26.1.2, 26.2 and 26.3. Players turn an ordinary barrel, chest or shulker box into a shop, stock it with items, and set up trades that other players buy with a click. Shops are real blocks with real stock, and players on a vanilla client need nothing installed: Stall runs entirely on the server.
+Stall is a player shop system for Fabric dedicated servers on Minecraft 26.1.2, 26.2, 26.3, 26.4 and 26.4.1. Players turn an ordinary barrel, chest or shulker box into a shop, stock it with items, and set up trades that other players buy with a click. Shops are real blocks with real stock, and players on a vanilla client need nothing installed: Stall runs entirely on the server.
 
 Running Spigot, Paper or Folia instead? The plugin is on [Modrinth](https://modrinth.com/mod/Stall) and the [GitHub releases](https://github.com/castledking/Stall/releases), and it reads the same shop files.
 
@@ -52,8 +52,8 @@ Explosions leave shop containers and their stock intact. Missing containers are 
 
 ## Requirements
 
-*   Minecraft 26.1.2–26.3, Java 25
-*   Fabric Loader 0.19.3 or newer
+*   Minecraft 26.1.2–26.4.1, Java 25
+*   Fabric Loader 0.19.3 or newer (0.20.1 recommended for 26.4.x)
 *   [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api)
 *   LuckPerms is optional
 
