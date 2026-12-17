@@ -133,6 +133,9 @@ workflow on tag push. The controller release job:
 The Modrinth, SpigotMC, CurseForge, and Hangar publishing steps are skipped for
 PandoraLauncher-Enhanced.
 
+Keep `notify_discord` enabled for Pandora Enhanced releases. It defaults to `true`
+and controls announcements independently of the publishing options.
+
 ## Sugarcane
 
 Sugarcane is a Paper fork with one jar per Minecraft version, and it is released from its own
