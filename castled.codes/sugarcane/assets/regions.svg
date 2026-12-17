@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 300" stroke-linejoin="round">
+  <defs>
+    <pattern id="grid" width="60" height="30" patternUnits="userSpaceOnUse">
+      <path d="M0 15 30 0 60 15 30 30Z" fill="none" stroke="#0c3027" stroke-opacity=".3" stroke-width="1.3"/>
+    </pattern>
+    <g id="island">
+      <path fill="#493828" d="M-120 0v32l120 60V60z"/>
+      <path fill="#30291f" d="M120 0v32L0 92V60z"/>
+      <path fill="#705334" d="M-112 12v8l9 4v-8zm30 22v8l12 6v-8zm19-1v8l8 4v-8zm42 31v8l12 6v-8z"/>
+      <path fill="#251f1e" d="M9 64v13l12-6V58zm36-15v8l8-4v-8zm48-24v10l9-5V20z"/>
+      <path fill="currentColor" d="M-120 0 0-60 120 0v9L0 69-120 9z"/>
+      <path fill="#143423" opacity=".32" d="M-120 0 0 60v9L-120 9z"/>
+      <path fill="#0e2119" opacity=".52" d="M120 0 0 60v9L120 9z"/>
+      <path fill="url(#grid)" d="M-120 0 0-60 120 0 0 60z"/>
+      <path fill="none" d="M-134 0 0-67 134 0 0 67z" stroke="currentColor" stroke-width="1.6" stroke-dasharray="5 5"/>
+    </g>
+    <g id="tree">
+      <path fill="#755437" d="M-5 0v-23H5V0L0 3z"/>
+      <path fill="#256338" d="M-20-20v-23L0-53l20 10v23L0-10z"/>
+      <path fill="#509338" d="M-20-43 0-33v23l-20-10z"/>
+      <path fill="#93c955" d="M-20-43 0-53l20 10L0-33z"/>
+      <path fill="#327438" d="M-14-43v-14l14-7 14 7v14L0-36z"/>
+      <path fill="#68b649" d="M-14-57 0-50v14l-14-7z"/>
+      <path fill="#b2e457" d="M-14-57 0-64l14 7L0-50z"/>
+    </g>
+    <g id="house">
+      <path fill="#d59658" d="M-33 0v-37l40-20 27 13v44L-6 20z"/>
+      <path fill="#87563b" d="M-6-18 34-38V0L-6 20z"/>
+      <path fill="#f3c479" d="M-33-37l13-13 14 26V-8z"/>
+      <path fill="#71432c" d="M-26 4v-22l11 6v22z"/>
+      <path fill="#ffec85" d="M2-12v12l9-4v-13zm16-8v12l9-4v-13z"/>
+      <path fill="#97382b" d="M-41-31v-6l21-27 45-22 20 45v6L-1-12l-6-3-14-31-12 18z"/>
+      <path fill="#e86c37" d="M-20-64l45-22 20 45L-1-18z"/>
+      <path fill="none" stroke="#b74b2f" stroke-width="4" d="M-13-51l45-22m-39 36 45-22M-1-23l45-22"/>
+      <path fill="#ff9e52" d="M-23-65 23-88l6 3-46 23z"/>
+      <path fill="#694840" d="M12-69v-19l8-4 6 3v14z"/>
+    </g>
+    <g id="ore">
+      <path fill="#425962" d="M-15 0v-15l15-7 15 7V0L0 8z"/>
+      <path fill="#67828c" d="M-15 0v-15L0-7V8z"/>
+      <path fill="#92b0b4" d="M-15-15 0-22l15 7L0-7z"/>
+      <path fill="#60fbf1" d="M-12-11l4 2v5l-4-2zm6 7 4 2v4l-4-2zM4-6l6-3v5L4-1zM-7-16l5-2 6 3-5 2z"/>
+    </g>
+    <g id="torch">
+      <path d="M-2 0v-19h4V0z" fill="#894727"/>
+      <path d="M-3-17v-9h6v9z" fill="#fc9039"/>
+      <path d="M-2-21v-8h4v8z" fill="#ffec88"/>
+    </g>
+  </defs>
+  <g transform="translate(145 140)">
+    <use href="#island" color="#98cf51"/>
+    <path fill="#d8b369" d="M-79-20l15-8L28 18l32-16 15 8-47 24z"/>
+    <path fill="#469cb6" d="M-90 15l16-8 76 38-16 8z"/>
+    <use href="#tree" transform="translate(-65 -8) scale(.85)"/>
+    <use href="#house" transform="translate(-5 -13)"/>
+    <use href="#tree" transform="translate(52 -10) scale(.88)"/>
+    <use href="#tree" transform="translate(-39 21) scale(.63)"/>
+    <use href="#torch" transform="translate(9 30) scale(.74)"/>
+  </g>
+  <g transform="translate(395 178)">
+    <use href="#island" color="#61c6d6"/>
+    <path fill="#5f7e89" d="M-90 0 0-45 90 0 0 45z"/>
+    <path fill="#273e47" d="M-60 0 0-30 60 0 0 30z"/>
+    <path fill="#3e5967" d="M-60 0 0-30v15L-45 8z"/>
+    <path fill="#15282e" d="M-45 8 0-15 45 8 0 30z"/>
+    <path d="M-33 16 55-28m-75 50L68-22" stroke="#ba8045" stroke-width="6"/>
+    <path d="M-23 12l13 6m-3-11 13 6M-2 1l13 6M9-4l13 6M20-10l13 6M31-15l13 6M42-21l13 6M53-26l13 6" stroke="#c3c4b4" stroke-width="3"/>
+    <path d="M4-14v-43l56 28v45M-10-64l82 41" fill="none" stroke="#673f27" stroke-width="9"/>
+    <path d="M-10-68l82 41M0-55v38m56-11v40" stroke="#d49652" stroke-width="4"/>
+    <use href="#ore" transform="translate(-60 -13)"/>
+    <use href="#ore" transform="translate(-77 -5)"/>
+    <use href="#ore" transform="translate(-60 -29)"/>
+    <use href="#torch" transform="translate(-24 -26)"/>
+    <use href="#torch" transform="translate(7 38)"/>
+  </g>
+</svg>

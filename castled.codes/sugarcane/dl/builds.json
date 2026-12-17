@@ -254,6 +254,13 @@
     "26.4": {
       "builds": [
         {
+          "number": 14,
+          "file": "sugarcane-26.4-14.jar",
+          "date": "2026-12-15",
+          "size": "58 MB",
+          "sha256": "cbde6d28a37df904f80a25a27e8ab08b88ac01ff7afc3b985ae227c756daab04"
+        },
+        {
           "number": 13,
           "file": "sugarcane-26.4-13.jar",
           "date": "2026-12-14",
@@ -261,7 +268,7 @@
           "sha256": "3ea3a653c0a69952daad1995b58c5dfa42fa399def663b05668a7fbb3e61933d"
         }
       ],
-      "latest": 13
+      "latest": 14
     }
   }
 }

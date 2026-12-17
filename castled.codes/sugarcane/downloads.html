@@ -4,15 +4,16 @@
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>Downloads — Sugarcane</title>
+        <link rel="icon" type="image/png" href="/sugarcane/assets/sugar_cane.png?v=10eb010c" />
         <meta
             name="description"
-            content="Download the latest Sugarcane server JAR. Free, open-source PaperMC fork with maximum performance."
+            content="Download published Sugarcane Paper builds for technical Minecraft. The region-threaded Canvas fork is in development."
         />
 
         <!-- Shared castled.codes styles -->
-        <link rel="stylesheet" href="/css/style.css" />
+        <link rel="stylesheet" href="/css/style.css?v=25-deed1b78f2" />
         <!-- Sugarcane-specific styles -->
-        <link rel="stylesheet" href="/sugarcane/css/sugarcane.css" />
+        <link rel="stylesheet" href="/sugarcane/css/sugarcane.css?v=5-703b3b1fa2" />
 
         <style>
             /* Page-local tweaks */
@@ -212,6 +213,31 @@
                     grid-template-columns: 1fr;
                 }
             }
+            .sc-header__logo {
+                padding: 8px 12px;
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                font-size: 13px;
+            }
+            .sc-header__logo:hover { border-color: var(--accent); }
+            @media (max-width: 800px) {
+                .sc-header__inner { gap: 12px; padding-inline: 14px; }
+                .sc-header__divider { display: none; }
+                .sc-header__logo { padding-inline: 8px; font-size: 12px; }
+            }
+            @media (max-width: 640px) {
+                .sc-header__nav.open {
+                    position: absolute;
+                    inset: 100% 0 auto;
+                    align-items: stretch;
+                    background: var(--bg);
+                    padding: 10px;
+                    border-bottom: 1px solid var(--border);
+                }
+            }
+            @media (max-width: 400px) {
+                .sc-header__brand span { display: none; }
+            }
         </style>
     </head>
     <body>
@@ -221,15 +247,14 @@
         <header class="sc-header">
             <div class="sc-header__inner">
                 <a href="/" class="sc-header__logo">
-                    <img src="/assets/logo.svg" alt="castled.codes logo" />
-                    castled.codes
+                    <span aria-hidden="true">←</span> Back to CASTLED CODEX
                 </a>
 
                 <div class="sc-header__divider"></div>
 
-                <a href="/sugarcane/" class="sc-header__brand">
-                    <span class="brand-dot"></span>
-                    Sugarcane
+                <a href="/sugarcane/" class="sc-header__brand" aria-label="Sugarcane">
+                    <img src="/sugarcane/assets/sugar_cane.png?v=10eb010c" width="34" height="34" alt="" />
+                    <span>Sugarcane</span>
                 </a>
 
                 <nav class="sc-header__nav" id="sc-nav">
@@ -246,11 +271,9 @@
                 <button
                     class="sc-header__menu-toggle"
                     aria-label="Toggle menu"
-                    onclick="
-                        document
-                            .getElementById('sc-nav')
-                            .classList.toggle('open')
-                    "
+                    aria-controls="sc-nav"
+                    aria-expanded="false"
+                    onclick="this.setAttribute('aria-expanded', document.getElementById('sc-nav').classList.toggle('open'))"
                 >
                     <span></span><span></span><span></span>
                 </button>
@@ -435,7 +458,7 @@
                         </a>
 
                         <a
-                            href="https://discord.com/invite/pCKdCX6nYr"
+                            href="https://discord.gg/D6CeVTtJpF"
                             target="_blank"
                             rel="noopener"
                             class="sc-dl-sidebar__link"
@@ -471,7 +494,7 @@
                             <div class="sc-requirements__grid">
                                 <div class="sc-req-item">
                                     <span class="sc-req-item__key">Java</span>
-                                    <span class="sc-req-item__val">25+</span>
+                                    <span class="sc-req-item__val" id="req-java">—</span>
                                 </div>
                                 <div class="sc-req-item">
                                     <span class="sc-req-item__key"
@@ -702,7 +725,7 @@
                         >GitHub</a
                     >
                     <a
-                        href="https://discord.com/invite/pCKdCX6nYr"
+                        href="https://discord.gg/D6CeVTtJpF"
                         target="_blank"
                         rel="noopener"
                         >Discord</a
@@ -776,6 +799,8 @@
             // updateBuildCard threw a ReferenceError and selecting an older build
             // silently did nothing.
             function updateBuildCard(build, version) {
+                const java = version.startsWith("1.21.") ? "21+" : "25+";
+                document.getElementById("req-java").textContent = java;
                 const card = document.getElementById('latest');
                 if (!card) return;
 
@@ -824,7 +849,7 @@
                         </div>
                         <div class="sc-dl-meta">
                             <span class="sc-dl-meta__label">Java</span>
-                            <span class="sc-dl-meta__value">25+</span>
+                            <span class="sc-dl-meta__value">${java}</span>
                         </div>
                         <div class="sc-dl-meta">
                             <span class="sc-dl-meta__label">File size</span>
