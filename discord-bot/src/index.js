@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { startSpigotReminder, handleSpigotReminder } from './spigot-reminder.js';
 import { Client, GatewayIntentBits, Events, MessageFlags } from 'discord.js';
 import { stmts } from './db.js';
 import { projects } from './config.js';
@@ -32,6 +33,7 @@ client.once('ready', async () => {
   console.log(`[Bot] Logged in as ${client.user.tag} (${client.user.id})`);
   syncProjects();
   startDmWorker(client);
+  startSpigotReminder(client);
 
   try {
     await updateGlobalMessage(client);
@@ -135,6 +137,7 @@ client.on(Events.MessageCreate, async (message) => {
 client.on('interactionCreate', (interaction) => {
   Promise.resolve()
     .then(async () => {
+      if (await handleSpigotReminder(interaction)) return;
       if (await handleXpCommand(interaction)) return;
       if (await handleSubsCommand(interaction)) return;
       if (await handleTicketCommand(interaction)) return;
