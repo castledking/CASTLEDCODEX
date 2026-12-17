@@ -1,0 +1,118 @@
+name: Recover Pandora Flatpak
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Published Pandora Enhanced version without the v prefix
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pandora-flatpak-recovery-${{ inputs.version }}
+  cancel-in-progress: false
+
+env:
+  PANDORA_REPO: castledking/PandoraLauncher-Enhanced
+  PANDORA_APP_ID: io.github.castledking.PandoraLauncher-Enhanced
+  BUNDLE: PandoraLauncher-Linux-x86_64.flatpak
+
+jobs:
+  release-info:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+      sha256: ${{ steps.release.outputs.sha256 }}
+      published_date: ${{ steps.release.outputs.published_date }}
+    steps:
+      - name: Verify the published release
+        id: release
+        env:
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="v$VERSION"
+          release=$(gh api "repos/$PANDORA_REPO/releases/tags/$tag")
+          jq -e '.draft == false and .prerelease == false' <<<"$release" >/dev/null
+          if jq -e --arg bundle "$BUNDLE" '.assets | any(.name == $bundle)' <<<"$release" >/dev/null; then
+            echo "::error::$tag already has a Flatpak bundle"
+            exit 1
+          fi
+          digest=$(jq -er '.assets[] | select(.name == "PandoraLauncher-Linux-x86_64-Portable" and .state == "uploaded") | .digest' <<<"$release")
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          published_at=$(jq -er .published_at <<<"$release")
+          printf 'tag=%s\nsha256=%s\npublished_date=%s\n' "$tag" "${digest#sha256:}" "${published_at:0:10}" >>"$GITHUB_OUTPUT"
+
+  package:
+    needs: release-info
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.PANDORA_REPO }}
+          ref: refs/tags/${{ needs.release-info.outputs.tag }}
+          persist-credentials: false
+          sparse-checkout: |
+            package/flatpak
+            package/linux_icons
+
+      - name: Package the released Linux binary
+        env:
+          TAG: ${{ needs.release-info.outputs.tag }}
+          SHA256: ${{ needs.release-info.outputs.sha256 }}
+          RELEASE_DATE: ${{ needs.release-info.outputs.published_date }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          portable=PandoraLauncher-Linux-x86_64-Portable
+          curl --fail --silent --show-error --location --retry 3 \
+            "https://github.com/$PANDORA_REPO/releases/download/$TAG/$portable" -o "dist/$portable"
+          printf '%s  %s\n' "$SHA256" "dist/$portable" | sha256sum --check
+          sed -i "s|</component>|  <releases><release version=\"${TAG#v}\" date=\"$RELEASE_DATE\"/></releases>\n</component>|" \
+            "package/flatpak/$PANDORA_APP_ID.metainfo.xml"
+
+          # A fresh user installation avoids updating the SDK from the container image.
+          FLATPAK_USER_DIR=$(mktemp -d "$RUNNER_TEMP/pandora-flatpak.XXXXXX")
+          export FLATPAK_USER_DIR
+          flatpak remote-add --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak-builder --user --install-deps-from=flathub --disable-rofiles-fuse --repo=repo \
+            build-dir "package/flatpak/$PANDORA_APP_ID.yml"
+          flatpak build-bundle repo "$BUNDLE" "$PANDORA_APP_ID" master \
+            --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pandora-recovered-flatpak
+          path: ${{ env.BUNDLE }}
+          if-no-files-found: error
+
+  publish:
+    needs: [release-info, package]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: pandora-recovered-flatpak
+
+      - name: Attach the Flatpak and refresh the Flatpak remote
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_GITHUB_TOKEN }}
+          TAG: ${{ needs.release-info.outputs.tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release upload "$TAG" "$BUNDLE" --repo "$PANDORA_REPO"
+          if [[ "$(gh api "repos/$PANDORA_REPO/releases/latest" --jq .tag_name)" == "$TAG" ]]; then
+            gh workflow run flatpak-remote.yml --repo "$PANDORA_REPO"
+          fi
