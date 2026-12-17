@@ -10,15 +10,26 @@ test('one persistent panel expires, retries, and restarts only once per admin cl
   const start = 1800000000;
   const due = start + period;
   let sends = 0;
+  let pings = 0;
+  let deletes = 0;
   let fail = false;
   const edits = [];
   const channel = {
     send: async payload => {
+      if (payload.content) {
+        assert.match(payload.content, /<@200786246816104448>/);
+        assert.deepEqual(payload.allowedMentions, { parse: [], users: ['200786246816104448'] });
+        pings++;
+        return { id: 'ping' };
+      }
       sends++;
       assert.equal(payload.components.length, 0);
       return { id: '123' };
     },
-    messages: { edit: async (id, payload) => {
+    messages: { delete: async id => {
+      assert.equal(id, 'ping');
+      if (++deletes === 1) throw new Error('delete failed');
+    }, edit: async (id, payload) => {
       assert.equal(id, '123');
       if (fail) throw new Error('offline');
       edits.push(payload);
@@ -37,7 +48,10 @@ test('one persistent panel expires, retries, and restarts only once per admin cl
   fail = true;
   await assert.rejects(syncSpigotReminder(client, due), /offline/);
   fail = false;
-  await syncSpigotReminder(client, due + 1);
+  await assert.rejects(syncSpigotReminder(client, due + 1), /delete failed/);
+  await syncSpigotReminder(client, due + 2);
+  assert.equal(pings, 1);
+  assert.equal(deletes, 2);
   const customId = edits.at(-1).components[0].components[0].data.custom_id;
   let admin = false;
   const interaction = {
@@ -53,5 +67,9 @@ test('one persistent panel expires, retries, and restarts only once per admin cl
   assert.equal(edits.at(-1).components.length, 0);
   await syncSpigotReminder(client, due + 100, true);
   assert.match(edits.at(-1).embeds[0].data.description, new RegExp(String(due + 3 + period)));
+  await syncSpigotReminder(client, due + 3 + period);
+  await syncSpigotReminder(client, due + 4 + period, true);
+  assert.equal(pings, 2);
+  assert.equal(deletes, 3);
   assert.equal(sends, 1);
 });
