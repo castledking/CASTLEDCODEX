@@ -57,7 +57,12 @@
             ? value.sha256
             : null;
 
-        return Object.freeze({ number, file, date, size, sha256 });
+        // Only accept the named release host. The manifest cannot supply an arbitrary URL.
+        const source = value.source ?? 'site';
+        if (source !== 'site' && source !== 'github') {
+            throw new Error(`Unknown Sugarcane download source at ${version}[${index}]`);
+        }
+        return Object.freeze({ number, file, date, size, sha256, source });
     }
 
     function validateManifest(value) {
@@ -122,6 +127,9 @@
 
     function artifactUrl(version, build) {
         validateString(version, 'version', SAFE_SEGMENT_PATTERN);
+        if (build.source === 'github') {
+            return `https://github.com/castledking/Sugarcane/releases/download/build-${encodeURIComponent(build.number)}/${encodeURIComponent(build.file)}`;
+        }
         return `/sugarcane/dl/${encodeURIComponent(version)}/${encodeURIComponent(build.number)}/${encodeURIComponent(build.file)}`;
     }
 

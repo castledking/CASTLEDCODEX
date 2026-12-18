@@ -257,8 +257,9 @@
           "number": 14,
           "file": "sugarcane-26.4-14.jar",
           "date": "2026-12-15",
-          "size": "58 MB",
-          "sha256": "cbde6d28a37df904f80a25a27e8ab08b88ac01ff7afc3b985ae227c756daab04"
+          "size": "54 MB",
+          "sha256": "ac84948f7b6a9d89f7ef5c2868bf92fce2b62c0f31713603223a098ca0cb22e2",
+          "source": "github"
         },
         {
           "number": 13,

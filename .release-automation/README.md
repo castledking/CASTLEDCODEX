@@ -155,6 +155,12 @@ Nothing is built, and the Modrinth, SpigotMC, CurseForge, and Hangar steps are s
 Sugarcane releases `Build <N>` instead of `v<N>`, and `global_send_version: "12"` sends its inaugural
 announcement to every updates subscriber.
 
+For the main version, mirror the published GitHub asset. A local Paperclip rebuild can contain
+different API and server patches under the same filename. Check the downloaded file against
+the release asset's digest and size, then set the matching `builds.json` row's `sha256` and
+rounded size from those bytes. Set `"source": "github"` to link both pickers directly to the
+tagged asset when replacing an already cached mirror. Other rows keep their site URLs.
+
 ## Release Notes
 
 Release notes live in this controller repository at:
