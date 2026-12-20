@@ -194,7 +194,9 @@ jobs:
             GriefPrevention3D)
               echo "default_ref=master" >> "$GITHUB_OUTPUT"
               echo "java=21" >> "$GITHUB_OUTPUT"
-              echo "cache=gradle" >> "$GITHUB_OUTPUT"
+              # setup-java would archive every Fabric and NeoForge test server on save
+              # and unpack them alongside the archive on the next run.
+              echo "cache=" >> "$GITHUB_OUTPUT"
               echo "docs_name=GP3D" >> "$GITHUB_OUTPUT"
               ;;
             Chess)
@@ -710,7 +712,13 @@ jobs:
               fi
 
               chmod +x gradlew
-              ./gradlew clean check checkAddonCompatibility universalJar --no-daemon
+              # Keep the multi-version test servers local to this build. Release their
+              # disk space before Docker pulls Chromium for the SpigotMC publisher.
+              gp3d_home=$(mktemp -d "$RUNNER_TEMP/gp3d-gradle.XXXXXXXX")
+              trap 'rm -rf -- "$gp3d_home"; df -h "$RUNNER_TEMP"' EXIT
+              df -h "$RUNNER_TEMP"
+              GRADLE_USER_HOME="$gp3d_home" ./gradlew clean check checkAddonCompatibility universalJar --no-daemon
+              du -sh "$gp3d_home"
 
               # The root build also creates a Bukkit-only build/libs/GriefPrevention3D.jar.
               # Select the universal artifact explicitly so no publisher can silently pick

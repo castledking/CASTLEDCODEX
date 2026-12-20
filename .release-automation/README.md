@@ -39,9 +39,15 @@ skipped for Axion regardless of their workflow input defaults.
 
 ## GriefPrevention3D
 
+GP3D uses a temporary Gradle home for each release. The Fabric and NeoForge
+startup checks install several gigabytes of test servers there. Keep the
+`setup-java` cache disabled for GP3D so the runner never has to hold both the
+archive and the extracted servers. The workflow removes the temporary directory
+after Gradle finishes, before building the SpigotMC publisher image.
+
 GriefPrevention3D releases run the full Gradle checks and select
 `build/libs/GriefPrevention3D-Universal-<version>.jar` explicitly. The controller verifies
-both `plugin.yml` and `fabric.mod.json`, then stages that artifact as
+`plugin.yml`, `fabric.mod.json` and `META-INF/neoforge.mods.toml`, then stages that artifact as
 `GriefPrevention3D.jar`. GitHub, CurseForge, Hangar, and the universal Modrinth listing
 consume that canonical staged file. The SpigotMC listing releases the same universal
 `GriefPrevention3D.jar` by pointing at the GitHub release asset instead of a direct

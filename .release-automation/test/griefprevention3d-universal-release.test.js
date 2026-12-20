@@ -28,7 +28,7 @@ test('GriefPrevention3D publishes one release for Bukkit-family loaders, Fabric,
   assert.equal(universal.game_versions.length, config.GriefPrevention3D.game_versions.length);
   assert.equal(universal.game_versions[0], '1.8.8');
   assert.ok(universal.game_versions.includes('1.21.1'));
-  assert.equal(universal.game_versions.at(-1), '26.3');
+  assert.equal(universal.game_versions.at(-1), '26.4');
   assert.deepEqual(universal.loaders, ['bukkit', 'folia', 'paper', 'purpur', 'spigot', 'fabric', 'neoforge']);
   assert.equal(universal.version_type, 'release');
   assert.equal(universal.version_number, '{version}');
@@ -36,6 +36,16 @@ test('GriefPrevention3D publishes one release for Bukkit-family loaders, Fabric,
   assert.equal(universal.environment, 'dedicated_server_only');
   assert.ok(universal.dependencies.some((dependency) =>
     dependency.project_id === 'P7dR8mSH' && dependency.dependency_type === 'required'));
+});
+
+test('GP3D keeps test servers out of the setup-java cache and frees them before publishing', () => {
+  const [config, build] = [...workflow.matchAll(/^            GriefPrevention3D\)\n([\s\S]*?)^              ;;/gm)]
+    .map(match => match[1]);
+
+  assert.match(config, /echo "cache=" >> "\$GITHUB_OUTPUT"/);
+  assert.match(build, /gp3d_home=\$\(mktemp -d "\$RUNNER_TEMP\/gp3d-gradle\.X+"\)/);
+  assert.match(build, /trap 'rm -rf -- "\$gp3d_home"[^']*' EXIT/);
+  assert.match(build, /GRADLE_USER_HOME="\$gp3d_home" \.\/gradlew clean check checkAddonCompatibility universalJar --no-daemon/);
 });
 
 test('GriefPrevention3D SpigotMC releases the universal jar instead of a direct Modrinth link', () => {
