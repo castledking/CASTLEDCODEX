@@ -63,6 +63,15 @@ test('a GP3D retry can reuse the published jar, still checking its version', () 
   }
 });
 
+test('the build script stays free of expressions, which cap it at 21,000 characters', () => {
+  const step = workflow.split(/^      - name: /m).find(part => part.startsWith('Build release artifacts\n'));
+  const [env, script] = step.split(/^        run: \|\n/m);
+
+  assert.doesNotMatch(script, /\$\{\{/);
+  assert.match(script, /installations\.paths="\$ALLIUM_JDK_PATHS"/);
+  assert.match(env, /ALLIUM_JDK_PATHS: \$\{\{ steps\.jdk8\.outputs\.path \}\},\$\{\{ steps\.jdk17\.outputs\.path \}\},\$\{\{ steps\.jdk21\.outputs\.path \}\}\n/);
+});
+
 test('GriefPrevention3D SpigotMC releases the universal jar instead of a direct Modrinth link', () => {
   assert.equal(config.GriefPrevention3D.spigot, 127137);
   assert.equal(

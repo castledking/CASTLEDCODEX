@@ -363,6 +363,9 @@ jobs:
           GH_TOKEN: ${{ (inputs.reuse_allium_release_jars || inputs.reuse_gp3d_release_jar) && (secrets.RELEASE_GITHUB_TOKEN || github.token) || '' }}
           # GP3D and Allium inject their FastStats project tokens into their jars at build time.
           FASTSTATS_TOKEN: ${{ matrix.repository == 'Allium' && secrets.FASTSTATS_TOKEN_ALLIUM || secrets.FASTSTATS_TOKEN }}
+          ALLIUM_JDK_PATHS: ${{ steps.jdk8.outputs.path }},${{ steps.jdk17.outputs.path }},${{ steps.jdk21.outputs.path }}
+        # Keep expressions out of this script and pass values through env: GitHub rejects the whole
+        # workflow when a script that contains one is longer than 21,000 characters.
         run: |
           set -euo pipefail
 
@@ -461,7 +464,7 @@ jobs:
                 "${optional_addon_tasks[@]}" \
                 -PmodPlatforms=true \
                 -PdistributablePack=true \
-                -Dorg.gradle.java.installations.paths="${{ steps.jdk8.outputs.path }},${{ steps.jdk17.outputs.path }},${{ steps.jdk21.outputs.path }}" \
+                -Dorg.gradle.java.installations.paths="$ALLIUM_JDK_PATHS" \
                 --no-daemon
 
               jar="build/libs/platforms/Allium-Paper-${VERSION}.jar"
