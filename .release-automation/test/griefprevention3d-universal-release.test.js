@@ -48,6 +48,21 @@ test('GP3D keeps test servers out of the setup-java cache and frees them before 
   assert.match(build, /GRADLE_USER_HOME="\$gp3d_home" \.\/gradlew clean check checkAddonCompatibility universalJar --no-daemon/);
 });
 
+test('a GP3D retry can reuse the published jar, still checking its version', () => {
+  const build = [...workflow.matchAll(/^            GriefPrevention3D\)\n([\s\S]*?)^              ;;/gm)][1][1];
+  const [reuse, rest] = build.split(/^              else\n/m);
+  const checks = rest.split(/^              fi\n/m).slice(1).join('');
+
+  assert.match(workflow, /reuse_gp3d_release_jar:\n(?:.*\n){2}        default: false\n/);
+  assert.match(workflow, /REUSE_GP3D_RELEASE_JAR: \$\{\{ inputs\.reuse_gp3d_release_jar \}\}/);
+  assert.match(reuse, /if \[ "\$REUSE_GP3D_RELEASE_JAR" = "true" \]; then/);
+  assert.match(reuse, /gh release download "\$RELEASE_TAG"[\s\S]*--pattern 'GriefPrevention3D\.jar'/);
+  assert.doesNotMatch(reuse, /gradlew/);
+  for (const file of ['plugin.yml', 'fabric.mod.json', 'META-INF/neoforge.mods.toml']) {
+    assert.ok(checks.includes(`$jar ${file} does not declare v`), `${file} is checked for both paths`);
+  }
+});
+
 test('GriefPrevention3D SpigotMC releases the universal jar instead of a direct Modrinth link', () => {
   assert.equal(config.GriefPrevention3D.spigot, 127137);
   assert.equal(
