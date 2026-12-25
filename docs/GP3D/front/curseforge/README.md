@@ -88,7 +88,7 @@ Enforce a minimum distance between top-level claims to prevent claim spam and ov
 *   Existing nearby claims auto-grant neighbor trust to each other, cleaned up automatically when claims are abandoned.
 *   **Scroll Resize** `/scrollresize` Resize a claim or subdivision with your mouse wheel while holding the claim tool, with a live preview of the new boundary. Scrolling up pushes the side you are facing away from you, scrolling down pulls it toward you. Right-click applies the resize; left-click, drop, or swapping hands cancels it. Works on 3D subdivisions and shaped claims, down to a single block.
 *   **Wither Explosion Toggle** `/witherexplosions` Use this command to toggle wither explosions inside your claim.
-*   **Fabric & NeoForge Support** GriefPrevention3D builds ship as a single universal JAR for Spigot/Paper/Purpur/Folia, Fabric (1.21.2 – latest, requires Fabric API), and NeoForge (1.21.11 and 26.1 – latest, server-side only with no extra required dependencies). View the progress [here](https://github.com/castledking/GriefPrevention3D/blob/master/platforms/fabric-common/ROADMAP.md)
+*   **Fabric & NeoForge Support** GriefPrevention3D builds ship as a single universal JAR for Spigot/Paper/Purpur/Folia, Fabric (1.14 – latest, requires Fabric API), and NeoForge (1.20.2 – 1.21.11 and 26.1.2 – latest, server-side only with no extra required dependencies). View the progress [here](https://github.com/castledking/GriefPrevention3D/blob/master/platforms/fabric-common/ROADMAP.md)
 
 ### Subtle Changes
 
@@ -134,9 +134,9 @@ See the [Locale guide](https://github.com/castledking/GriefPrevention3D/wiki/Loc
 
 ### GriefPrevention3D targets and supports 1.8 - latest available version for Bukkit/Spigot/Paper/Purpur/Folia servers.
 
-### Fabric support covers 1.21.2 - latest (requires Fabric API).
+### Fabric support covers 1.14 - latest (requires Fabric API).
 
-### NeoForge support covers 1.21.11 and 26.1 - latest (server-side only).
+### NeoForge support covers 1.20.2 - 1.21.11 and 26.1.2 - latest (server-side only).
 
 ## Download
 

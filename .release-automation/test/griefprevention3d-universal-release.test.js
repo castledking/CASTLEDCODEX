@@ -28,7 +28,7 @@ test('GriefPrevention3D publishes one release for Bukkit-family loaders, Fabric,
   assert.equal(universal.game_versions.length, config.GriefPrevention3D.game_versions.length);
   assert.equal(universal.game_versions[0], '1.8.8');
   assert.ok(universal.game_versions.includes('1.21.1'));
-  assert.equal(universal.game_versions.at(-1), '26.4');
+  assert.equal(universal.game_versions.at(-1), '26.4.1');
   assert.deepEqual(universal.loaders, ['bukkit', 'folia', 'paper', 'purpur', 'spigot', 'fabric', 'neoforge']);
   assert.equal(universal.version_type, 'release');
   assert.equal(universal.version_number, '{version}');
