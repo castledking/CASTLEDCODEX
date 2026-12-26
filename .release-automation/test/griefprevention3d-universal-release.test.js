@@ -183,7 +183,7 @@ test('GriefPrevention3D and GPExpansion release together, GriefPrevention3D firs
   // max-parallel is 1, so matrix order is release order: the addon follows the release it was checked against.
   assert.match(
     workflow,
-    /"GriefPrevention3D \+ GPExpansion"\)[\s\S]*?\{\\"repository\\":\\"GriefPrevention3D\\",\\"version\\":\\"\$\{\{ inputs\.version \}\}\\"\},\{\\"repository\\":\\"GPExpansion\\",\\"version\\":\\"\$gv\\"\}/,
+    /"GriefPrevention3D \+ GPExpansion"\)[\s\S]*?\{repository: "GriefPrevention3D", version: \$version\}, \{repository: "GPExpansion", version: \$gpexpansion_version\}/,
   );
   assert.match(workflow, /Set gpexpansion_version for a GriefPrevention3D \+ GPExpansion release/);
 });

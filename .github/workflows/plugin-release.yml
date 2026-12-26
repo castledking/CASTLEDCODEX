@@ -9,7 +9,6 @@ on:
         type: choice
         options:
           - Allium
-          - Axion
           - CrowBar
           - Allium + CrowBar
           - GPExpansion
@@ -106,33 +105,37 @@ jobs:
     steps:
       - id: generate
         shell: bash
+        env:
+          REPOSITORY: ${{ inputs.repository }}
+          VERSION: ${{ inputs.version }}
+          CROWBAR_VERSION: ${{ inputs.crowbar_version }}
+          GPEXPANSION_VERSION: ${{ inputs.gpexpansion_version }}
         run: |
-          case "${{ inputs.repository }}" in
-            # Any "<plugin> + CrowBar" pairing. The plugin is released first and CrowBar second
-            # (max-parallel is 1, so matrix order is release order), because the client mod is the
-            # half that can be rolled out late without breaking the other.
+          set -euo pipefail
+          case "$REPOSITORY" in
+            # Release the plugin first so the client mod can roll out second.
             *" + CrowBar")
-              primary="${{ inputs.repository }}"
-              primary="${primary% + CrowBar}"
-              pv="${{ inputs.version }}"
-              cv="${{ inputs.crowbar_version }}"
-              [ -z "$cv" ] && cv="$pv"
-              echo "matrix=[{\"repository\":\"$primary\",\"version\":\"$pv\"},{\"repository\":\"CrowBar\",\"version\":\"$cv\"}]" >> "$GITHUB_OUTPUT"
+              matrix=$(jq -cn --arg repo "${REPOSITORY% + CrowBar}" --arg version "$VERSION" \
+                --arg crowbar_version "${CROWBAR_VERSION:-$VERSION}" \
+                '[{repository: $repo, version: $version}, {repository: "CrowBar", version: $crowbar_version}]')
               ;;
-            # GriefPrevention3D goes first: GPExpansion is its addon, so the addon follows the
-            # release it was checked against. Each has its own version.
             "GriefPrevention3D + GPExpansion")
-              gv="${{ inputs.gpexpansion_version }}"
-              if [ -z "$gv" ]; then
+              if [ -z "$GPEXPANSION_VERSION" ]; then
                 echo "::error::Set gpexpansion_version for a GriefPrevention3D + GPExpansion release."
                 exit 1
               fi
-              echo "matrix=[{\"repository\":\"GriefPrevention3D\",\"version\":\"${{ inputs.version }}\"},{\"repository\":\"GPExpansion\",\"version\":\"$gv\"}]" >> "$GITHUB_OUTPUT"
+              matrix=$(jq -cn --arg version "$VERSION" --arg gpexpansion_version "$GPEXPANSION_VERSION" \
+                '[{repository: "GriefPrevention3D", version: $version}, {repository: "GPExpansion", version: $gpexpansion_version}]')
+              ;;
+            Axion)
+              echo "::error::Axion releases are disabled while the source repository is unavailable."
+              exit 1
               ;;
             *)
-              echo "matrix=[{\"repository\":\"${{ inputs.repository }}\",\"version\":\"${{ inputs.version }}\"}]" >> "$GITHUB_OUTPUT"
+              matrix=$(jq -cn --arg repo "$REPOSITORY" --arg version "$VERSION" '[{repository: $repo, version: $version}]')
               ;;
           esac
+          printf 'matrix=%s\n' "$matrix" >> "$GITHUB_OUTPUT"
 
   release:
     name: Release ${{ matrix.repository }} v${{ matrix.version }}
@@ -151,6 +154,8 @@ jobs:
     steps:
       - name: Checkout controller repo
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Validate version format
         shell: bash
@@ -170,6 +175,8 @@ jobs:
       - name: Resolve release config
         id: config
         shell: bash
+        env:
+          REQUESTED_REF: ${{ inputs.ref }}
         run: |
           case "$REPO_NAME" in
             Allium)
@@ -243,8 +250,12 @@ jobs:
               ;;
           esac
 
-          if [ -n "${{ inputs.ref }}" ]; then
-            echo "ref=${{ inputs.ref }}" >> "$GITHUB_OUTPUT"
+          if [ -n "$REQUESTED_REF" ]; then
+            git check-ref-format --allow-onelevel "$REQUESTED_REF" || {
+              echo "::error::Enter a branch, tag, or commit SHA."
+              exit 1
+            }
+            printf 'ref=%s\n' "$REQUESTED_REF" >> "$GITHUB_OUTPUT"
           else
             echo "ref=$(grep '^default_ref=' "$GITHUB_OUTPUT" | cut -d= -f2)" >> "$GITHUB_OUTPUT"
           fi
@@ -255,7 +266,7 @@ jobs:
           repository: ${{ env.REPO_OWNER }}/${{ env.REPO_NAME }}
           ref: ${{ steps.config.outputs.ref }}
           path: ${{ env.TARGET_DIR }}
-          token: ${{ secrets.RELEASE_GITHUB_TOKEN || github.token }}
+          persist-credentials: false
 
       - name: Install release automation dependencies
         if: ${{ matrix.repository != 'Axion' && matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' }}
@@ -319,7 +330,7 @@ jobs:
           repository: ${{ env.REPO_OWNER }}/GriefPrevention3D
           ref: master
           path: dependency/GriefPrevention3D
-          token: ${{ secrets.RELEASE_GITHUB_TOKEN || github.token }}
+          persist-credentials: false
 
       - name: Build GPExpansion dependency
         if: ${{ matrix.repository == 'GPExpansion' && (inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar) }}
@@ -932,8 +943,8 @@ jobs:
           # to publish the release with all assets, then attach the full docs/PE release notes.
           if [ "$REPO_NAME" = "PandoraLauncher-Enhanced" ]; then
             if ! gh api "repos/${repo}/git/ref/tags/${RELEASE_TAG}" >/dev/null 2>&1; then
-              git -C "$TARGET_DIR" tag -f "$RELEASE_TAG" "$target_sha"
-              git -C "$TARGET_DIR" push origin "$RELEASE_TAG"
+              gh api --method POST "repos/${repo}/git/refs" \
+                -f ref="refs/tags/${RELEASE_TAG}" -f sha="$target_sha" >/dev/null
             fi
 
             if ! gh release view "$RELEASE_TAG" --repo "$repo" >/dev/null 2>&1; then
@@ -1015,20 +1026,27 @@ jobs:
           SPIGOT_PASSWORD: ${{ secrets.SPIGOT_PASSWORD }}
           SPIGOT_COOKIES: ${{ secrets.SPIGOT_COOKIES }}
           SPIGOT_RESOURCE_IDS: ${{ secrets.SPIGOT_RESOURCE_IDS }}
+          PRIVATE_REPOSITORY: ${{ github.event.repository.private }}
           PRIMARY_JAR: ${{ steps.build.outputs.primary_jar }}
           DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
         run: |
           set -euo pipefail
-          mkdir -p /tmp/spigot-debug
+          debug_mount=()
+          log_output=/dev/null
+          if [ "$PRIVATE_REPOSITORY" = true ]; then
+            mkdir -p /tmp/spigot-debug
+            debug_mount=(-v /tmp/spigot-debug:/tmp/spigot-screenshots)
+            log_output=/dev/stdout
+          fi
           jar_mount=()
           if [ "$REPO_NAME" = "Allium" ]; then
             test -s "$PRIMARY_JAR"
             jar_mount=(-v "$PRIMARY_JAR:/tmp/Allium.jar:ro" -e JAR_PATH=/tmp/Allium.jar)
           fi
-          docker run --rm --shm-size=2g \
+          if ! docker run --rm --shm-size=2g \
             "${jar_mount[@]}" \
             -v "${{ steps.notes.outputs.dir }}:/tmp/release-notes:ro" \
-            -v "/tmp/spigot-debug:/tmp/spigot-screenshots" \
+            "${debug_mount[@]}" \
             -e SPIGOT_USERNAME \
             -e SPIGOT_PASSWORD \
             -e SPIGOT_COOKIES \
@@ -1038,10 +1056,14 @@ jobs:
             -e VERSION \
             -e RELEASE_TAG \
             -e DRY_RUN \
-            castled-release-automation
+            castled-release-automation >"$log_output" 2>&1; then
+            echo "::error::SpigotMC release automation failed"
+            exit 1
+          fi
+          echo "SpigotMC release automation finished"
 
       - name: Upload SpigotMC debug artifacts
-        if: ${{ failure() && inputs.publish_spigot && matrix.repository != 'Axion' && matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' && matrix.repository != 'CrowBar' && matrix.repository != 'Cinchs_Missing_Blocks_Paperized' }}
+        if: ${{ failure() && github.event.repository.private && inputs.publish_spigot && matrix.repository != 'Axion' && matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' && matrix.repository != 'CrowBar' && matrix.repository != 'Cinchs_Missing_Blocks_Paperized' }}
         uses: actions/upload-artifact@v4
         with:
           name: spigot-debug

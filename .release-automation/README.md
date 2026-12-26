@@ -4,7 +4,6 @@ This directory contains the controller-side release tooling used by
 `.github/workflows/plugin-release.yml` for:
 
 - Allium
-- Axion
 - CrowBar
 - GPExpansion
 - GriefPrevention3D
@@ -24,18 +23,6 @@ The SpigotMC publisher attaches the core `Allium.jar` to the new version. The
 workflow mounts the staged core artifact read-only under that filename. A dry
 run checks the file and upload form without sending the jar or submitting the
 release.
-
-## Axion
-
-Axion is a GitHub-release-only target. Its release job:
-
-1. verifies that `gradle.properties` matches the requested version;
-2. runs `./build-axion.sh all` in the Axion repository;
-3. requires all seven supported Fabric jars and all seven matching Paper jars;
-4. publishes those 14 jars to `castledking/Axion` under `v<version>`.
-
-The Modrinth, SpigotMC, CurseForge, and Hangar publishing steps are
-skipped for Axion regardless of their workflow input defaults.
 
 ## GriefPrevention3D
 

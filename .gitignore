@@ -2,9 +2,16 @@ castled.codes/backup/
 .idea
 castled.codes/sugarcane/dl
 
-# Local service secrets — the running service reads this from disk, but it must
-# never be committed. See .env.example for the expected keys.
-castled.codes/editor-backend/.env
+# Local service secrets. Keep configuration examples in the repository.
+.env
+.env.*
+!.env.example
+!.env.example.*
 
 # SpigotMC session cookies (sensitive)
 spigot-cookies.json
+
+# Local credentials, customer records, and service logs.
+/discord-bot/archive.tar.gz
+/castled.codes/editor-backend/data/authorized_licenses.json
+/castled.codes/editor-backend/server.log

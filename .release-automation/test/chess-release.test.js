@@ -125,5 +125,5 @@ test('Chess Discord notifications use canonical Modrinth links', () => {
   assert.match(discordReleaseMessage, /if \(!message\.pinned\) \{[\s\S]*await message\.pin\(\)/);
   assert.match(discordDmWorker, /release\.project_id === 'chess'[\s\S]*CHESS_DM_COLOR/);
   assert.match(discordDmWorker, /const CHESS_DM_COLOR = 0x241F31/);
-  assert.match(discordSubsCommand, /interaction\.user\.id !== SUBS_OWNER_ID/);
+  assert.match(discordSubsCommand, /if \(!canUseAdminCommands\(interaction\)\)/);
 });
