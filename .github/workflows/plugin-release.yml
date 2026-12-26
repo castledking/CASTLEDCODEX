@@ -74,6 +74,11 @@ on:
         required: false
         default: false
         type: boolean
+      crowbar_release_sha256:
+        description: For a CrowBar retry, reuse CrowBar.jar from this GitHub release only if its SHA-256 matches. Leave blank to build.
+        required: false
+        default: ''
+        type: string
       reuse_gp3d_release_jar:
         description: For a GriefPrevention3D retry, use the JAR from the existing GitHub release instead of building and testing it again.
         required: false
@@ -370,6 +375,7 @@ jobs:
         working-directory: ${{ env.TARGET_DIR }}
         env:
           REUSE_ALLIUM_RELEASE_JARS: ${{ inputs.reuse_allium_release_jars }}
+          CROWBAR_RELEASE_SHA256: ${{ inputs.crowbar_release_sha256 }}
           REUSE_GP3D_RELEASE_JAR: ${{ inputs.reuse_gp3d_release_jar }}
           GH_TOKEN: ${{ (inputs.reuse_allium_release_jars || inputs.reuse_gp3d_release_jar) && (secrets.RELEASE_GITHUB_TOKEN || github.token) || '' }}
           # GP3D and Allium inject their FastStats project tokens into their jars at build time.
@@ -647,9 +653,22 @@ jobs:
                 echo "::error::CrowBar declares v$declared_version, requested v$VERSION"
                 exit 1
               fi
-              # :universal:build compiles every adapter and verifies all three manifests.
-              ./gradlew :common:test :bukkit:test :bootstrap:test :universal:build --no-daemon
-              cp universal/build/libs/CrowBar.jar "$assets_dir/CrowBar.jar"
+              jar="$assets_dir/CrowBar.jar"
+              if [ -n "$CROWBAR_RELEASE_SHA256" ]; then
+                [[ "$CROWBAR_RELEASE_SHA256" =~ ^[[:xdigit:]]{64}$ ]] || {
+                  echo "::error::Expected the SHA-256 of the published CrowBar.jar"
+                  exit 1
+                }
+                curl -fsSL --retry 3 "https://github.com/$REPO_OWNER/$REPO_NAME/releases/download/$RELEASE_TAG/CrowBar.jar" -o "$jar"
+                printf '%s  %s\n' "$CROWBAR_RELEASE_SHA256" "$jar" | sha256sum --check
+                unzip -p "$jar" fabric.mod.json | jq -e --arg version "$VERSION" '.id == "crowbar" and .version == $version'
+                unzip -p "$jar" plugin.yml | grep -Fx "version: \"${VERSION}\""
+                unzip -p "$jar" META-INF/neoforge.mods.toml | grep -Fx "version=\"${VERSION}\""
+              else
+                # :universal:build compiles every adapter and verifies all three manifests.
+                ./gradlew :common:test :bukkit:test :bootstrap:test :universal:build --no-daemon
+                cp universal/build/libs/CrowBar.jar "$jar"
+              fi
               ;;
             GPExpansion)
               mvn --batch-mode package -DskipTests

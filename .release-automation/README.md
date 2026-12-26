@@ -24,6 +24,16 @@ workflow mounts the staged core artifact read-only under that filename. A dry
 run checks the file and upload form without sending the jar or submitting the
 release.
 
+## CrowBar
+
+CrowBar 3.0.0 and later publish one `CrowBar.jar` on GitHub, Modrinth and CurseForge.
+Fabric API is required only on Fabric clients. The shared marketplace file lists it as optional.
+
+To retry a marketplace upload, select the same release tag as the source ref, disable
+GitHub release creation and enter the published file's 64-character SHA-256 in
+`crowbar_release_sha256`. The workflow checks the digest and all three platform versions
+before reusing the public release asset. Leave this field empty for a normal build.
+
 ## GriefPrevention3D
 
 GP3D uses a temporary Gradle home for each release. The Fabric and NeoForge
