@@ -757,435 +757,73 @@
       ],
       "files": [
         {
-          "label": "CrowBar Fabric 1.21-1.21.1",
+          "label": "CrowBar Universal",
           "loaders": [
-            "Fabric"
+            "Fabric",
+            "NeoForge"
           ],
-          "asset_pattern": "CrowBar-1.21-1.21.1-{version}.jar",
+          "asset_pattern": "*/release-assets/CrowBar.jar",
           "game_versions": [
             "1.21",
-            "1.21.1"
-          ],
-          "relations": {
-            "projects": [
-              {
-                "slug": "fabric-api",
-                "type": "requiredDependency"
-              }
-            ]
-          }
-        },
-        {
-          "label": "CrowBar Fabric 1.21.2-1.21.5",
-          "loaders": [
-            "Fabric"
-          ],
-          "asset_pattern": "CrowBar-1.21.2-1.21.5-{version}.jar",
-          "game_versions": [
+            "1.21.1",
             "1.21.2",
             "1.21.3",
             "1.21.4",
-            "1.21.5"
-          ],
-          "relations": {
-            "projects": [
-              {
-                "slug": "fabric-api",
-                "type": "requiredDependency"
-              }
-            ]
-          }
-        },
-        {
-          "label": "CrowBar Fabric 1.21.6-1.21.8",
-          "loaders": [
-            "Fabric"
-          ],
-          "asset_pattern": "CrowBar-1.21.6-1.21.8-{version}.jar",
-          "game_versions": [
+            "1.21.5",
             "1.21.6",
             "1.21.7",
-            "1.21.8"
-          ],
-          "relations": {
-            "projects": [
-              {
-                "slug": "fabric-api",
-                "type": "requiredDependency"
-              }
-            ]
-          }
-        },
-        {
-          "label": "CrowBar Fabric 1.21.9-1.21.11",
-          "loaders": [
-            "Fabric"
-          ],
-          "asset_pattern": "CrowBar-1.21.x-{version}.jar",
-          "game_versions": [
+            "1.21.8",
             "1.21.9",
             "1.21.10",
-            "1.21.11"
-          ],
-          "relations": {
-            "projects": [
-              {
-                "slug": "fabric-api",
-                "type": "requiredDependency"
-              }
-            ]
-          }
-        },
-        {
-          "label": "CrowBar NeoForge 1.21-1.21.1",
-          "loaders": [
-            "NeoForge"
-          ],
-          "asset_pattern": "CrowBar-1.21-1.21.1-neoforge-{version}.jar",
-          "game_versions": [
-            "1.21",
-            "1.21.1"
-          ]
-        },
-        {
-          "label": "CrowBar NeoForge 1.21.3-1.21.5",
-          "loaders": [
-            "NeoForge"
-          ],
-          "asset_pattern": "CrowBar-1.21.3-1.21.5-neoforge-{version}.jar",
-          "game_versions": [
-            "1.21.3",
-            "1.21.4",
-            "1.21.5"
-          ]
-        },
-        {
-          "label": "CrowBar NeoForge 1.21.6-1.21.8",
-          "loaders": [
-            "NeoForge"
-          ],
-          "asset_pattern": "CrowBar-1.21.6-1.21.8-neoforge-{version}.jar",
-          "game_versions": [
-            "1.21.6",
-            "1.21.7",
-            "1.21.8"
-          ]
-        },
-        {
-          "label": "CrowBar NeoForge 1.21.9-1.21.10",
-          "loaders": [
-            "NeoForge"
-          ],
-          "asset_pattern": "CrowBar-1.21.9-1.21.10-neoforge-{version}.jar",
-          "game_versions": [
-            "1.21.9",
-            "1.21.10"
-          ]
-        },
-        {
-          "label": "CrowBar NeoForge 1.21.11",
-          "loaders": [
-            "NeoForge"
-          ],
-          "asset_pattern": "CrowBar-1.21.x-neoforge-{version}.jar",
-          "game_versions": [
-            "1.21.11"
-          ]
-        },
-        {
-          "label": "CrowBar Fabric 26.1.x",
-          "loaders": [
-            "Fabric"
-          ],
-          "asset_pattern": "CrowBar-26.1.x-{version}.jar",
-          "game_versions": [
+            "1.21.11",
             "26.1",
             "26.1.1",
-            "26.1.2"
+            "26.1.2",
+            "26.2",
+            "26.3",
+            "26.4",
+            "26.4.1"
           ],
           "relations": {
             "projects": [
               {
                 "slug": "fabric-api",
-                "type": "requiredDependency"
+                "type": "optionalDependency"
               }
             ]
           }
-        },
-        {
-          "label": "CrowBar NeoForge 26.1.x",
-          "loaders": [
-            "NeoForge"
-          ],
-          "asset_pattern": "CrowBar-26.1.x-neoforge-{version}.jar",
-          "game_versions": [
-            "26.1",
-            "26.1.1",
-            "26.1.2"
-          ]
-        },
-        {
-          "label": "CrowBar Fabric 26.2",
-          "loaders": [
-            "Fabric"
-          ],
-          "asset_pattern": "CrowBar-26.x-{version}.jar",
-          "game_versions": [
-            "26.2"
-          ],
-          "relations": {
-            "projects": [
-              {
-                "slug": "fabric-api",
-                "type": "requiredDependency"
-              }
-            ]
-          }
-        },
-        {
-          "label": "CrowBar NeoForge 26.2",
-          "loaders": [
-            "NeoForge"
-          ],
-          "asset_pattern": "CrowBar-26.2.x-neoforge-{version}.jar",
-          "game_versions": [
-            "26.2"
-          ]
-        },
-        {
-          "label": "CrowBar Fabric 26.3",
-          "loaders": [
-            "Fabric"
-          ],
-          "asset_pattern": "CrowBar-26.3.x-{version}.jar",
-          "game_versions": [
-            "26.3"
-          ],
-          "relations": {
-            "projects": [
-              {
-                "slug": "fabric-api",
-                "type": "requiredDependency"
-              }
-            ]
-          }
-        },
-        {
-          "label": "CrowBar NeoForge 26.3",
-          "loaders": [
-            "NeoForge"
-          ],
-          "asset_pattern": "CrowBar-26.3.x-neoforge-{version}.jar",
-          "game_versions": [
-            "26.3"
-          ]
         }
       ]
     },
     "modrinth": [
       {
-        "label": "CrowBar Fabric 1.21-1.21.1",
-        "slug": "crowbar-1.21.x",
+        "label": "CrowBar Universal",
+        "slug": "crowbar",
         "project_id": "yP7IdsBH",
         "game_versions": [
           "1.21",
-          "1.21.1"
-        ],
-        "loaders": [
-          "fabric",
-          "bukkit",
-          "folia",
-          "paper",
-          "purpur",
-          "spigot"
-        ],
-        "environment": "client_only_server_optional",
-        "version_number": "{version}+mc1.21-1.21.1",
-        "name": "CrowBar v{version} (Minecraft 1.21-1.21.1)",
-        "asset_pattern": "CrowBar-1.21-1.21.1-{version}.jar",
-        "jar_pattern": "*/version21_0/fabric/build/libs/CrowBar-1.21-1.21.1-{version}.jar",
-        "dependencies": []
-      },
-      {
-        "label": "CrowBar Fabric 1.21.2-1.21.5",
-        "slug": "crowbar-1.21.x",
-        "project_id": "yP7IdsBH",
-        "game_versions": [
+          "1.21.1",
           "1.21.2",
           "1.21.3",
           "1.21.4",
-          "1.21.5"
-        ],
-        "loaders": [
-          "fabric",
-          "bukkit",
-          "folia",
-          "paper",
-          "purpur",
-          "spigot"
-        ],
-        "environment": "client_only_server_optional",
-        "version_number": "{version}+mc1.21.2-1.21.5",
-        "name": "CrowBar v{version} (Minecraft 1.21.2-1.21.5)",
-        "asset_pattern": "CrowBar-1.21.2-1.21.5-{version}.jar",
-        "jar_pattern": "*/version21_2/fabric/build/libs/CrowBar-1.21.2-1.21.5-{version}.jar",
-        "dependencies": []
-      },
-      {
-        "label": "CrowBar Fabric 1.21.6-1.21.8",
-        "slug": "crowbar-1.21.x",
-        "project_id": "yP7IdsBH",
-        "game_versions": [
+          "1.21.5",
           "1.21.6",
           "1.21.7",
-          "1.21.8"
-        ],
-        "loaders": [
-          "fabric",
-          "bukkit",
-          "folia",
-          "paper",
-          "purpur",
-          "spigot"
-        ],
-        "environment": "client_only_server_optional",
-        "version_number": "{version}+mc1.21.6-1.21.8",
-        "name": "CrowBar v{version} (Minecraft 1.21.6-1.21.8)",
-        "asset_pattern": "CrowBar-1.21.6-1.21.8-{version}.jar",
-        "jar_pattern": "*/version21_6/fabric/build/libs/CrowBar-1.21.6-1.21.8-{version}.jar",
-        "dependencies": []
-      },
-      {
-        "label": "CrowBar Fabric 1.21.9-1.21.11",
-        "slug": "crowbar-1.21.x",
-        "project_id": "yP7IdsBH",
-        "game_versions": [
+          "1.21.8",
           "1.21.9",
           "1.21.10",
-          "1.21.11"
-        ],
-        "loaders": [
-          "fabric",
-          "bukkit",
-          "folia",
-          "paper",
-          "purpur",
-          "spigot"
-        ],
-        "environment": "client_only_server_optional",
-        "version_number": "{version}+mc1.21.x",
-        "name": "CrowBar v{version} (Minecraft 1.21.9-1.21.11)",
-        "asset_pattern": "CrowBar-1.21.x-{version}.jar",
-        "jar_pattern": "*/version21_9/fabric/build/libs/CrowBar-1.21.x-{version}.jar",
-        "dependencies": []
-      },
-      {
-        "label": "CrowBar NeoForge 1.21-1.21.1",
-        "slug": "crowbar-1.21.x",
-        "project_id": "yP7IdsBH",
-        "game_versions": [
-          "1.21",
-          "1.21.1"
-        ],
-        "loaders": [
-          "neoforge"
-        ],
-        "environment": "client_only",
-        "version_type": "release",
-        "version_number": "{version}+mc1.21-1.21.1-neoforge",
-        "name": "CrowBar v{version} (Minecraft 1.21-1.21.1, NeoForge)",
-        "asset_pattern": "CrowBar-1.21-1.21.1-neoforge-{version}.jar",
-        "jar_pattern": "*/version21_0/neoforge/build/libs/CrowBar-1.21-1.21.1-neoforge-{version}.jar",
-        "dependencies": []
-      },
-      {
-        "label": "CrowBar NeoForge 1.21.3-1.21.5",
-        "slug": "crowbar-1.21.x",
-        "project_id": "yP7IdsBH",
-        "game_versions": [
-          "1.21.3",
-          "1.21.4",
-          "1.21.5"
-        ],
-        "loaders": [
-          "neoforge"
-        ],
-        "environment": "client_only",
-        "version_type": "release",
-        "version_number": "{version}+mc1.21.3-1.21.5-neoforge",
-        "name": "CrowBar v{version} (Minecraft 1.21.3-1.21.5, NeoForge)",
-        "asset_pattern": "CrowBar-1.21.3-1.21.5-neoforge-{version}.jar",
-        "jar_pattern": "*/version21_2/neoforge/build/libs/CrowBar-1.21.3-1.21.5-neoforge-{version}.jar",
-        "dependencies": []
-      },
-      {
-        "label": "CrowBar NeoForge 1.21.6-1.21.8",
-        "slug": "crowbar-1.21.x",
-        "project_id": "yP7IdsBH",
-        "game_versions": [
-          "1.21.6",
-          "1.21.7",
-          "1.21.8"
-        ],
-        "loaders": [
-          "neoforge"
-        ],
-        "environment": "client_only",
-        "version_type": "release",
-        "version_number": "{version}+mc1.21.6-1.21.8-neoforge",
-        "name": "CrowBar v{version} (Minecraft 1.21.6-1.21.8, NeoForge)",
-        "asset_pattern": "CrowBar-1.21.6-1.21.8-neoforge-{version}.jar",
-        "jar_pattern": "*/version21_6/neoforge/build/libs/CrowBar-1.21.6-1.21.8-neoforge-{version}.jar",
-        "dependencies": []
-      },
-      {
-        "label": "CrowBar NeoForge 1.21.9-1.21.10",
-        "slug": "crowbar-1.21.x",
-        "project_id": "yP7IdsBH",
-        "game_versions": [
-          "1.21.9",
-          "1.21.10"
-        ],
-        "loaders": [
-          "neoforge"
-        ],
-        "environment": "client_only",
-        "version_type": "release",
-        "version_number": "{version}+mc1.21.9-1.21.10-neoforge",
-        "name": "CrowBar v{version} (Minecraft 1.21.9-1.21.10, NeoForge)",
-        "asset_pattern": "CrowBar-1.21.9-1.21.10-neoforge-{version}.jar",
-        "jar_pattern": "*/version21_9/neoforge/build/libs/CrowBar-1.21.9-1.21.10-neoforge-{version}.jar",
-        "dependencies": []
-      },
-      {
-        "label": "CrowBar NeoForge 1.21.11",
-        "slug": "crowbar-1.21.x",
-        "project_id": "yP7IdsBH",
-        "game_versions": [
-          "1.21.11"
-        ],
-        "loaders": [
-          "neoforge"
-        ],
-        "environment": "client_only",
-        "version_type": "release",
-        "version_number": "{version}+mc1.21.x-neoforge",
-        "name": "CrowBar v{version} (Minecraft 1.21.11, NeoForge)",
-        "asset_pattern": "CrowBar-1.21.x-neoforge-{version}.jar",
-        "jar_pattern": "*/version21/neoforge/build/libs/CrowBar-1.21.x-neoforge-{version}.jar",
-        "dependencies": []
-      },
-      {
-        "label": "CrowBar Fabric 26.1.x",
-        "slug": "crowbar-26.1.x",
-        "project_id": "yP7IdsBH",
-        "game_versions": [
+          "1.21.11",
           "26.1",
           "26.1.1",
-          "26.1.2"
+          "26.1.2",
+          "26.2",
+          "26.3",
+          "26.4",
+          "26.4.1"
         ],
         "loaders": [
           "fabric",
+          "neoforge",
           "bukkit",
           "folia",
           "paper",
@@ -1193,111 +831,16 @@
           "spigot"
         ],
         "environment": "client_only_server_optional",
-        "version_number": "{version}+mc26.1.x",
-        "name": "CrowBar v{version} (Minecraft 26.1.x)",
-        "asset_pattern": "CrowBar-26.1.x-{version}.jar",
-        "jar_pattern": "*/version26_1/fabric/build/libs/CrowBar-26.1.x-{version}.jar",
-        "dependencies": []
-      },
-      {
-        "label": "CrowBar NeoForge 26.1.x",
-        "slug": "crowbar-26.1.x",
-        "project_id": "yP7IdsBH",
-        "game_versions": [
-          "26.1",
-          "26.1.1",
-          "26.1.2"
-        ],
-        "loaders": [
-          "neoforge"
-        ],
-        "environment": "client_only",
         "version_type": "release",
-        "version_number": "{version}+mc26.1.x-neoforge",
-        "name": "CrowBar v{version} (Minecraft 26.1.x, NeoForge)",
-        "asset_pattern": "CrowBar-26.1.x-neoforge-{version}.jar",
-        "jar_pattern": "*/version26_1/neoforge/build/libs/CrowBar-26.1.x-neoforge-{version}.jar",
-        "dependencies": []
-      },
-      {
-        "label": "CrowBar Fabric 26.2",
-        "slug": "crowbar-26.2",
-        "project_id": "yP7IdsBH",
-        "game_versions": [
-          "26.2"
-        ],
-        "loaders": [
-          "fabric",
-          "bukkit",
-          "folia",
-          "paper",
-          "purpur",
-          "spigot"
-        ],
-        "environment": "client_only_server_optional",
-        "version_number": "{version}+mc26.2",
-        "name": "CrowBar v{version} (Minecraft 26.2)",
-        "asset_pattern": "CrowBar-26.x-{version}.jar",
-        "jar_pattern": "*/version26_2/fabric/build/libs/CrowBar-26.x-{version}.jar",
-        "dependencies": []
-      },
-      {
-        "label": "CrowBar NeoForge 26.2",
-        "slug": "crowbar-26.2",
-        "project_id": "yP7IdsBH",
-        "game_versions": [
-          "26.2"
-        ],
-        "loaders": [
-          "neoforge"
-        ],
-        "environment": "client_only",
-        "version_type": "release",
-        "version_number": "{version}+mc26.2-neoforge",
-        "name": "CrowBar v{version} (Minecraft 26.2, NeoForge)",
-        "asset_pattern": "CrowBar-26.2.x-neoforge-{version}.jar",
-        "jar_pattern": "*/version26_2/neoforge/build/libs/CrowBar-26.2.x-neoforge-{version}.jar",
-        "dependencies": []
-      },
-      {
-        "label": "CrowBar Fabric 26.3",
-        "slug": "crowbar-26.3",
-        "project_id": "yP7IdsBH",
-        "game_versions": [
-          "26.3"
-        ],
-        "loaders": [
-          "fabric",
-          "bukkit",
-          "folia",
-          "paper",
-          "purpur",
-          "spigot"
-        ],
-        "environment": "client_only_server_optional",
-        "version_number": "{version}+mc26.3",
-        "name": "CrowBar v{version} (Minecraft 26.3)",
-        "asset_pattern": "CrowBar-26.3.x-{version}.jar",
-        "jar_pattern": "*/version26_3/fabric/build/libs/CrowBar-26.3.x-{version}.jar",
-        "dependencies": []
-      },
-      {
-        "label": "CrowBar NeoForge 26.3",
-        "slug": "crowbar-26.3",
-        "project_id": "yP7IdsBH",
-        "game_versions": [
-          "26.3"
-        ],
-        "loaders": [
-          "neoforge"
-        ],
-        "environment": "client_only",
-        "version_type": "release",
-        "version_number": "{version}+mc26.3-neoforge",
-        "name": "CrowBar v{version} (Minecraft 26.3, NeoForge)",
-        "asset_pattern": "CrowBar-26.3.x-neoforge-{version}.jar",
-        "jar_pattern": "*/version26_3/neoforge/build/libs/CrowBar-26.3.x-neoforge-{version}.jar",
-        "dependencies": []
+        "version_number": "{version}",
+        "name": "CrowBar v{version}",
+        "asset_pattern": "*/release-assets/CrowBar.jar",
+        "dependencies": [
+          {
+            "project_id": "P7dR8mSH",
+            "dependency_type": "optional"
+          }
+        ]
       }
     ]
   },

@@ -44,36 +44,19 @@ Keybinds can be changed from Minecraft's controls menu under the CrowBar categor
 
 ## Server Plugin
 
-Every CrowBar jar is also an optional Paper, Spigot, Purpur and Folia plugin: put the same file in a server's `plugins` folder. It sends CrowBar players everyone's position, far beyond the server's tracking range, with Player Locator Plus style settings for hiding players, precision and colors. With GriefPrevention installed it adds bowtie claim markers, which players without CrowBar also see on Paper 1.21.6 and newer. It steps aside for Allium Essentials and GPExpansion when they are installed. See the [README](https://github.com/castledking/CrowBar#server-plugin) for its settings, permissions and commands.
+Put `CrowBar.jar` in the `plugins` folder on Paper, Spigot, Purpur or Folia to use the optional server plugin. It sends CrowBar players everyone's position, far beyond the server's tracking range, with Player Locator Plus style settings for hiding players, precision and colors. With GriefPrevention installed it adds bowtie claim markers, which players without CrowBar also see on Paper 1.21.6 and newer. It steps aside for Allium Essentials and GPExpansion when they are installed. See the [README](https://github.com/castledking/CrowBar#server-plugin) for its settings, permissions and commands.
 
 ***
 
 ## Supported Platforms
 
-CrowBar is available for both Fabric and NeoForge from Minecraft 1.21 to 26.3:
+Download **CrowBar.jar** for Minecraft **1.21–1.21.11** (Java 21) or **26.1–26.4.1** (Java 25). Remove older CrowBar JARs before installing.
 
-### Fabric
+*   **Fabric** — Put the file in `mods/` with **Fabric API** for your Minecraft version. On 26.4 and 26.4.1, use Fabric Loader 0.20.1+ and Fabric API 0.169.3+.
+*   **NeoForge** — Put the same file in `mods/` with NeoForge for your Minecraft version. For 1.21.2 clients, use Fabric.
+*   **Paper, Spigot, Purpur and Folia** — Put the file in `plugins/` and restart the server.
 
-*   **Minecraft 1.21 – 1.21.1** — Java 21, Fabric Loader 0.18.4+, Fabric API 0.100.1+
-*   **Minecraft 1.21.2 – 1.21.5** — Java 21, Fabric Loader 0.18.4+, Fabric API 0.102.2+
-*   **Minecraft 1.21.6 – 1.21.8** — Java 21, Fabric Loader 0.18.4+, Fabric API 0.125.0+
-*   **Minecraft 1.21.9 – 1.21.11** — Java 21, Fabric Loader 0.18.4+, Fabric API 0.134.0+
-*   **Minecraft 26.1.x** — Java 25, Fabric Loader 0.19.2+, Fabric API 0.145.1+
-*   **Minecraft 26.2** — Java 25, Fabric Loader 0.19.3+, Fabric API 0.152.2+
-*   **Minecraft 26.3** — Java 25, Fabric Loader 0.19.5+, Fabric API 0.160.7+
-
-### NeoForge
-
-*   **Minecraft 1.21 – 1.21.1** — Java 21, NeoForge 21.0+
-*   **Minecraft 1.21.3 – 1.21.5** — Java 21, NeoForge 21.3+
-*   **Minecraft 1.21.6 – 1.21.8** — Java 21, NeoForge 21.6+
-*   **Minecraft 1.21.9 – 1.21.10** — Java 21, NeoForge 21.9+
-*   **Minecraft 1.21.11** — Java 21, NeoForge 21.11+
-*   **Minecraft 26.1.x** — Java 25, NeoForge 26.1+
-*   **Minecraft 26.2** — Java 25, NeoForge 26.2+
-*   **Minecraft 26.3** — Java 25, NeoForge 26.3+
-
-Use the jar that matches your Minecraft version and loader. NeoForge builds are split per Minecraft line because Mojang's class renames change the API surface between minor versions.
+Only Fabric clients require Fabric API. The download lists it as optional because all platforms share one file.
 
 ## Download
 

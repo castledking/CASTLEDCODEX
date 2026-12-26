@@ -1,0 +1,38 @@
+[CENTER][URL='https://github.com/castledking/CrowBar/wiki'][IMG]https://repository-images.githubusercontent.com/1249648986/542059ea-789c-4ee7-a7b5-349840df05ee[/IMG][/URL][/CENTER]
+[CENTER][URL='https://modrinth.com/mod/crowbar/versions'][IMG]https://img.shields.io/badge/Download-All%20Platforms-1BD96A?style=for-the-badge&logo=modrinth&logoColor=white[/IMG][/URL][/CENTER]
+
+[SIZE=5][B]Find players and claims on the locator bar[/B][/SIZE]
+
+[B]CrowBar[/B] lets players see who each dot belongs to, how far away they are and which way to go. Install the plugin to share positions beyond the server's tracking range. Players can join with a vanilla client, and anyone who wants names, faces and distances can install the same [ICODE]CrowBar.jar[/ICODE] on Fabric or NeoForge.
+
+[SIZE=5][B]What the server plugin adds[/B][/SIZE]
+[LIST]
+[*][B]Long-range markers.[/B] Show teammates across the same world, even when the server stops tracking their entities. Set a maximum range, round distances or send directions alone.
+[*][B]Visibility controls.[/B] By default, sneaking, invisibility, spectator mode and certain head items hide players from ordinary viewers. CrowBar respects vanish plugins and lets you hide individual players with [ICODE]crowbar.locator.hidden[/ICODE].
+[*][B]Claim waypoints.[/B] With GriefPrevention or GriefPrevention3D, owners and trusted players can find claims by their bowtie markers. On Paper 1.21.6 and newer, vanilla clients can see these markers within 1,000 blocks by default.
+[*][B]Player colors.[/B] Use scoreboard team colors, assign fixed colors or let players choose their own.
+[*][B]Allium and GPExpansion integration.[/B] CrowBar lets Allium handle positions and GPExpansion handle claims when installed, so players get each marker once.
+[/LIST]
+
+[SIZE=5][B]Installation[/B][/SIZE]
+[LIST=1]
+[*]Put [ICODE]CrowBar.jar[/ICODE] in the [ICODE]plugins[/ICODE] folder on Spigot, Paper, Purpur or Folia. Remove any older CrowBar JAR before starting the server.
+[*]Start the server and edit [ICODE]plugins/CrowBar/config.yml[/ICODE] to choose the range, visibility rules and colors.
+[*]For the full HUD, players put the same file in [ICODE]mods[/ICODE] on Fabric or NeoForge. [B]Fabric clients also need Fabric API.[/B] The server plugin works without a client mod.
+[/LIST]
+Supports Minecraft [B]1.21–1.21.11[/B] on Java 21 and [B]26.1–26.4.1[/B] on Java 25. Use Fabric for the 1.21.2 client. On 1.21–1.21.5, CrowBar draws markers above the experience bar.
+
+[SIZE=5][B]Commands[/B][/SIZE]
+[LIST]
+[*][ICODE]/crowbar color <#RRGGBB|reset>[/ICODE] changes your marker color when the server uses custom colors.
+[*][ICODE]/crowbar claims <own|trusted|off>[/ICODE] chooses which claims appear on your vanilla bar.
+[*][ICODE]/crowbar fake 5[/ICODE] creates five private markers for testing or screenshots. Remove them with [ICODE]/crowbar fake clear[/ICODE].
+[*][ICODE]/crowbar reload[/ICODE] applies changes to the server configuration.
+[/LIST]
+Fake markers and reload are operator commands by default. See the [URL='https://github.com/castledking/CrowBar#server-plugin']permissions and settings reference[/URL] for details.
+
+[SIZE=5][B]Client controls[/B][/SIZE]
+
+Press [ICODE]N[/ICODE] for names, [ICODE]B[/ICODE] for faces, [ICODE]X[/ICODE] for distances and [ICODE]Z[/ICODE] to cycle claim waypoints. Open settings with [ICODE]\[/ICODE] to change key behavior, fade distant markers or lift the HUD above labels.
+
+[CENTER][URL='https://github.com/castledking/CrowBar/wiki'][IMG]https://img.shields.io/badge/Wiki-Documentation-7C4DFF?style=for-the-badge&logo=gitbook&logoColor=white[/IMG][/URL] [URL='https://github.com/castledking/CrowBar/issues'][IMG]https://img.shields.io/badge/GitHub-Issues-181717?style=for-the-badge&logo=github[/IMG][/URL] [URL='https://discord.com/invite/pCKdCX6nYr'][IMG]https://img.shields.io/badge/Discord-Support-5865F2?style=for-the-badge&logo=discord&logoColor=white[/IMG][/URL][/CENTER]

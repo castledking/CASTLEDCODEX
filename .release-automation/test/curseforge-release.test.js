@@ -108,17 +108,18 @@ test('Allium resolves the remaining CurseForge files after the modern one has up
     /Unknown CurseForge assets to skip/);
 });
 
-test('CrowBar excludes the Bukkit version type and declares CurseForge relations', () => {
-  const curseforge = config.CrowBar.curseforge;
-
+test('CrowBar uploads one Mods file with Fabric API optional for non-Fabric users', () => {
+  const { curseforge, modrinth } = config.CrowBar;
   assert.deepEqual(curseforge.excluded_game_version_type_ids, [1]);
-  assert.ok(!curseforge.game_version_type_ids);
-
-  for (const file of curseforge.files) {
-    for (const project of file.relations?.projects ?? []) {
-      assert.equal(project.type, 'requiredDependency');
-      assert.equal(typeof project.slug, 'string');
-      assert.ok(!('id' in project));
-    }
-  }
+  assert.equal(curseforge.files.length, 1);
+  const [file] = curseforge.files;
+  assert.deepEqual(file.loaders, ['Fabric', 'NeoForge']);
+  assert.deepEqual(file.relations.projects, [{ slug: 'fabric-api', type: 'optionalDependency' }]);
+  assert.deepEqual(file.game_versions, modrinth[0].game_versions);
+  const catalog = [...file.game_versions, ...file.loaders, 'Client']
+    .map((name, id) => ({ name, id, gameVersionTypeID: 77784 }));
+  const jar = '/tmp/release-assets/CrowBar.jar';
+  const uploads = planFileUploads(curseforge, catalog, [jar, '/tmp/release-assets/CrowBar-plugin-3.0.0.jar'], '3.0.0');
+  assert.deepEqual(uploads.map(upload => upload.jarPath), [jar]);
+  assert.equal(uploads[0].resolved.ids.length, catalog.length);
 });
