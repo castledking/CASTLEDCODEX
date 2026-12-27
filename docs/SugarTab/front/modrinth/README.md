@@ -11,6 +11,8 @@ SugarTab brings the command completion of modern Minecraft to old versions. Type
 
 > Looking for the Axion Paper plugin? It used to be on this page and is now at [castled.codes/axion](https://castled.codes/axion).
 
+![Typing a command on Minecraft 1.8.9 and picking from the list](https://cdn.modrinth.com/data/PNXpecx6/images/90dc3e1f8dd17d05fb0adaa233b019d27b5f699f.gif)
+
 ## What it does
 
 - Open a list of commands and arguments while you type.

@@ -4,6 +4,8 @@
 
 SugarTab brings the command completion of modern Minecraft to old versions. Type `/` and a list opens, the way it has since 1.13, on clients from Beta 1.0 to 1.12.2. New Fabric and NeoForge clients get it too, when they join a server from before 1.13.
 
+![Typing a command on Minecraft 1.8.9 and picking from the list](https://raw.githubusercontent.com/castledking/SugarTab/main/docs/images/demo.gif)
+
 ## What it does
 
 - Open a list of commands and arguments while you type.
