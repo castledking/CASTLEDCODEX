@@ -1756,5 +1756,26 @@
         }
       ]
     }
+  },
+  "SugarTab companion": {
+    "spigot": null,
+    "modrinth": [
+      {
+        "label": "SugarTab companion",
+        "slug": "sugartab",
+        "project_id": "PNXpecx6",
+        "game_versions": [
+          "b1.7.3"
+        ],
+        "loaders": [
+          "bukkit"
+        ],
+        "version_type": "release",
+        "version_number": "{version}+bukkit",
+        "name": "SugarTab {version}+bukkit (plugin for Beta 1.7.3 servers)",
+        "asset_pattern": "sugartab-{version}+bukkit.jar",
+        "dependencies": []
+      }
+    ]
   }
 }

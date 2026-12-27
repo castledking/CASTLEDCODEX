@@ -21,7 +21,7 @@ Lines, colors, delay and every single feature can be changed in the game. `/suga
 | Server | What you get |
 | --- | --- |
 | Any server | Player names, and the commands you already used. |
-| Beta 1.7.3 servers with the [companion plugin](https://github.com/castledking/SugarTab/releases/latest) | The names of plugin commands too. |
+| Beta 1.7.3 servers with the [companion plugin](https://modrinth.com/mod/sugartab/versions?l=bukkit) | The names of plugin commands too. |
 | Servers for 1.3 and newer | The server's own Tab answers, shown as a list. The server needs nothing for this. |
 | [Sugarcane](https://github.com/castledking/Sugarcane) | Everything: argument types, colors, tooltips, errors, and updates when your permissions change. |
 

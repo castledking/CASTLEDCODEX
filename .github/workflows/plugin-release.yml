@@ -20,6 +20,7 @@ on:
           - Cinchs_Missing_Blocks_Paperized
           - Stall
           - SugarTab
+          - SugarTab companion
           - PandoraLauncher-Enhanced
           - Sugarcane
       version:
@@ -133,6 +134,10 @@ jobs:
               matrix=$(jq -cn --arg version "$VERSION" --arg gpexpansion_version "$GPEXPANSION_VERSION" \
                 '[{repository: "GriefPrevention3D", version: $version}, {repository: "GPExpansion", version: $gpexpansion_version}]')
               ;;
+            # The Beta 1.7.3 server plugin in SugarTab's repository has versions of its own.
+            "SugarTab companion")
+              matrix=$(jq -cn --arg version "$VERSION" '[{repository: "SugarTab", version: $version, companion: true}]')
+              ;;
             Axion)
               echo "::error::Axion releases are disabled while the source repository is unavailable."
               exit 1
@@ -144,7 +149,7 @@ jobs:
           printf 'matrix=%s\n' "$matrix" >> "$GITHUB_OUTPUT"
 
   release:
-    name: Release ${{ matrix.repository }} v${{ matrix.version }}
+    name: Release ${{ matrix.repository }}${{ matrix.companion && ' companion' || '' }} v${{ matrix.version }}
     needs: setup-matrix
     runs-on: ubuntu-latest
     strategy:
@@ -154,8 +159,9 @@ jobs:
     env:
       REPO_NAME: ${{ matrix.repository }}
       VERSION: ${{ matrix.version }}
-      # Sugarcane tags its releases build-<N>; every other project uses v<version>.
-      RELEASE_TAG: ${{ matrix.repository == 'Sugarcane' && format('build-{0}', matrix.version) || format('v{0}', matrix.version) }}
+      COMPANION: ${{ matrix.companion && 'true' || 'false' }}
+      # Sugarcane tags its releases build-<N> and SugarTab's companion companion-v<version>; every other project uses v<version>.
+      RELEASE_TAG: ${{ matrix.repository == 'Sugarcane' && format('build-{0}', matrix.version) || matrix.companion && format('companion-v{0}', matrix.version) || format('v{0}', matrix.version) }}
 
     steps:
       - name: Checkout controller repo
@@ -407,6 +413,9 @@ jobs:
           release_source="$REPO_NAME"
           if [ "$REPO_NAME" = "Allium" ] && [ "$REUSE_ALLIUM_RELEASE_JARS" = "true" ]; then
             release_source="Allium-existing"
+          fi
+          if [ "$COMPANION" = "true" ]; then
+            release_source="SugarTab-companion"
           fi
           case "$release_source" in
             Cinchs_Missing_Blocks_Paperized)
@@ -836,7 +845,7 @@ jobs:
                 exit 1
               fi
 
-              # The companion plugin compiles against this Beta 1.7.3 server.
+              # The build has the companion plugin too, which compiles against this Beta 1.7.3 server.
               poseidon="$RUNNER_TEMP/poseidon.jar"
               curl -fsSL --retry 3 -o "$poseidon" https://github.com/retromcorg/Project-Poseidon/releases/download/1.1.12-261108-0541-6943873/poseidon-craftbukkit-1.1.12-261108-0541-6943873.jar
               echo "5a030a5bdfb9c4b7ee5b1a8777f3ef270796d8087ac0c21dfcd977beed5834bc  $poseidon" | sha256sum --check
@@ -851,7 +860,7 @@ jobs:
                     loader: .loaders[0],
                     game_versions
                   }] | sort_by(.file) == ($built[0]
-                    | map(select(.loader != "bukkit") | {file, loader, game_versions}) | sort_by(.file))
+                    | map({file, loader, game_versions}) | sort_by(.file))
                 ' "$config"; then
                 echo "::error::The SugarTab versions in spigot-resource-ids.json differ from its build/release.json"
                 exit 1
@@ -860,6 +869,21 @@ jobs:
                 cp "build/mods/$file" "$assets_dir/"
                 unzip -tqq "$assets_dir/$file"
               done < <(jq -r '.[].file' build/release.json)
+              (cd "$assets_dir" && sha256sum -- *.jar > SHA256SUMS.txt)
+              ;;
+            SugarTab-companion)
+              declared_version=$(sed -n -E "s/^def pluginVersion = '([^']+)'.*/\1/p" beta-server/build.gradle)
+              if [ "$declared_version" != "$VERSION" ]; then
+                echo "::error::beta-server/build.gradle declares v${declared_version}, but v${VERSION} was requested"
+                exit 1
+              fi
+
+              poseidon="$RUNNER_TEMP/poseidon.jar"
+              curl -fsSL --retry 3 -o "$poseidon" https://github.com/retromcorg/Project-Poseidon/releases/download/1.1.12-261108-0541-6943873/poseidon-craftbukkit-1.1.12-261108-0541-6943873.jar
+              echo "5a030a5bdfb9c4b7ee5b1a8777f3ef270796d8087ac0c21dfcd977beed5834bc  $poseidon" | sha256sum --check
+              ./gradlew --no-daemon :beta-server:jar -PposeidonApi="$poseidon"
+              cp "build/mods/sugartab-${VERSION}+bukkit.jar" "$assets_dir/"
+              unzip -tqq "$assets_dir/sugartab-${VERSION}+bukkit.jar"
               (cd "$assets_dir" && sha256sum -- *.jar > SHA256SUMS.txt)
               ;;
           esac
@@ -896,6 +920,9 @@ jobs:
 
           docs_dir="$TARGET_DIR/../docs/${{ steps.config.outputs.docs_name }}"
           source_notes="$docs_dir/v${VERSION}.md"
+          if [ "$COMPANION" = "true" ]; then
+            source_notes="$docs_dir/${RELEASE_TAG}.md"
+          fi
           notes_path="$notes_dir/v${VERSION}.md"
 
           if [ -f "$source_notes" ]; then
@@ -1008,8 +1035,14 @@ jobs:
             release_title="$RELEASE_TAG"
           fi
 
+          # The latest release of SugarTab stays the one with the mods, where players look for them.
+          latest=()
+          if [ "$COMPANION" = "true" ]; then
+            latest=(--latest=false)
+          fi
+
           if gh release view "$RELEASE_TAG" --repo "$repo" >/dev/null 2>&1; then
-            gh release edit "$RELEASE_TAG" \
+            gh release edit "$RELEASE_TAG" "${latest[@]}" \
               --repo "$repo" \
               --title "$release_title" \
               --notes-file "${{ steps.notes.outputs.body_path }}"
@@ -1018,7 +1051,7 @@ jobs:
               --clobber \
               "${assets[@]}"
           else
-            gh release create "$RELEASE_TAG" \
+            gh release create "$RELEASE_TAG" "${latest[@]}" \
               --repo "$repo" \
               --target "$target_sha" \
               --title "$release_title" \
@@ -1034,6 +1067,7 @@ jobs:
           JAR_PATHS: ${{ steps.build.outputs.jar_paths }}
           JAR_DIR: ${{ github.workspace }}/${{ env.TARGET_DIR }}
           RELEASE_NOTES_DIR: ${{ steps.notes.outputs.dir }}
+          REPO_NAME: ${{ matrix.repository }}${{ matrix.companion && ' companion' || '' }}
         run: |
           if [ -z "${MODRINTH_API_KEY:-}" ]; then
             echo "::error::MODRINTH_API_KEY or MODRINTH_TOKEN is required"
@@ -1096,7 +1130,7 @@ jobs:
           path: /tmp/spigot-debug/
 
       - name: Publish to CurseForge
-        if: ${{ inputs.publish_curseforge && (matrix.repository == 'GriefPrevention3D' || matrix.repository == 'CrowBar' || matrix.repository == 'Stall' || matrix.repository == 'Allium' || matrix.repository == 'SugarTab') }}
+        if: ${{ inputs.publish_curseforge && !matrix.companion && (matrix.repository == 'GriefPrevention3D' || matrix.repository == 'CrowBar' || matrix.repository == 'Stall' || matrix.repository == 'Allium' || matrix.repository == 'SugarTab') }}
         env:
           CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
           JAR_PATH: ${{ steps.build.outputs.primary_jar }}

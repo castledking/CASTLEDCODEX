@@ -12,8 +12,8 @@ const config = JSON.parse(read('../src/spigot-resource-ids.json')).SugarTab;
 const workflow = read('../../.github/workflows/plugin-release.yml');
 
 const loaders = ['neoforge', 'fabric', 'babric', 'forge', 'legacy-fabric', 'quilt', 'ornithe'];
-// What the workflow stages in release-assets, with the companion plugin that only GitHub gets.
-const jars = [...loaders, 'bukkit'].map(loader => `/runner/release-assets/sugartab-1.0.0+${loader}.jar`);
+// What the workflow stages in release-assets.
+const jars = loaders.map(loader => `/runner/release-assets/sugartab-1.0.0+${loader}.jar`);
 // CurseForge has tags for these Betas only.
 const curseforgeBetas = ['Beta 1.6.6', 'Beta 1.7', 'Beta 1.7.3', 'Beta 1.8.1'];
 const catalog = [...new Set(config.curseforge.files.flatMap(file => [...file.game_versions, ...file.loaders])), 'Client']
@@ -57,7 +57,7 @@ test('SugarTab lists each Minecraft version once and in order', () => {
 test('SugarTab goes to a CurseForge Mods project with the versions and loaders it has', () => {
   assert.equal(config.curseforge.project_id, 1907543);
   const uploads = planFileUploads(config.curseforge, catalog, jars, '1.0.0');
-  assert.deepEqual(uploads.map(upload => upload.jarPath), jars.slice(0, -1));
+  assert.deepEqual(uploads.map(upload => upload.jarPath), jars);
   assert.deepEqual(config.curseforge.files.map(file => file.loaders[0]), ['NeoForge', 'Fabric', 'Fabric', 'Forge', 'Fabric', 'Quilt', 'Fabric']);
   config.curseforge.files.forEach((file, index) => {
     assert.deepEqual(file.game_versions, config.modrinth[index].game_versions
@@ -116,4 +116,23 @@ test('SugarTab is known to the Discord release bot', () => {
 test('SugarTab release notes start with a title that Modrinth leaves out', () => {
   assert.equal(read('../../docs/SugarTab/v1.0.0.md').split('\n')[0], 'SugarTab 1.0.0');
   assert.match(readChangelogBody(new URL('../../docs/SugarTab', import.meta.url).pathname, '1.0.0'), /^The first release\./);
+});
+
+test('the companion plugin is released on its own, to the same Modrinth page', () => {
+  const companion = JSON.parse(read('../src/spigot-resource-ids.json'))['SugarTab companion'];
+  const metadata = resolveProjectReleaseMetadata({ repoName: 'SugarTab companion', version: '1.0.1', project: companion.modrinth[0], repoConfig: companion, docsDependencies: null });
+  assert.equal(companion.modrinth.length, 1);
+  assert.equal(metadata.projectId, 'PNXpecx6');
+  assert.equal(metadata.version, '1.0.1+bukkit');
+  assert.match(metadata.name, /plugin for Beta 1\.7\.3 servers/);
+  assert.deepEqual([metadata.loaders, metadata.gameVersions, metadata.environment], [['bukkit'], ['b1.7.3'], undefined]);
+  assert.equal(planGameVersions(metadata).patchGameVersions, null);
+  assert.deepEqual(filterJarPaths(['/a/sugartab-1.0.1+bukkit.jar'], companion.modrinth[0].asset_pattern, '1.0.1'), ['/a/sugartab-1.0.1+bukkit.jar']);
+  assert.equal(companion.curseforge, undefined);
+
+  assert.match(workflow, /^          - SugarTab companion$/m);
+  assert.match(workflow, /repository: "SugarTab", version: \$version, companion: true/);
+  assert.match(workflow, /- name: Publish to CurseForge\n[^\n]*!matrix\.companion/);
+  assert.match(workflow, /if \[ "\$COMPANION" = "true" \]; then\n +latest=\(--latest=false\)/);
+  assert.equal(read('../../docs/SugarTab/companion-v1.0.1.md').split('\n')[0], 'SugarTab companion 1.0.1');
 });

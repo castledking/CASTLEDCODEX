@@ -28,7 +28,7 @@ Lines, colors, delay and every single feature can be changed in the game. `/suga
 | Server | What you get |
 | --- | --- |
 | Any server | Player names, and the commands you already used. |
-| Beta 1.7.3 servers with the [companion plugin](https://github.com/castledking/SugarTab/releases/latest) | The names of plugin commands too. |
+| Beta 1.7.3 servers with the [companion plugin](https://modrinth.com/mod/sugartab/versions?l=bukkit) | The names of plugin commands too. |
 | Servers for 1.3 and newer | The server's own Tab answers, shown as a list. The server needs nothing for this. |
 | [Sugarcane](https://github.com/castledking/Sugarcane) | Everything: argument types, colors, tooltips, errors, and updates when your permissions change. |
 
@@ -53,6 +53,14 @@ Servers only suggest what you are allowed to use.
 **Fabric and NeoForge are for new clients on old servers.** They need [ViaFabricPlus](https://modrinth.com/mod/viafabricplus) or [ViaNeoForgePlus](https://modrinth.com/mod/vianeoforgeplus), which let you join servers before 1.13. The game has its own list on newer servers, and SugarTab leaves it alone. ViaNeoForgePlus [doesn't start with every build of NeoForge](https://github.com/castledking/SugarTab/blob/main/docs/compatibility.md#neoforge).
 
 Every version was played in the real game before it was listed here. See [what was tested](https://github.com/castledking/SugarTab/blob/main/docs/compatibility.md), and [what old Forge needs](https://github.com/castledking/SugarTab/blob/main/docs/compatibility.md#old-forge) on 1.1–1.2.4, 1.6.4 and 1.7.2.
+
+## For owners of Beta 1.7.3 servers
+
+These servers can't tell the game which commands they have. The [companion plugin](https://modrinth.com/mod/sugartab/versions?l=bukkit) does that for players with SugarTab. **It goes in the `plugins` folder of the server, players don't need it.** It was tested on Project Poseidon, UberBukkit and CraftBukkit b1092.
+
+1. Start the server once with the plugin. Commands that have a permission are listed right away, for the players who have it.
+2. Most old plugins check permissions themselves. Their commands are in `plugins/SugarTabBeta/commands.txt`. Remove the `#` in front of the ones players may see, and restart.
+3. Players type `/stsync 1` to get the list once, or `/stsync 2` to keep it up to date for a minute.
 
 ## Questions
 
