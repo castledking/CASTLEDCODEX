@@ -226,7 +226,11 @@
           "label": "GitHub",
           "url": "https://github.com/castledking/SugarTab/releases"
         }
-      ]
+      ],
+      "emoji": {
+        "id": "1586594316917281040",
+        "name": "project_sugartab"
+      }
     },
     "pandora": {
       "name": "Pandora Enhanced",
