@@ -30,17 +30,17 @@ Lines, colors, delay and every single feature can be changed in the game. `/suga
 | Server | What you get |
 | --- | --- |
 | Any server | Player names, and the commands you already used. |
-| Beta 1.7.3 servers with the [companion plugin](https://modrinth.com/mod/sugartab/versions?l=bukkit) | The names of plugin commands too. |
-| Servers for 1.3 and newer | The server's own Tab answers, shown as a list. The server needs nothing for this. |
-| [Sugarcane](https://github.com/castledking/Sugarcane) | Everything: argument types, colors, tooltips, errors, and updates when your permissions change. |
+| Beta 1.7.3–1.2.5 with the [companion](https://modrinth.com/mod/sugartab/versions?l=bukkit) | Command names after `/stsync 1` or `/stsync 2`. |
+| 1.3.1–1.12.2 | The server's own Tab answers while you type. |
+| 1.3.2–1.12.2 with the companion | Descriptions, usage hints and updates when permissions change. |
+| [Sugarcane](https://github.com/castledking/Sugarcane) with an older client | Argument types, colors, tooltips, errors and permission updates. |
+| 1.13 and newer with a modern client | Minecraft's built-in command menu. |
 
-SugarTab asks first. A server that does not know it never gets confused, and a player without SugarTab never gets anything unusual.
-
-Servers only suggest what you are allowed to use.
+Automatic suggestions can send the text up to your cursor to the server before you press Enter. Turn off both `askServer` and `enhanced` to use local suggestions only.
 
 ## Which file do I need?
 
-**There is one for each loader, and it covers every version in its row.** Put it in the `mods` folder of your game. Servers need nothing.
+**There is one for each loader, and it covers every version in its row.** Put it in the `mods` folder of your game. The server plugin is optional.
 
 | Loader | Minecraft |
 | --- | --- |
@@ -56,13 +56,14 @@ Servers only suggest what you are allowed to use.
 
 Every version was played in the real game before it was listed here. See [what was tested](https://github.com/castledking/SugarTab/blob/main/docs/compatibility.md), and [what old Forge needs](https://github.com/castledking/SugarTab/blob/main/docs/compatibility.md#old-forge) on 1.1–1.2.4, 1.6.4 and 1.7.2.
 
-## For owners of Beta 1.7.3 servers
+## For Bukkit, Spigot and Paper server owners
 
-These servers can't tell the game which commands they have. The [companion plugin](https://modrinth.com/mod/sugartab/versions?l=bukkit) does that for players with SugarTab. **It goes in the `plugins` folder of the server, players don't need it.** It was tested on Project Poseidon, UberBukkit and CraftBukkit b1092.
+Install [the companion plugin](https://modrinth.com/mod/sugartab/versions?l=bukkit) in the server's `plugins` folder and restart with Java 8 or newer. Players with SugarTab 1.0.1 can also use it through ViaFabricPlus and ViaNeoForgePlus.
 
-1. Start the server once with the plugin. Commands that have a permission are listed right away, for the players who have it.
-2. Most old plugins check permissions themselves. Their commands are in `plugins/SugarTabBeta/commands.txt`. Remove the `#` in front of the ones players may see, and restart.
-3. Players type `/stsync 1` to get the list once, or `/stsync 2` to keep it up to date for a minute.
+- **1.3.2–1.12.2** sends descriptions and usage hints automatically. Server operators can check the connection with `/stsync`.
+- **Beta 1.7.3–1.2.5** can send command names. Players type `/stsync 1` to get the list once, or `/stsync 2` to keep it up to date for a minute. Commands with registered permissions appear for players who have them. Review `plugins/SugarTab/commands.txt` before enabling commands without permissions.
+
+[Setup, upgrades and tested versions](https://github.com/castledking/SugarTab/tree/main/beta-server)
 
 ## Questions
 

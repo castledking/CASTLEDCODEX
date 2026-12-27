@@ -26,7 +26,8 @@ test('SugarTab publishes one Modrinth version per loader, each with its own jar'
     assert.equal(metadata.projectId, 'PNXpecx6');
     assert.equal(metadata.version, `1.0.0+${loaders[index]}`);
     assert.equal(metadata.name, `SugarTab 1.0.0+${loaders[index]}`);
-    assert.equal(metadata.environment, 'client_only');
+    const optionalServer = ['ornithe', 'quilt', 'babric'].includes(loaders[index]);
+    assert.equal(metadata.environment, optionalServer ? 'client_only_server_optional' : 'client_only');
     // The new clients only have something to complete on servers that these mods let them join.
     assert.deepEqual(metadata.dependencies.filter(dependency => dependency.dependency_type === 'required').map(dependency => dependency.project_id),
       { neoforge: ['PMtL44Ny'], fabric: ['rIC2XJV4'] }[loaders[index]] ?? []);
@@ -97,6 +98,8 @@ test('the workflow builds SugarTab and skips the pages it does not have', () => 
   assert.match(workflow, /^          - SugarTab$/m);
   assert.match(workflow, /docs_name=SugarTab/);
   assert.match(workflow, /SugarTab\.java declares v/);
+  assert.doesNotMatch(workflow, /-PposeidonApi=/);
+  assert.match(workflow, /--no-daemon :core:test :beta-server:build/);
   assert.match(workflow, /differ from its build\/release\.json/);
   assert.equal(config.spigot, null);
   assert.equal(config.hangar, undefined);
@@ -114,25 +117,32 @@ test('SugarTab is known to the Discord release bot', () => {
 });
 
 test('SugarTab release notes start with a title that Modrinth leaves out', () => {
+  assert.equal(read('../../docs/SugarTab/v1.0.1.md').split('\n')[0], 'SugarTab 1.0.1');
   assert.equal(read('../../docs/SugarTab/v1.0.0.md').split('\n')[0], 'SugarTab 1.0.0');
   assert.match(readChangelogBody(new URL('../../docs/SugarTab', import.meta.url).pathname, '1.0.0'), /^The first release\./);
 });
 
 test('the companion plugin is released on its own, to the same Modrinth page', () => {
   const companion = JSON.parse(read('../src/spigot-resource-ids.json'))['SugarTab companion'];
-  const metadata = resolveProjectReleaseMetadata({ repoName: 'SugarTab companion', version: '1.0.1', project: companion.modrinth[0], repoConfig: companion, docsDependencies: null });
+  const metadata = resolveProjectReleaseMetadata({ repoName: 'SugarTab companion', version: '1.1.0', project: companion.modrinth[0], repoConfig: companion, docsDependencies: null });
   assert.equal(companion.modrinth.length, 1);
   assert.equal(metadata.projectId, 'PNXpecx6');
-  assert.equal(metadata.version, '1.0.1+bukkit');
-  assert.match(metadata.name, /plugin for Beta 1\.7\.3 servers/);
-  assert.deepEqual([metadata.loaders, metadata.gameVersions, metadata.environment], [['bukkit'], ['b1.7.3'], undefined]);
+  assert.equal(metadata.version, '1.1.0+bukkit');
+  assert.match(metadata.name, /server plugin for Beta 1\.7\.3 to 1\.12\.2/);
+  assert.deepEqual(metadata.loaders, ['bukkit', 'spigot', 'paper']);
+  assert.equal(metadata.environment, undefined);
+  assert.deepEqual(metadata.gameVersions, [
+    'b1.7.3', 'b1.8.1', '1.0', '1.1', '1.2.2', '1.2.3', '1.2.4', '1.2.5', '1.3.2',
+    '1.4.2', '1.4.5', '1.4.6', '1.4.7', '1.5.1', '1.5.2', '1.6.2', '1.6.4',
+    '1.7.2', '1.7.5', '1.7.9', '1.7.10', '1.8.8', '1.9.4', '1.10.2', '1.11.2', '1.12.2',
+  ]);
   assert.equal(planGameVersions(metadata).patchGameVersions, null);
-  assert.deepEqual(filterJarPaths(['/a/sugartab-1.0.1+bukkit.jar'], companion.modrinth[0].asset_pattern, '1.0.1'), ['/a/sugartab-1.0.1+bukkit.jar']);
+  assert.deepEqual(filterJarPaths(['/a/sugartab-1.1.0+bukkit.jar'], companion.modrinth[0].asset_pattern, '1.1.0'), ['/a/sugartab-1.1.0+bukkit.jar']);
   assert.equal(companion.curseforge, undefined);
 
   assert.match(workflow, /^          - SugarTab companion$/m);
   assert.match(workflow, /repository: "SugarTab", version: \$version, companion: true/);
   assert.match(workflow, /- name: Publish to CurseForge\n[^\n]*!matrix\.companion/);
   assert.match(workflow, /if \[ "\$COMPANION" = "true" \]; then\n +latest=\(--latest=false\)/);
-  assert.equal(read('../../docs/SugarTab/companion-v1.0.1.md').split('\n')[0], 'SugarTab companion 1.0.1');
+  assert.equal(read('../../docs/SugarTab/companion-v1.1.0.md').split('\n')[0], 'SugarTab companion 1.1.0');
 });

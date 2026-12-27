@@ -134,7 +134,7 @@ jobs:
               matrix=$(jq -cn --arg version "$VERSION" --arg gpexpansion_version "$GPEXPANSION_VERSION" \
                 '[{repository: "GriefPrevention3D", version: $version}, {repository: "GPExpansion", version: $gpexpansion_version}]')
               ;;
-            # The Beta 1.7.3 server plugin in SugarTab's repository has versions of its own.
+            # The server plugin in SugarTab's repository has versions of its own.
             "SugarTab companion")
               matrix=$(jq -cn --arg version "$VERSION" '[{repository: "SugarTab", version: $version, companion: true}]')
               ;;
@@ -845,11 +845,7 @@ jobs:
                 exit 1
               fi
 
-              # The build has the companion plugin too, which compiles against this Beta 1.7.3 server.
-              poseidon="$RUNNER_TEMP/poseidon.jar"
-              curl -fsSL --retry 3 -o "$poseidon" https://github.com/retromcorg/Project-Poseidon/releases/download/1.1.12-261108-0541-6943873/poseidon-craftbukkit-1.1.12-261108-0541-6943873.jar
-              echo "5a030a5bdfb9c4b7ee5b1a8777f3ef270796d8087ac0c21dfcd977beed5834bc  $poseidon" | sha256sum --check
-              ./gradlew --no-daemon build -PposeidonApi="$poseidon"
+              ./gradlew --no-daemon build
 
               # One jar per loader. The build lists the versions that each jar was made and played
               # for, and the pages must list the same ones.
@@ -878,10 +874,7 @@ jobs:
                 exit 1
               fi
 
-              poseidon="$RUNNER_TEMP/poseidon.jar"
-              curl -fsSL --retry 3 -o "$poseidon" https://github.com/retromcorg/Project-Poseidon/releases/download/1.1.12-261108-0541-6943873/poseidon-craftbukkit-1.1.12-261108-0541-6943873.jar
-              echo "5a030a5bdfb9c4b7ee5b1a8777f3ef270796d8087ac0c21dfcd977beed5834bc  $poseidon" | sha256sum --check
-              ./gradlew --no-daemon :beta-server:jar -PposeidonApi="$poseidon"
+              ./gradlew --no-daemon :core:test :beta-server:build
               cp "build/mods/sugartab-${VERSION}+bukkit.jar" "$assets_dir/"
               unzip -tqq "$assets_dir/sugartab-${VERSION}+bukkit.jar"
               (cd "$assets_dir" && sha256sum -- *.jar > SHA256SUMS.txt)

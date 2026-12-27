@@ -23,17 +23,17 @@ Lines, colors, delay and every single feature can be changed in the game. `/suga
 | Server | What you get |
 | --- | --- |
 | Any server | Player names, and the commands you already used. |
-| Beta 1.7.3 servers with the [companion plugin](https://modrinth.com/mod/sugartab/versions?l=bukkit) | The names of plugin commands too. |
-| Servers for 1.3 and newer | The server's own Tab answers, shown as a list. The server needs nothing for this. |
-| [Sugarcane](https://github.com/castledking/Sugarcane) | Everything: argument types, colors, tooltips, errors, and updates when your permissions change. |
+| Beta 1.7.3–1.2.5 with the [companion](https://modrinth.com/mod/sugartab/versions?l=bukkit) | Command names after `/stsync 1` or `/stsync 2`. |
+| 1.3.1–1.12.2 | The server's own Tab answers while you type. |
+| 1.3.2–1.12.2 with the companion | Descriptions, usage hints and updates when permissions change. |
+| [Sugarcane](https://github.com/castledking/Sugarcane) with an older client | Argument types, colors, tooltips, errors and permission updates. |
+| 1.13 and newer with a modern client | Minecraft's built-in command menu. |
 
-SugarTab asks first. A server that does not know it never gets confused, and a player without SugarTab never gets anything unusual.
-
-Servers only suggest what you are allowed to use.
+Automatic suggestions can send the text up to your cursor to the server before you press Enter. Turn off both `askServer` and `enhanced` to use local suggestions only.
 
 ## Which file do I need?
 
-**There is one for each loader, and it covers every version in its row.** Put it in the `mods` folder of your game. Servers need nothing.
+**There is one for each loader, and it covers every version in its row.** Put it in the `mods` folder of your game. The server plugin is optional.
 
 CurseForge has no tag for Ornithe, Legacy Fabric or Babric, so those files say Fabric. **Go by the end of the file name**, such as `+ornithe`. It also has no tag for most Betas: the Ornithe file runs all of them from Beta 1.0 on.
 

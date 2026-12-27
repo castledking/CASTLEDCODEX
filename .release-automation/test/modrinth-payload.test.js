@@ -7,9 +7,6 @@ import { filterJarPaths, resolveProjectReleaseMetadata, resolveSingleReleaseJars
 import { releaseToModrinth } from '../src/modrinth.js';
 
 const config = JSON.parse(readFileSync(new URL('../src/spigot-resource-ids.json', import.meta.url)));
-// Verified against /v3/tag/loader: plugin loaders expose game_versions; Fabric also exposes environment.
-const pluginLoaders = new Set(['spigot', 'paper', 'purpur', 'folia', 'bukkit']);
-
 function multipartMetadata(options) {
   const text = Buffer.from(options.body).toString('utf8');
   return JSON.parse(text.match(/name="data"\r\nContent-Type: application\/json\r\n\r\n(.*?)\r\n/s)[1]);
@@ -22,8 +19,10 @@ for (const [label, repoName, project] of [
   ['Allium Paper', 'Allium', config.Allium.modrinth_releases[0]],
   ['Allium Fabric', 'Allium', config.Allium.modrinth_releases[1]],
   ['Allium NeoForge', 'Allium', config.Allium.modrinth_releases[2]],
+  ['SugarTab companion', 'SugarTab companion', config['SugarTab companion'].modrinth[0]],
+  ...config.SugarTab.modrinth.map(project => [project.label, 'SugarTab', project]),
 ]) {
-  test(`${label} sends only loader-supported environment metadata`, async t => {
+  test(`${label} sends the configured loaders and environment`, async t => {
     const dir = mkdtempSync(join(tmpdir(), 'modrinth-payload-'));
     t.after(() => rmSync(dir, { recursive: true, force: true }));
     const jar = join(dir, 'plugin.jar');
@@ -35,15 +34,18 @@ for (const [label, repoName, project] of [
       if (options.method !== 'POST') return new Response('not found', { status: 404 });
       assert.equal(url, 'https://api.modrinth.com/v3/version');
       submitted = multipartMetadata(options);
-      if (Object.hasOwn(submitted, 'environment') && submitted.loaders.every(loader => pluginLoaders.has(loader))) {
-        return new Response(JSON.stringify({ description: "Error with multipart data: Loader field 'environment' does not exist for any loaders supplied" }), { status: 400 });
-      }
       return new Response(JSON.stringify({ id: 'uploaded', version_number: submitted.version_number }), { status: 200 });
     };
     const metadata = resolveProjectReleaseMetadata({ repoName, version: '1.0.2', project, repoConfig: config[repoName] });
     await releaseToModrinth({ token: 'test-token', ...metadata, jarPath: jar });
-    if (label === 'Stall plugin' || label === 'Allium Paper') assert.equal(Object.hasOwn(submitted, 'environment'), false);
-    else assert.equal(submitted.environment, 'dedicated_server_only');
+    assert.deepEqual(submitted.loaders, metadata.loaders);
+    if (repoName === 'SugarTab') {
+      assert.equal(submitted.environment, project.environment);
+    } else if (label === 'Stall plugin' || label === 'Allium Paper' || label === 'SugarTab companion') {
+      assert.equal(Object.hasOwn(submitted, 'environment'), false);
+    } else {
+      assert.equal(submitted.environment, 'dedicated_server_only');
+    }
   });
 }
 

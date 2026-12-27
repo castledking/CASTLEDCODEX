@@ -125,10 +125,10 @@ has `DOCS.md` and ready-to-paste `README.bbcode` and `DOCS.bbcode` versions.
 
 ## SugarTab
 
-SugarTab releases use Java 25 and the repository's Gradle wrapper. The controller checks that
-`SugarTab.java` declares the requested version, fetches the pinned Beta 1.7.3 server API by hash,
-which the build needs for the companion plugin, and runs `./gradlew build`. There is one jar per loader, and all of them are
-staged under their own names with `SHA256SUMS.txt`:
+SugarTab releases use Java 25 and the repository's Gradle wrapper. The controller checks the
+version in `SugarTab.java` and runs `./gradlew build`. It publishes only the seven jars listed
+in `build/release.json` with `SHA256SUMS.txt`. On Modrinth, Ornithe, Quilt and Babric use
+`client_only_server_optional`. Fabric, NeoForge, Forge and Legacy Fabric use `client_only`.
 
 | Jar | GitHub | Modrinth `PNXpecx6` | CurseForge `1907543` |
 | --- | --- | --- | --- |
@@ -148,12 +148,13 @@ the Minecraft versions of each jar, and the release stops if the `modrinth` entr
 CurseForge has no tags for Ornithe, Legacy Fabric and Babric, and none for most Betas. Its publisher
 refuses unknown names, so its entries only list the versions it has.
 
-The companion plugin for Beta 1.7.3 servers has versions of its own, so that players don't get an
-update when only the plugin changed. Choose `SugarTab companion` and the version that
-`beta-server/build.gradle` declares. It publishes `sugartab-<version>+bukkit.jar` to the same Modrinth
-page as a `bukkit` version, and to a GitHub release `companion-v<version>` that is never marked as the
-latest one. The notes are in `docs/SugarTab/companion-v<version>.md`. CurseForge doesn't take server
-plugins in a Mods project, so that step is skipped.
+The companion has a separate version in `beta-server/build.gradle`. Select **SugarTab companion**
+to run the core and plugin tests and build the Java 8 server jar against the Paper 1.12.2 API.
+The workflow publishes one `sugartab-<version>+bukkit.jar` with the Bukkit, Spigot and Paper
+loader tags on Modrinth. The plugin upload omits `environment`. The listed game versions correspond to
+tested servers between Beta 1.7.3 and 1.12.2. The notes are in
+`docs/SugarTab/companion-v<version>.md`. Its GitHub tag is `companion-v<version>` and the
+latest release stays on the mods. CurseForge only gets the mods.
 
 SugarTab has no SpigotMC or Hangar page; `spigot` is `null` and the workflow skips both. The page
 texts are in `docs/SugarTab/front/<platform>/README.md`.

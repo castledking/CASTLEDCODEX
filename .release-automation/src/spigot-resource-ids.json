@@ -1220,7 +1220,7 @@
         "loaders": [
           "babric"
         ],
-        "environment": "client_only",
+        "environment": "client_only_server_optional",
         "version_type": "release",
         "version_number": "{version}+babric",
         "name": "SugarTab {version}+babric",
@@ -1376,7 +1376,7 @@
         "loaders": [
           "quilt"
         ],
-        "environment": "client_only",
+        "environment": "client_only_server_optional",
         "version_type": "release",
         "version_number": "{version}+quilt",
         "name": "SugarTab {version}+quilt",
@@ -1470,7 +1470,7 @@
         "loaders": [
           "ornithe"
         ],
-        "environment": "client_only",
+        "environment": "client_only_server_optional",
         "version_type": "release",
         "version_number": "{version}+ornithe",
         "name": "SugarTab {version}+ornithe",
@@ -1765,14 +1765,41 @@
         "slug": "sugartab",
         "project_id": "PNXpecx6",
         "game_versions": [
-          "b1.7.3"
+          "b1.7.3",
+          "b1.8.1",
+          "1.0",
+          "1.1",
+          "1.2.2",
+          "1.2.3",
+          "1.2.4",
+          "1.2.5",
+          "1.3.2",
+          "1.4.2",
+          "1.4.5",
+          "1.4.6",
+          "1.4.7",
+          "1.5.1",
+          "1.5.2",
+          "1.6.2",
+          "1.6.4",
+          "1.7.2",
+          "1.7.5",
+          "1.7.9",
+          "1.7.10",
+          "1.8.8",
+          "1.9.4",
+          "1.10.2",
+          "1.11.2",
+          "1.12.2"
         ],
         "loaders": [
-          "bukkit"
+          "bukkit",
+          "spigot",
+          "paper"
         ],
         "version_type": "release",
         "version_number": "{version}+bukkit",
-        "name": "SugarTab {version}+bukkit (plugin for Beta 1.7.3 servers)",
+        "name": "SugarTab {version}+bukkit (server plugin for Beta 1.7.3 to 1.12.2)",
         "asset_pattern": "sugartab-{version}+bukkit.jar",
         "dependencies": []
       }
