@@ -2,7 +2,7 @@
 
 [![Discord](https://img.shields.io/badge/Discord-Community-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com/invite/pCKdCX6nYr) [![GitHub Repository](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github)](https://github.com/castledking/SugarTab)
 
-SugarTab brings the command completion of modern Minecraft to old versions. Type `/` and a list opens, the way it has since 1.13, on clients from Beta 1.0 to 1.12.2.
+SugarTab brings the command completion of modern Minecraft to old versions. Type `/` and a list opens, the way it has since 1.13, on clients from Beta 1.0 to 1.12.2. New Fabric and NeoForge clients get it too, when they join a server from before 1.13.
 
 ## What it does
 
@@ -14,7 +14,7 @@ SugarTab brings the command completion of modern Minecraft to old versions. Type
 - Show tooltips, what a command still needs, and where it is wrong, on servers that send this.
 - Leave the chat exactly as it was when you turn it off.
 
-Lines, colors, delay and every single feature can be changed in the game with `/sugartab`, or in `config/sugartab.properties`.
+Lines, colors, delay and every single feature can be changed in the game. `/sugartab` opens the settings with a preview, and so do Mod Menu and the Config button of Forge and NeoForge.
 
 ## Works on any server
 
@@ -42,6 +42,10 @@ CurseForge has no tag for Ornithe, Legacy Fabric or Babric, so those files say F
 | [Legacy Fabric](https://legacyfabric.net) | 1.3.1 to 1.8.9 except 1.7.9, and 1.9.4, 1.10.2, 1.11.2, 1.12.2 |
 | [Forge](https://files.minecraftforge.net) | 1.1, 1.2.3–1.2.5, 1.3.2, 1.4.2, 1.4.4–1.4.7, 1.5.1, 1.5.2, 1.6.1, 1.6.2, 1.6.4, 1.7.2, 1.7.10, 1.8, 1.8.8, 1.8.9, 1.9, 1.9.4, 1.10, 1.10.2, 1.11, 1.11.2, 1.12–1.12.2 |
 | [Babric](https://babric.github.io) | Beta 1.7.3 |
+| [Fabric](https://fabricmc.net) | Every release from 1.19.3 to 26.4.1 |
+| [NeoForge](https://neoforged.net) | 26.1.2, 26.2, 26.3, 26.4.1 |
+
+**Fabric and NeoForge are for new clients on old servers.** They need [ViaFabricPlus](https://modrinth.com/mod/viafabricplus) or [ViaNeoForgePlus](https://modrinth.com/mod/vianeoforgeplus), which let you join servers before 1.13. The game has its own list on newer servers, and SugarTab leaves it alone. ViaNeoForgePlus [doesn't start with every build of NeoForge](https://github.com/castledking/SugarTab/blob/main/docs/compatibility.md#neoforge).
 
 Every version was played in the real game before it was listed here. See [what was tested](https://github.com/castledking/SugarTab/blob/main/docs/compatibility.md), and [what old Forge needs](https://github.com/castledking/SugarTab/blob/main/docs/compatibility.md#old-forge) on 1.1–1.2.4, 1.6.4 and 1.7.2.
 

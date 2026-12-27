@@ -11,7 +11,7 @@ const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const config = JSON.parse(read('../src/spigot-resource-ids.json')).SugarTab;
 const workflow = read('../../.github/workflows/plugin-release.yml');
 
-const loaders = ['babric', 'forge', 'legacy-fabric', 'quilt', 'ornithe'];
+const loaders = ['neoforge', 'fabric', 'babric', 'forge', 'legacy-fabric', 'quilt', 'ornithe'];
 // What the workflow stages in release-assets, with the companion plugin that only GitHub gets.
 const jars = [...loaders, 'bukkit'].map(loader => `/runner/release-assets/sugartab-1.0.0+${loader}.jar`);
 // CurseForge has tags for these Betas only.
@@ -27,7 +27,9 @@ test('SugarTab publishes one Modrinth version per loader, each with its own jar'
     assert.equal(metadata.version, `1.0.0+${loaders[index]}`);
     assert.equal(metadata.name, `SugarTab 1.0.0+${loaders[index]}`);
     assert.equal(metadata.environment, 'client_only');
-    assert.deepEqual(metadata.dependencies, []);
+    // The new clients only have something to complete on servers that these mods let them join.
+    assert.deepEqual(metadata.dependencies.filter(dependency => dependency.dependency_type === 'required').map(dependency => dependency.project_id),
+      { neoforge: ['PMtL44Ny'], fabric: ['rIC2XJV4'] }[loaders[index]] ?? []);
     assert.deepEqual(filterJarPaths(jars, project.asset_pattern, '1.0.0'), [jars[index]]);
     // Modrinth takes the full range at upload for these loaders, nothing has to be added later.
     assert.equal(planGameVersions(metadata).patchGameVersions, null);
@@ -35,8 +37,13 @@ test('SugarTab publishes one Modrinth version per loader, each with its own jar'
 });
 
 test('SugarTab lists each Minecraft version once and in order', () => {
-  const [babric, forge, legacyFabric, quilt, ornithe] = config.modrinth.map(entry => entry.game_versions);
-  assert.deepEqual([babric, forge, legacyFabric, quilt, ornithe].map(list => list.length), [1, 29, 34, 45, 78]);
+  const [neoforge, fabric, babric, forge, legacyFabric, quilt, ornithe] = config.modrinth.map(entry => entry.game_versions);
+  assert.deepEqual([neoforge, fabric, babric, forge, legacyFabric, quilt, ornithe].map(list => list.length), [4, 28, 1, 29, 34, 45, 78]);
+  assert.equal(new Set(fabric).size, 28);
+  assert.deepEqual([fabric[0], fabric.at(-1)], ['1.19.3', '26.4.1']);
+  assert.deepEqual(neoforge, fabric.filter(version => neoforge.includes(version)));
+  // ViaNeoForgePlus has no release for it.
+  assert.ok(!neoforge.includes('26.4'));
   assert.deepEqual(babric, ['b1.7.3']);
   assert.equal(ornithe[0], 'b1.0');
   for (const list of [babric, forge, legacyFabric, quilt]) {
@@ -51,7 +58,7 @@ test('SugarTab goes to a CurseForge Mods project with the versions and loaders i
   assert.equal(config.curseforge.project_id, 1907543);
   const uploads = planFileUploads(config.curseforge, catalog, jars, '1.0.0');
   assert.deepEqual(uploads.map(upload => upload.jarPath), jars.slice(0, -1));
-  assert.deepEqual(config.curseforge.files.map(file => file.loaders[0]), ['Fabric', 'Forge', 'Fabric', 'Quilt', 'Fabric']);
+  assert.deepEqual(config.curseforge.files.map(file => file.loaders[0]), ['NeoForge', 'Fabric', 'Fabric', 'Forge', 'Fabric', 'Quilt', 'Fabric']);
   config.curseforge.files.forEach((file, index) => {
     assert.deepEqual(file.game_versions, config.modrinth[index].game_versions
       .map(version => version.replace(/^b/, 'Beta '))

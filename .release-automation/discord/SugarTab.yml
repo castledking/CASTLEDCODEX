@@ -7,7 +7,7 @@ embed:
     url: "https://modrinth.com/mod/sugartab"
     icon_url: "https://castled.codes/assets/modrinth.png"
   title: "SugarTab 1.0.0"
-  description: "The command list of modern Minecraft on Beta 1.0 to 1.12.2. Type / and a list of commands and arguments opens, on Ornithe, Quilt, Legacy Fabric, Babric and Forge.\n\nIt works on any server. Get the one file for your loader, it covers every version that loader has."
+  description: "The command list of modern Minecraft on Beta 1.0 to 1.12.2. Type / and a list of commands and arguments opens, on Ornithe, Quilt, Legacy Fabric, Babric and Forge. New Fabric and NeoForge clients get it on servers before 1.13, through ViaFabricPlus and ViaNeoForgePlus.\n\nIt works on any server. Get the one file for your loader, it covers every version that loader has."
   color: 4170573
   thumbnail:
     url: "https://castled.codes/assets/sugartab.png"

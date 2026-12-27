@@ -135,7 +135,12 @@ staged under their own names with `SHA256SUMS.txt`:
 | `sugartab-<version>+legacy-fabric.jar` | yes | `legacy-fabric` | Fabric |
 | `sugartab-<version>+forge.jar` | yes | `forge` | Forge |
 | `sugartab-<version>+babric.jar` | yes | `babric` | Fabric |
+| `sugartab-<version>+fabric.jar` | yes | `fabric` | Fabric |
+| `sugartab-<version>+neoforge.jar` | yes | `neoforge` | NeoForge |
 | `sugartab-<version>+bukkit.jar` | yes | no | no |
+
+The Fabric and NeoForge jars are for new clients on servers before 1.13, so their Modrinth versions
+require ViaFabricPlus and ViaNeoForgePlus.
 
 The version is called `<version>+<loader>` on both pages. The build writes `build/release.json` with
 the Minecraft versions of each jar, and the release stops if the `modrinth` entries differ from it.
