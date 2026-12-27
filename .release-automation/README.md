@@ -106,7 +106,9 @@ Stall supports Spigot, Paper, Purpur and Folia; its loaders are `spigot`, `paper
 Stall is configured for every release destination. The existing Discord service maintains the pinned
 `#updates` message and delivers queued DMs. `discord-bot/projects.json` sets `global_send_version` to
 `1.0.1`: that version reaches all updates subscribers once, and later versions use only Stall
-subscriptions. No subscription selections are backfilled. Release insertion and audience enqueueing
+subscriptions. A project without that setting does the same with the first release the bot records for
+it, so a new project needs no configuration. That DM reads "New project: **Name** has released!", and
+later ones "**Name** has updated to". No subscription selections are backfilled. Release insertion and audience enqueueing
 share one SQLite transaction; duplicate events and duplicate project/version pairs are ignored.
 
 Modrinth's `environment` field is loader specific: Stall's Fabric entry sets

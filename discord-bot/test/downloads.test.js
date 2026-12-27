@@ -131,7 +131,7 @@ test('Pandora Enhanced uses its custom icon in the latest release line, subscrib
   assert.equal(dmEmbed.color, 0x3B82F6);
   assert.equal(
     dmEmbed.description,
-    '**Pandora Enhanced** has updated to [v4.1.0](https://github.com/castledking/PandoraLauncher-Enhanced/releases/tag/v4.1.0)',
+    'New project: **Pandora Enhanced** has released! [v4.1.0](https://github.com/castledking/PandoraLauncher-Enhanced/releases/tag/v4.1.0)',
   );
   assert.equal(dmEmbed.thumbnail.url, 'https://castled.codes/assets/pandora.png');
 });
@@ -176,14 +176,34 @@ test('Sugarcane appears in the download picker with its icon and is labelled by 
   assert.match(click.reply().content, /Sugarcane · Build 12/);
   assert.equal(click.reply().components[0].toJSON().components[0].url, 'https://castled.codes/sugarcane/downloads');
 
-  const dm = buildReleaseDmMessage({
+  const dm = version => buildReleaseDmMessage({
     project_id: 'sugarcane',
-    version: '12',
-    release_url: 'https://github.com/castledking/Sugarcane/releases/tag/build-12',
+    version,
+    release_url: `https://github.com/castledking/Sugarcane/releases/tag/build-${version}`,
     published_at: '2026-11-27T12:00:00Z',
-  });
+  }).embeds[0].toJSON().description;
   assert.equal(
-    dm.embeds[0].toJSON().description,
-    '**Sugarcane** has updated to [Build 12](https://github.com/castledking/Sugarcane/releases/tag/build-12)',
+    dm('12'),
+    'New project: **Sugarcane** has released! [Build 12](https://github.com/castledking/Sugarcane/releases/tag/build-12)',
   );
+  assert.equal(
+    dm('13'),
+    '**Sugarcane** has updated to [Build 13](https://github.com/castledking/Sugarcane/releases/tag/build-13)',
+  );
+});
+
+test('the first release of a project is announced as a new project, later ones as updates', () => {
+  const tag = version => `https://github.com/castledking/SugarTab/releases/tag/v${version}`;
+  const record = version => stmts.insertRelease.run(
+    `SugarTab-v${version}`, 'sugartab', version, `SugarTab ${version}`, '', tag(version), tag(version), '2026-12-26T00:00:00Z');
+  const dm = version => buildReleaseDmMessage({
+    project_id: 'sugartab', version, release_url: tag(version), published_at: '2026-12-26T00:00:00Z',
+  }).embeds[0].toJSON().description;
+
+  record('1.0.0');
+  assert.equal(dm('1.0.0'), `New project: **SugarTab** has released! [v1.0.0](${tag('1.0.0')})`);
+  record('1.0.1');
+  assert.equal(dm('1.0.1'), `**SugarTab** has updated to [v1.0.1](${tag('1.0.1')})`);
+  // A message about the first release that is still waiting keeps its text.
+  assert.equal(dm('1.0.0'), `New project: **SugarTab** has released! [v1.0.0](${tag('1.0.0')})`);
 });

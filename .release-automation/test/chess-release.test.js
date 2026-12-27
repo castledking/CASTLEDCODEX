@@ -114,12 +114,12 @@ test('Chess Discord notifications use canonical Modrinth links', () => {
     discordServer,
     /await syncRoleSubscribers\(client, p\.projectId\);/,
   );
-  // An inaugural release can be broadcast to every subscriber when the project pins
-  // global_send_version to that version; everything else still goes to the project's own
-  // subscribers. Both branches must exist or the override is either missing or permanent.
+  // An inaugural release is broadcast to everyone who follows a project: the first one recorded,
+  // or the one the project pins with global_send_version. Everything else still goes to the
+  // project's own subscribers. Both branches must exist or the broadcast is either missing or permanent.
   const queue = readFileSync(new URL('../../discord-bot/src/release-queue.js', import.meta.url), 'utf8');
   assert.match(discordServer, /enqueueRelease\(p, projectCfg\?\.global_send_version\)/);
-  assert.match(queue, /globalSendVersion === release\.version/);
+  assert.match(queue, /globalSendVersion === version/);
   assert.match(queue, /if \(broadcast\) \{[\s\S]*enqueueAllSubscribers\.run\(release\.eventId\)/);
   assert.match(queue, /\} else \{[\s\S]*enqueueProjectSubscribers\.run\(release\.eventId, release\.projectId\)/);
   assert.match(discordReleaseMessage, /if \(!message\.pinned\) \{[\s\S]*await message\.pin\(\)/);

@@ -182,12 +182,23 @@ const stmts = {
     UPDATE releases SET status = 'processed', processed_at = datetime('now') WHERE event_id = ?
   `),
 
-  // Every user who subscribed to updates at all, regardless of which projects they picked.
-  // Used for a project's inaugural release, where the audience is everyone rather than
-  // whoever had already selected the project before it existed.
+  // Everyone who follows at least one project, whichever it is. Used for a project's inaugural
+  // release, where the audience is everyone rather than whoever had already selected the project
+  // before it existed. The project selections decide, not global_subscriptions: the picker does
+  // not write there, and someone who deselected everything was told they get no more DMs.
   enqueueAllSubscribers: db.prepare(`
     INSERT OR IGNORE INTO delivery_jobs (event_id, user_id)
-    SELECT ?, user_id FROM global_subscriptions
+    SELECT DISTINCT ?, user_id FROM user_subscriptions
+  `),
+
+  // Rows are only ever added, so the row order is the order in which releases were announced.
+  hasEarlierRelease: db.prepare(`
+    SELECT 1 FROM releases
+    WHERE project_id = @projectId
+      AND rowid < COALESCE(
+        (SELECT rowid FROM releases WHERE project_id = @projectId AND version = @version),
+        9223372036854775807)
+    LIMIT 1
   `),
 
   nextDeliveryJobs: db.prepare(`

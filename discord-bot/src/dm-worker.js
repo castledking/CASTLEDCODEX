@@ -2,6 +2,7 @@ import { EmbedBuilder } from 'discord.js';
 import { stmts } from './db.js';
 import { projects } from './config.js';
 import { formatProjectVersion } from './downloads.js';
+import { isInauguralRelease } from './release-queue.js';
 
 let discordClient = null;
 const MAX_RETRIES = 3;
@@ -51,13 +52,15 @@ export function buildReleaseDmMessage(release) {
     : (projectConfig?.color ?? DEFAULT_DM_COLOR);
   const notesUrl = projectConfig?.notes_url?.replace('{version}', release.version) || release.release_url;
 
+  const versionName = formatProjectVersion(projectConfig, release.version);
+  const versionLink = notesUrl ? `[${versionName}](${notesUrl})` : versionName;
+  const inaugural = isInauguralRelease(release.project_id, release.version, projectConfig?.global_send_version);
+
   const embed = new EmbedBuilder()
     .setColor(color)
-    .setDescription(
-      notesUrl
-        ? `**${projectName}** has updated to [${formatProjectVersion(projectConfig, release.version)}](${notesUrl})`
-        : `**${projectName}** has updated to ${formatProjectVersion(projectConfig, release.version)}`,
-    )
+    .setDescription(inaugural
+      ? `New project: **${projectName}** has released! ${versionLink}`
+      : `**${projectName}** has updated to ${versionLink}`)
     .setTimestamp(new Date(release.published_at));
 
   if (avatarUrl) embed.setThumbnail(avatarUrl);

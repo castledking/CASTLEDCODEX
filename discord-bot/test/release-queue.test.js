@@ -59,3 +59,28 @@ test('Pandora Enhanced 4.1.0 broadcasts once; subsequent releases target pandora
   assert.equal(enqueueRelease(next, projects.pandora.global_send_version).broadcast, false);
   assert.deepEqual(audience(next.eventId), ['pandora-fan']);
 });
+
+test('the first release of a project reaches everyone who follows any project, without configuration', () => {
+  assert.equal(projects.sugartab.global_send_version, undefined);
+  // Chose projects in the picker, which writes no global row.
+  stmts.subscribeProject.run('picker-only', 'crowbar');
+  // Deselected everything in the picker and was told that no more DMs come.
+  stmts.subscribe.run('opted-out');
+  const sugartab = version => ({
+    ...release(version, `SugarTab-v${version}`), projectId: 'sugartab', title: `SugarTab ${version}`,
+  });
+  assert.equal(enqueueRelease(sugartab('1.0.0'), undefined).broadcast, true);
+  assert.deepEqual(audience('SugarTab-v1.0.0'), ['other-project', 'pandora-fan', 'picker-only', 'stall-fan']);
+  assert.equal(enqueueRelease({ ...sugartab('1.0.0'), eventId: 'again' }, undefined).duplicate, true);
+
+  stmts.subscribeProject.run('stall-fan', 'sugartab');
+  assert.equal(enqueueRelease(sugartab('1.0.1'), undefined).broadcast, false);
+  assert.deepEqual(audience('SugarTab-v1.0.1'), ['stall-fan']);
+});
+
+test('a project pinned to a later version does not announce the first recorded one to everyone', () => {
+  const karasu = version => ({ ...release(version, `Karasu-v${version}`), projectId: 'karasu' });
+  assert.equal(enqueueRelease(karasu('0.9.0'), '1.0.0').broadcast, false);
+  assert.equal(enqueueRelease(karasu('1.0.0'), '1.0.0').broadcast, true);
+  assert.equal(enqueueRelease(karasu('1.0.1'), '1.0.0').broadcast, false);
+});

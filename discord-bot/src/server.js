@@ -120,16 +120,17 @@ export function startServer(client) {
     // Updates role before enqueueing so its first release reaches those subscribers too.
     await syncRoleSubscribers(client, p.projectId);
 
-    // An inaugural release goes to everyone who subscribes to updates, not just the people who
+    // An inaugural release goes to everyone who follows any project, not just the people who
     // already had this project selected. Otherwise the first release of a plugin skips exactly
     // the subscribers who curate their selection, which is the opposite of what a first release
-    // is for. Opt in per project with global_send_version, which is a single version so the
-    // override is spent after one release rather than becoming the project's permanent rule.
+    // is for. That is the first release recorded for the project, unless global_send_version
+    // names another one: a single version, so the override is spent after one release rather
+    // than becoming the project's permanent rule.
     const projectCfg = projects[p.projectId];
     const queued = enqueueRelease(p, projectCfg?.global_send_version);
     if (!queued.accepted) return res.status(200).json(queued);
     if (queued.broadcast) {
-      console.log(`[Release] ${p.projectId} v${p.version} is its global_send_version: notifying all subscribers`);
+      console.log(`[Release] ${p.projectId} v${p.version} is its first announced release: notifying all subscribers`);
     }
 
     res.status(202).json(queued);
