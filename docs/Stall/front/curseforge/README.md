@@ -2,7 +2,13 @@
 
 ## <p style="text-align: center;">Physical player shops for Minecraft servers, with no client mod</p>
 
-[![Discord](https://img.shields.io/badge/Discord-Community-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com/invite/pCKdCX6nYr) [![GitHub Repository](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github)](https://github.com/castledking/Stall) [![GitHub Issues](https://img.shields.io/badge/GitHub-Issues-181717?style=for-the-badge&logo=github)](https://github.com/castledking/Stall/issues) [![GitHub Wiki](https://img.shields.io/badge/GitHub-Wiki-181717?style=for-the-badge&logo=github)](https://github.com/castledking/Stall/wiki)
+<p style="text-align: center;">
+  <a href="https://castled.codes/sugarcane/"><img alt="Try Sugarcane" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/sugarcane.png"></a>
+  <a href="https://github.com/castledking/Stall/wiki"><img alt="Read the Wiki" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/wiki.png"></a>
+  <a href="https://discord.gg/D6CeVTtJpF"><img alt="Chat with us on Discord" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/discord.png"></a>
+  <br>
+  <a href="https://github.com/castledking/Stall">Source code</a> · <a href="https://github.com/castledking/Stall/issues">Report an issue</a>
+</p>
 
 Stall is a player shop system for Fabric dedicated servers on Minecraft 26.1.2, 26.2, 26.3, 26.4 and 26.4.1. Players turn an ordinary barrel, chest or shulker box into a shop, stock it with items, and set up trades that other players buy with a click. Shops are real blocks with real stock, and players on a vanilla client need nothing installed: Stall runs entirely on the server.
 
@@ -95,7 +101,7 @@ Players without a `stall.limit` tier can own 3 shops.
 *   [Documentation](https://github.com/castledking/Stall/wiki)
 *   [Source and full README](https://github.com/castledking/Stall)
 *   [Issue Tracker](https://github.com/castledking/Stall/issues)
-*   [Discord](https://discord.com/invite/pCKdCX6nYr)
+*   [Discord](https://discord.gg/D6CeVTtJpF)
 *   [castled.codes](https://castled.codes)
 
 Large barrels use one vanilla 54-slot menu: 27 ordinary slots and 27 attached slots. Hoppers and comparators see only the ordinary slots. Empty the extra slots before `/stall remove`, uninstalling Stall, or moving a world between Fabric and Spigot/Paper; breaking the barrel drops its extra items.

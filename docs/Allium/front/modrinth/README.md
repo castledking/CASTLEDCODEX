@@ -1,10 +1,11 @@
 <p align="center"><a href="https://github.com/castledking/Allium/wiki"><img alt="Allium" src="https://castled.codes/assets/alliumv2-banner.png" width="640"></a></p>
 
 <p align="center">
-  <a href="https://modrinth.com/plugin/allium-essentials/versions"><img alt="Download" src="https://img.shields.io/badge/Download-All%20platforms-1BD96A?style=for-the-badge&logo=modrinth&logoColor=white"></a>
-  <a href="https://github.com/castledking/Allium/wiki"><img alt="Wiki" src="https://img.shields.io/badge/Wiki-Docs%20%26%20FAQ-7C4DFF?style=for-the-badge&logo=gitbook&logoColor=white"></a>
-  <a href="https://discord.gg/D6CeVTtJpF"><img alt="Discord" src="https://img.shields.io/badge/Discord-Support-5865F2?style=for-the-badge&logo=discord&logoColor=white"></a>
-  <a href="https://castled.codes"><img alt="CASTLED CODEX" src="https://castled.codes/assets/logo-banner.png" width="140" height="35"></a>
+  <a href="https://castled.codes/sugarcane/"><img alt="Try Sugarcane" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/sugarcane@2x.png" width="176" height="48"></a>
+  <a href="https://github.com/castledking/Allium/wiki"><img alt="Read the Wiki" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/wiki@2x.png" width="176" height="48"></a>
+  <a href="https://discord.gg/D6CeVTtJpF"><img alt="Chat with us on Discord" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/discord@2x.png" width="252" height="48"></a>
+  <br>
+  <a href="https://modrinth.com/plugin/allium-essentials/versions">All downloads</a> · <a href="https://castled.codes">CASTLED CODEX</a>
 </p>
 
 ## About Allium
@@ -46,7 +47,9 @@ Allium works with Vault, LuckPerms, PlaceholderAPI, PacketEvents, DiscordSRV, Ne
 
 Need help? Join the Discord for support and development updates, or read the [wiki](https://github.com/castledking/Allium/wiki).
 
-<p align="center"><a href="https://discord.gg/D6CeVTtJpF"><img alt="Join on Discord" src="https://img.shields.io/badge/Join%20on%20Discord-Community%20support-5865F2?style=for-the-badge&logo=discord&logoColor=white"></a></p>
+<p align="center">
+  <a href="https://discord.gg/D6CeVTtJpF"><img alt="Chat with us on Discord" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/discord@2x.png" width="252" height="48"></a>
+</p>
 
 Report bugs and request features on the [issue tracker](https://github.com/castledking/Allium/issues). Please search existing issues first. The [README](https://github.com/castledking/Allium/blob/master/README.md) has the full feature reference.
 

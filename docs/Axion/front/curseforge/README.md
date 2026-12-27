@@ -2,7 +2,13 @@
 
 ## <p style="text-align: center;">The hotbar-driven building toolkit for Minecraft — live in-world previews, terrain editing, and multiplayer-ready edits</p>
 
-[![Discord](https://img.shields.io/badge/Discord-Community-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com/invite/pCKdCX6nYr) [![GitHub Repository](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github)](https://github.com/castledking/Axion) [![GitHub Issues](https://img.shields.io/badge/GitHub-Issues-181717?style=for-the-badge&logo=github)](https://github.com/castledking/Axion/issues) [![GitHub Wiki](https://img.shields.io/badge/GitHub-Wiki-181717?style=for-the-badge&logo=github)](https://github.com/castledking/Axion/wiki) [![CurseForge](https://img.shields.io/badge/CurseForge-Project-6441A4?style=for-the-badge&logo=curseforge&logoColor=white)](https://www.curseforge.com/minecraft/mc-mods) [![License](https://img.shields.io/badge/License-GPL--3.0-007EC6?style=for-the-badge)](https://github.com/castledking/Axion/blob/main/LICENSE)
+<p style="text-align: center;">
+  <a href="https://castled.codes/sugarcane/"><img alt="Try Sugarcane" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/sugarcane.png"></a>
+  <a href="https://codeberg.org/castledking/Axion#user-content-installation"><img alt="Read the Wiki" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/wiki.png"></a>
+  <a href="https://discord.gg/D6CeVTtJpF"><img alt="Chat with us on Discord" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/discord.png"></a>
+  <br>
+  <a href="https://codeberg.org/castledking/Axion">Source code</a> · <a href="https://codeberg.org/castledking/Axion/issues">Report an issue</a> · <a href="https://www.curseforge.com/minecraft/mc-mods">CurseForge</a> · <a href="https://codeberg.org/castledking/Axion/src/branch/main/LICENSE">GPL-3.0</a>
+</p>
 
 **Axion** is an open-source Minecraft building toolkit. The mod provides hotbar-driven editing tools and live in-world previews; the matching **Paper** plugin applies and validates those edits on multiplayer servers. Axion ships for both **Fabric** and **NeoForge**, so pick the edition that matches your loader.
 
@@ -89,7 +95,7 @@ For usage instructions, see the official [Axion Wiki](https://github.com/castled
 *   [📖 Wiki](https://github.com/castledking/Axion/wiki) - Learn how Axion works. Contains answers to most questions.
 *   [Issue Tracker](https://github.com/castledking/Axion/issues) - Report problems or bugs on the issue tracker. Check if someone else reported your issue before posting.
 *   [GitHub Discussions](https://github.com/castledking/Axion/discussions) - New ideas, feature requests, or other general discussions.
-*   [Discord Community](https://discord.com/invite/pCKdCX6nYr)
+*   [Discord Community](https://discord.gg/D6CeVTtJpF)
 
 ## Companion Plugin
 

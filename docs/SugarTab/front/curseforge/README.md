@@ -1,6 +1,12 @@
 ![SugarTab](https://castled.codes/assets/sugartab-banner.png?v=1)
 
-[![Discord](https://img.shields.io/badge/Discord-Community-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com/invite/pCKdCX6nYr) [![GitHub Repository](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github)](https://github.com/castledking/SugarTab)
+<p style="text-align: center;">
+  <a href="https://castled.codes/sugarcane/"><img alt="Try Sugarcane" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/sugarcane.png"></a>
+  <a href="https://github.com/castledking/SugarTab/wiki"><img alt="Read the Wiki" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/wiki.png"></a>
+  <a href="https://discord.gg/D6CeVTtJpF"><img alt="Chat with us on Discord" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/discord.png"></a>
+  <br>
+  <a href="https://github.com/castledking/SugarTab">Source code</a>
+</p>
 
 SugarTab brings the command completion of modern Minecraft to old versions. Type `/` and a list opens, the way it has since 1.13, on clients from Beta 1.0 to 1.12.2. New Fabric and NeoForge clients get it too, when they join a server from before 1.13.
 
@@ -53,4 +59,4 @@ Every version was played in the real game before it was listed here. See [what w
 
 ## Questions
 
-Ask in [Discord](https://discord.com/invite/pCKdCX6nYr).
+Ask in [Discord](https://discord.gg/D6CeVTtJpF).

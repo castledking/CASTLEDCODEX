@@ -2,7 +2,13 @@
 
 ## <p style="text-align: center;">1,098 building pieces for Paper servers — join with a vanilla client</p>
 
-[![Discord](https://img.shields.io/badge/Discord-Community-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com/invite/pCKdCX6nYr) [![GitHub Repository](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github)](https://github.com/castledking/Cinchs_Missing_Blocks_Paperized) [![GitHub Issues](https://img.shields.io/badge/GitHub-Issues-181717?style=for-the-badge&logo=github)](https://github.com/castledking/Cinchs_Missing_Blocks_Paperized/issues) [![GitHub Wiki](https://img.shields.io/badge/GitHub-Wiki-181717?style=for-the-badge&logo=github)](https://github.com/castledking/Cinchs_Missing_Blocks_Paperized/wiki)
+<p style="text-align: center;">
+  <a href="https://castled.codes/sugarcane/"><img alt="Try Sugarcane" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/sugarcane.png"></a>
+  <a href="https://github.com/castledking/Cinchs_Missing_Blocks_Paperized/wiki"><img alt="Read the Wiki" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/wiki.png"></a>
+  <a href="https://discord.gg/D6CeVTtJpF"><img alt="Chat with us on Discord" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/discord.png"></a>
+  <br>
+  <a href="https://github.com/castledking/Cinchs_Missing_Blocks_Paperized">Source code</a> · <a href="https://github.com/castledking/Cinchs_Missing_Blocks_Paperized/issues">Report an issue</a>
+</p>
 
 **Cinch's Missing Blocks — Paperized** ports the [*Cinch's Missing Blocks*](https://modrinth.com/mod/cinchs-missing-blocks) mod to Paper servers. It ships as a **CraftEngine** pack plus a small companion plugin, so players join with a **completely vanilla client** — no mod, no loader, no side-loader. The server sends the resource pack and that's the whole install.
 
@@ -179,7 +185,7 @@ For usage instructions, see the official [CMB Paperized Documentation](https://g
 
 *   [📖 Documentation](https://github.com/castledking/Cinchs_Missing_Blocks_Paperized/wiki) — Learn how CMB Paperized works. Contains answers to most questions.
 *   [Issue Tracker](https://github.com/castledking/Cinchs_Missing_Blocks_Paperized/issues) — Report problems or bugs. Check if someone else reported your issue before posting.
-*   [Discord Community](https://discord.com/invite/pCKdCX6nYr)
+*   [Discord Community](https://discord.gg/D6CeVTtJpF)
 
 ## Upstream Mod
 

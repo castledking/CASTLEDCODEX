@@ -2,7 +2,13 @@
 
 ## <p style="text-align: center;">Readable player locator bar for Minecraft — Fabric and NeoForge</p>
 
-[![Discord](https://img.shields.io/badge/Discord-Community-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com/invite/pCKdCX6nYr) [![GitHub Repository](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github)](https://github.com/castledking/CrowBar) [![GitHub Issues](https://img.shields.io/badge/GitHub-Issues-181717?style=for-the-badge&logo=github)](https://github.com/castledking/CrowBar/issues) [![GitHub Wiki](https://img.shields.io/badge/GitHub-Wiki-181717?style=for-the-badge&logo=github)](https://github.com/castledking/CrowBar/wiki)
+<p style="text-align: center;">
+  <a href="https://castled.codes/sugarcane/"><img alt="Try Sugarcane" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/sugarcane.png"></a>
+  <a href="https://github.com/castledking/CrowBar/wiki"><img alt="Read the Wiki" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/wiki.png"></a>
+  <a href="https://discord.gg/D6CeVTtJpF"><img alt="Chat with us on Discord" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/discord.png"></a>
+  <br>
+  <a href="https://github.com/castledking/CrowBar">Source code</a> · <a href="https://github.com/castledking/CrowBar/issues">Report an issue</a>
+</p>
 
 CrowBar extends the vanilla locator bar with readable player name tags, skin markers, distance text, team-colored dots, and a self-view capture mode. On Minecraft 1.21–1.21.5, which have no locator bar, it draws the same markers over the experience bar. CrowBar runs on your client; other players do not need the mod. An optional server plugin or Allium can share player positions beyond the server's tracking range, especially on 1.21–1.21.5.
 
@@ -70,7 +76,7 @@ For usage instructions, see the official [CrowBar Wiki](https://github.com/castl
 
 *   [📖 Documentation](https://github.com/castledking/CrowBar/wiki) — Learn how CrowBar works. Contains answers to most questions.
 *   [Issue Tracker](https://github.com/castledking/CrowBar/issues) — Report problems or bugs. Check if someone else reported your issue before posting.
-*   [Discord Community](https://discord.com/invite/pCKdCX6nYr)
+*   [Discord Community](https://discord.gg/D6CeVTtJpF)
 
 ## Allium Essentials
 

@@ -1,10 +1,11 @@
 [![CrowBar](https://repository-images.githubusercontent.com/1249648986/542059ea-789c-4ee7-a7b5-349840df05ee)](https://github.com/castledking/CrowBar)
 
 <p align="center">
-  <a href="https://discord.com/invite/pCKdCX6nYr"><img alt="Discord" src="https://img.shields.io/badge/Discord-Community-5865F2?style=for-the-badge&logo=discord&logoColor=white"></a>
-  <a href="https://github.com/castledking/CrowBar/issues"><img alt="GitHub Issues" src="https://img.shields.io/badge/GitHub-Issues-181717?style=for-the-badge&logo=github"></a>
-  <a href="https://github.com/castledking/CrowBar/wiki"><img alt="Wiki" src="https://img.shields.io/badge/GitHub-Wiki-181717?style=for-the-badge&logo=github"></a>
-  <a href="https://castled.codes"><img alt="CASTLED CODEX" src="https://castled.codes/assets/logo-banner.png" width="140" height="35"></a>
+  <a href="https://castled.codes/sugarcane/"><img alt="Try Sugarcane" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/sugarcane@2x.png" width="176" height="48"></a>
+  <a href="https://github.com/castledking/CrowBar/wiki"><img alt="Read the Wiki" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/wiki@2x.png" width="176" height="48"></a>
+  <a href="https://discord.gg/D6CeVTtJpF"><img alt="Chat with us on Discord" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/discord@2x.png" width="252" height="48"></a>
+  <br>
+  <a href="https://github.com/castledking/CrowBar/issues">Report an issue</a> · <a href="https://castled.codes">CASTLED CODEX</a>
 </p>
 
 CrowBar is a client mod for Minecraft 1.21–1.21.11 and 26.1–26.4.1 that extends the locator bar with readable player name tags, skin markers, distance text, team-colored dots, and a self-view capture mode. On 1.21-1.21.5, which have no locator bar, it draws the same markers over the experience bar. One **CrowBar.jar** works on Fabric and NeoForge clients and as a Bukkit server plugin.
@@ -80,9 +81,7 @@ That lets CrowBar keep rendering players who are hidden, sneaking, invisible, or
 
 Without Allium, CrowBar falls back to normal client-visible players, including LAN and integrated-server sessions.
 
-<p>
-  <a href="https://modrinth.com/plugin/allium-essentials#download"><img alt="Download Allium on Modrinth" src="https://img.shields.io/badge/Download%20Allium-Modrinth-00AF5C?style=for-the-badge&logo=modrinth&logoColor=white"></a>
-</p>
+[Download Allium on Modrinth](https://modrinth.com/plugin/allium-essentials#download)
 
 ## GPX-CrowBar
 

@@ -5,9 +5,11 @@
 <h3 align="center">Complete timed chess matches in Minecraft's native Paper dialog UI</h3>
 
 <p align="center">
-  <a href="https://discord.com/invite/pCKdCX6nYr"><img src="https://img.shields.io/badge/Discord-Community-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord community"></a>
-  <a href="https://github.com/castledking/Chess"><img src="https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github" alt="GitHub repository"></a>
-  <a href="https://github.com/castledking/Chess/issues"><img src="https://img.shields.io/badge/GitHub-Issues-181717?style=for-the-badge&logo=github" alt="GitHub issues"></a>
+  <a href="https://castled.codes/sugarcane/"><img alt="Try Sugarcane" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/sugarcane@2x.png" width="176" height="48"></a>
+  <a href="https://github.com/castledking/Chess#installation"><img alt="Read the Wiki" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/wiki@2x.png" width="176" height="48"></a>
+  <a href="https://discord.gg/D6CeVTtJpF"><img alt="Chat with us on Discord" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/discord@2x.png" width="252" height="48"></a>
+  <br>
+  <a href="https://github.com/castledking/Chess">Source code</a> · <a href="https://github.com/castledking/Chess/issues">Report an issue</a>
 </p>
 
 Chess turns Paper's native dialog system into a live, clickable 8x8 board. Challenge another
@@ -75,4 +77,4 @@ All players can use Chess; version 1.0.0 has no permission nodes.
 
 - [GitHub repository](https://github.com/castledking/Chess)
 - [Issue tracker](https://github.com/castledking/Chess/issues)
-- [Discord community](https://discord.com/invite/pCKdCX6nYr)
+- [Discord community](https://discord.gg/D6CeVTtJpF)

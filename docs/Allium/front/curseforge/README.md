@@ -2,7 +2,13 @@
 
 ## <p style="text-align: center;">The essentials suite for Minecraft servers — 200 commands in one plugin</p>
 
-[![Discord](https://img.shields.io/badge/Discord-Support-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/D6CeVTtJpF) [![GitHub Repository](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github)](https://github.com/castledking/Allium) [![GitHub Issues](https://img.shields.io/badge/GitHub-Issues-181717?style=for-the-badge&logo=github)](https://github.com/castledking/Allium/issues) [![GitHub Wiki](https://img.shields.io/badge/GitHub-Wiki-181717?style=for-the-badge&logo=github)](https://github.com/castledking/Allium/wiki)
+<p style="text-align: center;">
+  <a href="https://castled.codes/sugarcane/"><img alt="Try Sugarcane" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/sugarcane.png"></a>
+  <a href="https://github.com/castledking/Allium/wiki"><img alt="Read the Wiki" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/wiki.png"></a>
+  <a href="https://discord.gg/D6CeVTtJpF"><img alt="Chat with us on Discord" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/discord.png"></a>
+  <br>
+  <a href="https://github.com/castledking/Allium">Source code</a> · <a href="https://github.com/castledking/Allium/issues">Report an issue</a>
+</p>
 
 ***
 
@@ -45,7 +51,9 @@ Allium works with Vault, LuckPerms, PlaceholderAPI, PacketEvents, DiscordSRV, Ne
 
 Need help? Join the [Discord](https://discord.gg/D6CeVTtJpF) for support and development updates, or read the [wiki](https://github.com/castledking/Allium/wiki).
 
-[![Join on Discord](https://img.shields.io/badge/Join%20on%20Discord-Community%20support-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/D6CeVTtJpF)
+<p style="text-align: center;">
+  <a href="https://discord.gg/D6CeVTtJpF"><img alt="Chat with us on Discord" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/discord.png"></a>
+</p>
 
 Report bugs and request features on the [issue tracker](https://github.com/castledking/Allium/issues). Please search existing issues first. The [README](https://github.com/castledking/Allium/blob/master/README.md) has the full feature reference.
 

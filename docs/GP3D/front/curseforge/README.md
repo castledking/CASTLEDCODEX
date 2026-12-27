@@ -1,6 +1,12 @@
 ![GriefPrevention3D](https://repository-images.githubusercontent.com/1022939485/9479cc6a-2fd9-43b4-80bb-f5cc3984e0a4)
 
-[![Download all platforms](<https://img.shields.io/badge/Download-All platforms-1BD96A?style=for-the-badge&logo=modrinth&logoColor=white>)](https://modrinth.com/plugin/griefprevention-3d/versions) [![Wiki docs and FAQ](<https://img.shields.io/badge/Wiki-Docs & FAQ-0F9B93?style=for-the-badge&logo=gitbook&logoColor=white>)](https://github.com/castledking/GriefPrevention3D/wiki) [![Browse addons](https://img.shields.io/badge/Addons-Browse-6E40C9?style=for-the-badge&logo=github&logoColor=white)](https://github.com/GriefPrevention/GriefPrevention/discussions/categories/addons) [![Discord community](https://img.shields.io/badge/Discord-Community-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/D6CeVTtJpF)
+<p style="text-align: center;">
+  <a href="https://castled.codes/sugarcane/"><img alt="Try Sugarcane" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/sugarcane.png"></a>
+  <a href="https://github.com/castledking/GriefPrevention3D/wiki"><img alt="Read the Wiki" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/wiki.png"></a>
+  <a href="https://discord.gg/D6CeVTtJpF"><img alt="Chat with us on Discord" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/discord.png"></a>
+  <br>
+  <a href="https://modrinth.com/plugin/griefprevention-3d/versions">All downloads</a> · <a href="https://github.com/GriefPrevention/GriefPrevention/discussions/categories/addons">Browse addons</a>
+</p>
 
 Stop _responding_ to grief and prevent it instead. GriefPrevention stops grief before it starts automatically without any effort from administrators, and with very little (self service) effort from players.
 
@@ -155,7 +161,7 @@ For usage instructions, see the official [GriefPrevention3D Documentation](https
 *   [📖 Documentation](https://github.com/castledking/GriefPrevention3D/wiki) - Learn how GriefPrevention3D works. Contains answers to most questions.
 *   [Issue Tracker](https://github.com/castledking/GriefPrevention3D/issues) - Report problems or bugs on the issue tracker. Check if someone else reported your issue before posting.
 *   [GitHub Discussions](https://github.com/castledking/GriefPrevention3D/discussions) - New ideas, feature requests, or other general discussions.
-*   [Discord Community](https://discord.com/invite/pCKdCX6nYr)
+*   [Discord Community](https://discord.gg/D6CeVTtJpF)
 
 ## Original Plugin
 

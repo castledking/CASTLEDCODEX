@@ -2,7 +2,13 @@
 
 ## <p style="text-align: center;">Turns you into a crow — inspired by Itachi</p>
 
-[![Discord](https://img.shields.io/badge/Discord-Community-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.com/invite/pCKdCX6nYr) [![GitHub Repository](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github)](https://github.com/castledking/Karasu) [![GitHub Issues](https://img.shields.io/badge/GitHub-Issues-181717?style=for-the-badge&logo=github)](https://github.com/castledking/Karasu/issues)
+<p style="text-align: center;">
+  <a href="https://castled.codes/sugarcane/"><img alt="Try Sugarcane" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/sugarcane.png"></a>
+  <a href="https://github.com/castledking/Karasu#commands"><img alt="Read the Wiki" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/wiki.png"></a>
+  <a href="https://discord.gg/D6CeVTtJpF"><img alt="Chat with us on Discord" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/discord.png"></a>
+  <br>
+  <a href="https://github.com/castledking/Karasu">Source code</a> · <a href="https://github.com/castledking/Karasu/issues">Report an issue</a>
+</p>
 
 Walk, sprint, sneak and fly as a crow. Every time you teleport, the crowd that scatters arrives as crows instead of a puff of particles.
 
@@ -47,4 +53,4 @@ Both a perched and a flying crow are included. Restart the server, or reload Bet
 ## Support
 
 *   [GitHub Issues](https://github.com/castledking/Karasu/issues) - Report problems and bugs here. Check if someone else reported yours first.
-*   [Discord Community](https://discord.com/invite/pCKdCX6nYr) - Questions and support.
+*   [Discord Community](https://discord.gg/D6CeVTtJpF) - Questions and support.

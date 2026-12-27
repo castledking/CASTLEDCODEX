@@ -1,9 +1,11 @@
 [![Karasu](https://repository-images.githubusercontent.com/1365630070/a55aec66-ac3b-40f5-acf2-496150f7af8f)](https://github.com/castledking/Karasu)
 
 <p align="center">
-  <a href="https://discord.com/invite/pCKdCX6nYr"><img alt="Discord" src="https://img.shields.io/badge/Discord-Community-5865F2?style=for-the-badge&logo=discord&logoColor=white"></a>
-  <a href="https://github.com/castledking/Karasu/issues"><img alt="GitHub Issues" src="https://img.shields.io/badge/GitHub-Issues-181717?style=for-the-badge&logo=github"></a>
-  <a href="https://castled.codes"><img alt="CASTLED CODEX" src="https://castled.codes/assets/logo-banner.png" width="140" height="35"></a>
+  <a href="https://castled.codes/sugarcane/"><img alt="Try Sugarcane" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/sugarcane@2x.png" width="176" height="48"></a>
+  <a href="https://github.com/castledking/Karasu#commands"><img alt="Read the Wiki" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/wiki@2x.png" width="176" height="48"></a>
+  <a href="https://discord.gg/D6CeVTtJpF"><img alt="Chat with us on Discord" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/discord@2x.png" width="252" height="48"></a>
+  <br>
+  <a href="https://github.com/castledking/Karasu/issues">Report an issue</a> · <a href="https://castled.codes">CASTLED CODEX</a>
 </p>
 
 Karasu turns you into a crow. Walk, sprint, sneak and fly, and the crowd that scatters when you teleport arrives as crows instead of a puff of particles.
@@ -56,6 +58,4 @@ Both a perched and a flying crow are included. Restart the server, or reload Bet
 
 Commands live under `/karasu`, including `/karasu reload` and `/karasu debug` for checking which model engine is active.
 
-<p>
-  <a href="https://modrinth.com/plugin/karasu"><img alt="Karasu on Modrinth" src="https://img.shields.io/badge/Modrinth-00AF5C?style=for-the-badge&logo=modrinth&logoColor=white"></a>
-</p>
+[Download Karasu on GitHub](https://github.com/castledking/Karasu/releases/latest)
