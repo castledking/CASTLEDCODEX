@@ -52,7 +52,7 @@ Automatic suggestions can send the text up to your cursor to the server before y
 | [Fabric](https://fabricmc.net) | Every release from 1.19.3 to 26.4.1 |
 | [NeoForge](https://neoforged.net) | 26.1.2, 26.2, 26.3, 26.4.1 |
 
-**Fabric and NeoForge are for new clients on old servers.** They need [ViaFabricPlus](https://modrinth.com/mod/viafabricplus) or [ViaNeoForgePlus](https://modrinth.com/mod/vianeoforgeplus), which let you join servers before 1.13. The game has its own list on newer servers, and SugarTab leaves it alone. ViaNeoForgePlus [doesn't start with every build of NeoForge](https://github.com/castledking/SugarTab/blob/main/docs/compatibility.md#neoforge).
+**Fabric and NeoForge are for new clients on old servers.** On Fabric, install [Fabric API](https://modrinth.com/mod/fabric-api) and [ViaFabricPlus](https://modrinth.com/mod/viafabricplus). On NeoForge, install [ViaNeoForgePlus](https://modrinth.com/mod/vianeoforgeplus). The game has its own list on newer servers, and SugarTab leaves it alone. ViaNeoForgePlus [doesn't start with every build of NeoForge](https://github.com/castledking/SugarTab/blob/main/docs/compatibility.md#neoforge).
 
 Every version was played in the real game before it was listed here. See [what was tested](https://github.com/castledking/SugarTab/blob/main/docs/compatibility.md), and [what old Forge needs](https://github.com/castledking/SugarTab/blob/main/docs/compatibility.md#old-forge) on 1.1–1.2.4, 1.6.4 and 1.7.2.
 

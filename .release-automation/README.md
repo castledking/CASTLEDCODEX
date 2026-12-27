@@ -140,8 +140,8 @@ in `build/release.json` with `SHA256SUMS.txt`. On Modrinth, Ornithe, Quilt and B
 | `sugartab-<version>+fabric.jar` | yes | `fabric` | Fabric |
 | `sugartab-<version>+neoforge.jar` | yes | `neoforge` | NeoForge |
 
-The Fabric and NeoForge jars are for new clients on servers before 1.13, so their Modrinth versions
-require ViaFabricPlus and ViaNeoForgePlus.
+For new clients joining servers before 1.13, the Fabric release requires Fabric API and
+ViaFabricPlus on Modrinth. The NeoForge release requires ViaNeoForgePlus.
 
 The version is called `<version>+<loader>` on both pages. The build writes `build/release.json` with
 the Minecraft versions of each jar, and the release stops if the `modrinth` entries differ from it.

@@ -41,6 +41,10 @@ for (const [label, repoName, project] of [
     assert.deepEqual(submitted.loaders, metadata.loaders);
     if (repoName === 'SugarTab') {
       assert.equal(submitted.environment, project.environment);
+      if (project.loaders[0] === 'fabric') {
+        const required = submitted.dependencies.filter(dep => dep.dependency_type === 'required');
+        assert.deepEqual(required.map(dep => dep.project_id).sort(), ['P7dR8mSH', 'rIC2XJV4']);
+      }
     } else if (label === 'Stall plugin' || label === 'Allium Paper' || label === 'SugarTab companion') {
       assert.equal(Object.hasOwn(submitted, 'environment'), false);
     } else {

@@ -1205,6 +1205,10 @@
             "project_id": "rIC2XJV4"
           },
           {
+            "dependency_type": "required",
+            "project_id": "P7dR8mSH"
+          },
+          {
             "dependency_type": "optional",
             "project_id": "mOgUt4GM"
           }

@@ -30,7 +30,7 @@ test('SugarTab publishes one Modrinth version per loader, each with its own jar'
     assert.equal(metadata.environment, optionalServer ? 'client_only_server_optional' : 'client_only');
     // The new clients only have something to complete on servers that these mods let them join.
     assert.deepEqual(metadata.dependencies.filter(dependency => dependency.dependency_type === 'required').map(dependency => dependency.project_id),
-      { neoforge: ['PMtL44Ny'], fabric: ['rIC2XJV4'] }[loaders[index]] ?? []);
+      { neoforge: ['PMtL44Ny'], fabric: ['rIC2XJV4', 'P7dR8mSH'] }[loaders[index]] ?? []);
     assert.deepEqual(filterJarPaths(jars, project.asset_pattern, '1.0.0'), [jars[index]]);
     // Modrinth takes the full range at upload for these loaders, nothing has to be added later.
     assert.equal(planGameVersions(metadata).patchGameVersions, null);
