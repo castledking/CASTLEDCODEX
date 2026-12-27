@@ -19,6 +19,7 @@ on:
           - Karasu
           - Cinchs_Missing_Blocks_Paperized
           - Stall
+          - SugarTab
           - PandoraLauncher-Enhanced
           - Sugarcane
       version:
@@ -55,12 +56,12 @@ on:
         default: true
         type: boolean
       publish_spigot:
-        description: Publish to SpigotMC. Ignored for Axion and CrowBar.
+        description: Publish to SpigotMC. Ignored for Axion, CrowBar and SugarTab.
         required: false
         default: true
         type: boolean
       publish_curseforge:
-        description: Publish to CurseForge. GriefPrevention3D, CrowBar, Stall, and Allium have CurseForge config.
+        description: Publish to CurseForge. GriefPrevention3D, CrowBar, Stall, Allium, and SugarTab have CurseForge config.
         required: false
         default: true
         type: boolean
@@ -85,7 +86,7 @@ on:
         default: false
         type: boolean
       publish_hangar:
-        description: Publish to Hangar. Ignored for Axion.
+        description: Publish to Hangar. Ignored for Axion, CrowBar and SugarTab.
         required: false
         default: true
         type: boolean
@@ -240,6 +241,13 @@ jobs:
               echo "java=25" >> "$GITHUB_OUTPUT"
               echo "cache=gradle" >> "$GITHUB_OUTPUT"
               echo "docs_name=Stall" >> "$GITHUB_OUTPUT"
+              ;;
+            SugarTab)
+              echo "default_ref=main" >> "$GITHUB_OUTPUT"
+              echo "java=25" >> "$GITHUB_OUTPUT"
+              # The build fetches Minecraft and mappings for every version by pinned hash.
+              echo "cache=" >> "$GITHUB_OUTPUT"
+              echo "docs_name=SugarTab" >> "$GITHUB_OUTPUT"
               ;;
             PandoraLauncher-Enhanced)
               echo "default_ref=master" >> "$GITHUB_OUTPUT"
@@ -821,6 +829,39 @@ jobs:
               # Stall-Fabric sorts before Stall-Paper, but Hangar only takes Paper plugins.
               primary_jar_override="$assets_dir/Stall-Paper-${VERSION}.jar"
               ;;
+            SugarTab)
+              declared_version=$(sed -n -E 's/.* VERSION = "([^"]+)".*/\1/p' core/src/main/java/codes/castled/sugartab/SugarTab.java)
+              if [ "$declared_version" != "$VERSION" ]; then
+                echo "::error::SugarTab.java declares v${declared_version}, but v${VERSION} was requested"
+                exit 1
+              fi
+
+              # The companion plugin compiles against this Beta 1.7.3 server.
+              poseidon="$RUNNER_TEMP/poseidon.jar"
+              curl -fsSL --retry 3 -o "$poseidon" https://github.com/retromcorg/Project-Poseidon/releases/download/1.1.12-261108-0541-6943873/poseidon-craftbukkit-1.1.12-261108-0541-6943873.jar
+              echo "5a030a5bdfb9c4b7ee5b1a8777f3ef270796d8087ac0c21dfcd977beed5834bc  $poseidon" | sha256sum --check
+              ./gradlew --no-daemon build -PposeidonApi="$poseidon"
+
+              # One jar per loader. The build lists the versions that each jar was made and played
+              # for, and the pages must list the same ones.
+              config="$GITHUB_WORKSPACE/.release-automation/src/spigot-resource-ids.json"
+              if ! jq -e --arg version "$VERSION" --slurpfile built build/release.json '
+                  [.SugarTab.modrinth[] | {
+                    file: (.asset_pattern | gsub("\\{version\\}"; $version)),
+                    loader: .loaders[0],
+                    game_versions
+                  }] | sort_by(.file) == ($built[0]
+                    | map(select(.loader != "bukkit") | {file, loader, game_versions}) | sort_by(.file))
+                ' "$config"; then
+                echo "::error::The SugarTab versions in spigot-resource-ids.json differ from its build/release.json"
+                exit 1
+              fi
+              while read -r file; do
+                cp "build/mods/$file" "$assets_dir/"
+                unzip -tqq "$assets_dir/$file"
+              done < <(jq -r '.[].file' build/release.json)
+              (cd "$assets_dir" && sha256sum -- *.jar > SHA256SUMS.txt)
+              ;;
           esac
 
           find "$assets_dir" -type f -name "*.jar" | sort > "$artifacts_file"
@@ -859,7 +900,7 @@ jobs:
 
           if [ -f "$source_notes" ]; then
             cp "$source_notes" "$notes_path"
-          elif [ "$REPO_NAME" = "Axion" ] || [ "$REPO_NAME" = "Chess" ] || [ "$REPO_NAME" = "PandoraLauncher-Enhanced" ] || [ "$REPO_NAME" = "Sugarcane" ]; then
+          elif [ "$REPO_NAME" = "Axion" ] || [ "$REPO_NAME" = "Chess" ] || [ "$REPO_NAME" = "PandoraLauncher-Enhanced" ] || [ "$REPO_NAME" = "Sugarcane" ] || [ "$REPO_NAME" = "SugarTab" ]; then
             echo "::error::Missing ${REPO_NAME} release notes: $source_notes"
             exit 1
           else
@@ -1001,11 +1042,11 @@ jobs:
           node .release-automation/src/modrinth-release.js
 
       - name: Build SpigotMC automation image
-        if: ${{ inputs.publish_spigot && matrix.repository != 'Axion' && matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' && matrix.repository != 'CrowBar' && matrix.repository != 'Cinchs_Missing_Blocks_Paperized' }}
+        if: ${{ inputs.publish_spigot && matrix.repository != 'Axion' && matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' && matrix.repository != 'CrowBar' && matrix.repository != 'SugarTab' && matrix.repository != 'Cinchs_Missing_Blocks_Paperized' }}
         run: docker build -t castled-release-automation .release-automation
 
       - name: Publish to SpigotMC
-        if: ${{ inputs.publish_spigot && matrix.repository != 'Axion' && matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' && matrix.repository != 'CrowBar' && matrix.repository != 'Cinchs_Missing_Blocks_Paperized' }}
+        if: ${{ inputs.publish_spigot && matrix.repository != 'Axion' && matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' && matrix.repository != 'CrowBar' && matrix.repository != 'SugarTab' && matrix.repository != 'Cinchs_Missing_Blocks_Paperized' }}
         env:
           SPIGOT_USERNAME: ${{ secrets.SPIGOT_USERNAME }}
           SPIGOT_PASSWORD: ${{ secrets.SPIGOT_PASSWORD }}
@@ -1048,14 +1089,14 @@ jobs:
           echo "SpigotMC release automation finished"
 
       - name: Upload SpigotMC debug artifacts
-        if: ${{ failure() && github.event.repository.private && inputs.publish_spigot && matrix.repository != 'Axion' && matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' && matrix.repository != 'CrowBar' && matrix.repository != 'Cinchs_Missing_Blocks_Paperized' }}
+        if: ${{ failure() && github.event.repository.private && inputs.publish_spigot && matrix.repository != 'Axion' && matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' && matrix.repository != 'CrowBar' && matrix.repository != 'SugarTab' && matrix.repository != 'Cinchs_Missing_Blocks_Paperized' }}
         uses: actions/upload-artifact@v4
         with:
           name: spigot-debug
           path: /tmp/spigot-debug/
 
       - name: Publish to CurseForge
-        if: ${{ inputs.publish_curseforge && (matrix.repository == 'GriefPrevention3D' || matrix.repository == 'CrowBar' || matrix.repository == 'Stall' || matrix.repository == 'Allium') }}
+        if: ${{ inputs.publish_curseforge && (matrix.repository == 'GriefPrevention3D' || matrix.repository == 'CrowBar' || matrix.repository == 'Stall' || matrix.repository == 'Allium' || matrix.repository == 'SugarTab') }}
         env:
           CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
           JAR_PATH: ${{ steps.build.outputs.primary_jar }}
@@ -1072,7 +1113,7 @@ jobs:
           node .release-automation/src/curseforge-release.js
 
       - name: Publish to Hangar
-        if: ${{ inputs.publish_hangar && matrix.repository != 'Axion' && matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' && matrix.repository != 'CrowBar' && matrix.repository != 'Cinchs_Missing_Blocks_Paperized' }}
+        if: ${{ inputs.publish_hangar && matrix.repository != 'Axion' && matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' && matrix.repository != 'CrowBar' && matrix.repository != 'SugarTab' && matrix.repository != 'Cinchs_Missing_Blocks_Paperized' }}
         env:
           HANGAR_API_KEY: ${{ secrets.HANGAR_API_KEY }}
           JAR_PATH: ${{ steps.build.outputs.primary_jar }}

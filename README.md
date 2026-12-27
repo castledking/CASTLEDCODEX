@@ -7,7 +7,7 @@ CASTLEDCODEX brings together the [castled.codes](https://castled.codes) website,
 ## Project documentation
 
 - [GriefPrevention3D](docs/GP3D) and [GPExpansion](docs/GPX)
-- [CrowBar](docs/CrowBar), [Allium](docs/Allium), and [Stall](docs/Stall)
+- [CrowBar](docs/CrowBar), [Allium](docs/Allium), [Stall](docs/Stall), and [SugarTab](docs/SugarTab)
 - [Pandora Enhanced](docs/PE) and [Sugarcane](docs/Sugarcane)
 - [All release notes and documentation](docs)
 

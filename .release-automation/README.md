@@ -9,6 +9,7 @@ This directory contains the controller-side release tooling used by
 - GriefPrevention3D
 - Chess
 - Stall
+- SugarTab
 - PandoraLauncher-Enhanced
 - Sugarcane
 
@@ -120,6 +121,30 @@ partial two-platform release to resume after one platform succeeds.
 Store-page sources live in `docs/Stall/front/<platform>/README.md`. The SpigotMC folder also
 has `DOCS.md` and ready-to-paste `README.bbcode` and `DOCS.bbcode` versions.
 
+## SugarTab
+
+SugarTab releases use Java 25 and the repository's Gradle wrapper. The controller checks that
+`SugarTab.java` declares the requested version, fetches the pinned Beta 1.7.3 server API by hash for
+the companion plugin, and runs `./gradlew build`. There is one jar per loader, and all of them are
+staged under their own names with `SHA256SUMS.txt`:
+
+| Jar | GitHub | Modrinth `PNXpecx6` | CurseForge `1907543` |
+| --- | --- | --- | --- |
+| `sugartab-<version>+ornithe.jar` | yes | `ornithe` | Fabric |
+| `sugartab-<version>+quilt.jar` | yes | `quilt` | Quilt |
+| `sugartab-<version>+legacy-fabric.jar` | yes | `legacy-fabric` | Fabric |
+| `sugartab-<version>+forge.jar` | yes | `forge` | Forge |
+| `sugartab-<version>+babric.jar` | yes | `babric` | Fabric |
+| `sugartab-<version>+bukkit.jar` | yes | no | no |
+
+The version is called `<version>+<loader>` on both pages. The build writes `build/release.json` with
+the Minecraft versions of each jar, and the release stops if the `modrinth` entries differ from it.
+CurseForge has no tags for Ornithe, Legacy Fabric and Babric, and none for most Betas. Its publisher
+refuses unknown names, so its entries only list the versions it has.
+
+SugarTab has no SpigotMC or Hangar page; `spigot` is `null` and the workflow skips both. The page
+texts are in `docs/SugarTab/front/<platform>/README.md`.
+
 ## PandoraLauncher-Enhanced
 
 PandoraLauncher-Enhanced is a GitHub-release-only target. Its signed Linux, Windows, and macOS
@@ -192,7 +217,8 @@ combined changelog.
 - `SPIGOT_USERNAME`, `SPIGOT_PASSWORD`, `SPIGOT_COOKIES`: SpigotMC publishing
   credentials. `SPIGOT_RESOURCE_IDS` is optional because resource IDs are stored
   in `src/spigot-resource-ids.json`.
-- `CURSEFORGE_API_TOKEN`: needed for GriefPrevention3D, CrowBar, and Stall CurseForge releases.
+- `CURSEFORGE_API_TOKEN`: needed for GriefPrevention3D, CrowBar, Stall, Allium, and SugarTab
+  CurseForge releases.
 - `RELEASE_BOT_URL` and `RELEASE_BOT_SECRET`: URL and HMAC secret for the
   Discord release notification bot (runs in Docker, see `discord-bot/`).
 

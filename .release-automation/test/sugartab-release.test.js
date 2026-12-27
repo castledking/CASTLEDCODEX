@@ -1,0 +1,112 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import { planFileUploads } from '../src/curseforge-release.js';
+import { filterJarPaths, planGameVersions, readChangelogBody, resolveProjectReleaseMetadata } from '../src/modrinth-release.js';
+
+const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
+const config = JSON.parse(read('../src/spigot-resource-ids.json')).SugarTab;
+const workflow = read('../../.github/workflows/plugin-release.yml');
+
+const loaders = ['babric', 'forge', 'legacy-fabric', 'quilt', 'ornithe'];
+// What the workflow stages in release-assets, with the companion plugin that only GitHub gets.
+const jars = [...loaders, 'bukkit'].map(loader => `/runner/release-assets/sugartab-1.0.0+${loader}.jar`);
+// CurseForge has tags for these Betas only.
+const curseforgeBetas = ['Beta 1.6.6', 'Beta 1.7', 'Beta 1.7.3', 'Beta 1.8.1'];
+const catalog = [...new Set(config.curseforge.files.flatMap(file => [...file.game_versions, ...file.loaders])), 'Client']
+  .flatMap((name, id) => [{ id: 1000 + id, name, gameVersionTypeID: 1 }, { id, name, gameVersionTypeID: 77784 }]);
+
+test('SugarTab publishes one Modrinth version per loader, each with its own jar', () => {
+  assert.deepEqual(config.modrinth.map(entry => entry.loaders), loaders.map(loader => [loader]));
+  config.modrinth.forEach((project, index) => {
+    const metadata = resolveProjectReleaseMetadata({ repoName: 'SugarTab', version: '1.0.0', project, repoConfig: config, docsDependencies: null });
+    assert.equal(metadata.projectId, 'PNXpecx6');
+    assert.equal(metadata.version, `1.0.0+${loaders[index]}`);
+    assert.equal(metadata.name, `SugarTab 1.0.0+${loaders[index]}`);
+    assert.equal(metadata.environment, 'client_only');
+    assert.deepEqual(metadata.dependencies, []);
+    assert.deepEqual(filterJarPaths(jars, project.asset_pattern, '1.0.0'), [jars[index]]);
+    // Modrinth takes the full range at upload for these loaders, nothing has to be added later.
+    assert.equal(planGameVersions(metadata).patchGameVersions, null);
+  });
+});
+
+test('SugarTab lists each Minecraft version once and in order', () => {
+  const [babric, forge, legacyFabric, quilt, ornithe] = config.modrinth.map(entry => entry.game_versions);
+  assert.deepEqual([babric, forge, legacyFabric, quilt, ornithe].map(list => list.length), [1, 29, 34, 45, 78]);
+  assert.deepEqual(babric, ['b1.7.3']);
+  assert.equal(ornithe[0], 'b1.0');
+  for (const list of [babric, forge, legacyFabric, quilt]) {
+    assert.deepEqual(list, ornithe.filter(version => list.includes(version)));
+  }
+  for (const list of [forge, legacyFabric, quilt, ornithe]) assert.equal(list.at(-1), '1.12.2');
+  // Its loader does not start there, see SugarTab's docs/compatibility.md.
+  assert.ok(!legacyFabric.includes('1.7.9'));
+});
+
+test('SugarTab goes to a CurseForge Mods project with the versions and loaders it has', () => {
+  assert.equal(config.curseforge.project_id, 1907543);
+  const uploads = planFileUploads(config.curseforge, catalog, jars, '1.0.0');
+  assert.deepEqual(uploads.map(upload => upload.jarPath), jars.slice(0, -1));
+  assert.deepEqual(config.curseforge.files.map(file => file.loaders[0]), ['Fabric', 'Forge', 'Fabric', 'Quilt', 'Fabric']);
+  config.curseforge.files.forEach((file, index) => {
+    assert.deepEqual(file.game_versions, config.modrinth[index].game_versions
+      .map(version => version.replace(/^b/, 'Beta '))
+      .filter(version => !version.startsWith('Beta ') || curseforgeBetas.includes(version)));
+    assert.ok(uploads[index].resolved.ids.every(id => id < 1000), 'uses an ID of the Bukkit namespace');
+    assert.equal(uploads[index].resolved.ids.length, file.game_versions.length + 2);
+  });
+});
+
+test('SugarTab CurseForge files are told apart by loader', (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'sugartab-release-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const files = jars.map(jar => join(directory, jar.split('/').pop()));
+  for (const file of files) writeFileSync(file, 'fixture');
+
+  // Run the actual CLI. Only the version list may be asked for in a dry run.
+  const mockFetch = `globalThis.fetch = async (url) => {
+    if (!url.endsWith('/game/versions')) throw new Error('UNEXPECTED_NETWORK_REQUEST');
+    return new Response(${JSON.stringify(JSON.stringify(catalog))});
+  };`;
+  const result = spawnSync(process.execPath, [
+    '--import', `data:text/javascript,${encodeURIComponent(mockFetch)}`,
+    new URL('../src/curseforge-release.js', import.meta.url).pathname,
+  ], {
+    encoding: 'utf8',
+    env: { ...process.env, CURSEFORGE_API_TOKEN: 'test-token', REPO_NAME: 'SugarTab', VERSION: '1.0.0', JAR_PATHS: files.join(','), DRY_RUN: 'true' },
+    timeout: 10000,
+  });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual([...result.stdout.matchAll(/"displayName": "([^"]+)"/g)].map(match => match[1]),
+    loaders.map(loader => `SugarTab 1.0.0+${loader}`));
+});
+
+test('the workflow builds SugarTab and skips the pages it does not have', () => {
+  assert.match(workflow, /^          - SugarTab$/m);
+  assert.match(workflow, /docs_name=SugarTab/);
+  assert.match(workflow, /SugarTab\.java declares v/);
+  assert.match(workflow, /differ from its build\/release\.json/);
+  assert.equal(config.spigot, null);
+  assert.equal(config.hangar, undefined);
+  for (const step of ['Build SpigotMC automation image', 'Publish to SpigotMC', 'Upload SpigotMC debug artifacts', 'Publish to Hangar']) {
+    assert.match(workflow, new RegExp(`- name: ${step}\\n[^\\n]*matrix\\.repository != 'SugarTab'`));
+  }
+  assert.match(workflow, /- name: Publish to CurseForge\n[^\n]*matrix\.repository == 'SugarTab'/);
+});
+
+test('SugarTab is known to the Discord release bot', () => {
+  // The workflow sends the lowercased repository name as the project ID.
+  const project = JSON.parse(read('../../discord-bot/projects.json')).projects.sugartab;
+  assert.equal(project.github_repo, 'SugarTab');
+  assert.equal(project.download_links[0].url, 'https://modrinth.com/mod/sugartab');
+});
+
+test('SugarTab release notes start with a title that Modrinth leaves out', () => {
+  assert.equal(read('../../docs/SugarTab/v1.0.0.md').split('\n')[0], 'SugarTab 1.0.0');
+  assert.match(readChangelogBody(new URL('../../docs/SugarTab', import.meta.url).pathname, '1.0.0'), /^The first release\./);
+});

@@ -364,7 +364,9 @@ async function main() {
       const metadata = {
         changelog,
         changelogType: 'markdown',
-        displayName: repoName === 'Allium' ? `${label} ${displayVersion}` : `${repoName} ${displayVersion}`,
+        displayName: file.name
+          ? file.name.replaceAll('{version}', version)
+          : repoName === 'Allium' ? `${label} ${displayVersion}` : `${repoName} ${displayVersion}`,
         gameVersions,
         gameVersionSelections: resolvedGameVersions.selections,
         releaseType: releaseTypeFor(version),

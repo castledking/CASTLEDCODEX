@@ -210,6 +210,24 @@
         "name": "project_stall"
       }
     },
+    "sugartab": {
+      "name": "SugarTab",
+      "channel_id": "1528335612526985296",
+      "github_repo": "SugarTab",
+      "avatar_url": "https://castled.codes/assets/sugartab.png",
+      "color": 4170573,
+      "notes_url": "https://github.com/castledking/SugarTab/releases/tag/v{version}",
+      "download_links": [
+        {
+          "label": "Modrinth",
+          "url": "https://modrinth.com/mod/sugartab"
+        },
+        {
+          "label": "GitHub",
+          "url": "https://github.com/castledking/SugarTab/releases"
+        }
+      ]
+    },
     "pandora": {
       "name": "Pandora Enhanced",
       "global_send_version": "4.1.0",
