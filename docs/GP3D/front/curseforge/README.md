@@ -138,7 +138,7 @@ See the [Locale guide](https://github.com/castledking/GriefPrevention3D/wiki/Loc
 
 Select your loader and Minecraft version on [Modrinth](https://modrinth.com/plugin/griefprevention-3d#download). All eight Java Edition downloads there are named <code>GriefPrevention3D.jar</code>. [GitHub releases](https://github.com/castledking/GriefPrevention3D/releases) include the platform in each filename.
 
-Stop the server, back up your claims and remove the previous GP3D JAR. Install only one build. Put <code>+bukkit</code> in <code>plugins/</code>. For a mod loader, open the release’s Additional Files, choose the matching build and put it in <code>mods/</code>.
+Version 20.0.0 is available on Modrinth and GitHub. Stop the server, back up your claims and remove the previous GP3D JAR. Install only one build. Put <code>+bukkit</code> in <code>plugins/</code> or the matching mod loader build in <code>mods/</code>.
 
 *   **+bukkit** — Bukkit, Spigot, Paper, Purpur and Folia from 1.7.10 through 26.4.1 where available. Use this same file for CraftBukkit, Project Poseidon and UberBukkit on the older versions listed below.
 *   **+fabric** — Fabric 1.14–26.4.1 with matching Fabric API. EconomyCraft is optional.

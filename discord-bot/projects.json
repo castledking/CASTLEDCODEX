@@ -117,19 +117,19 @@
       "github_repo": "GriefPrevention3D",
       "avatar_url": "https://castled.codes/assets/GP3D.png",
       "color": 1474606,
-      "notes_url": "https://modrinth.com/plugin/griefprevention-3d/version/{version}",
+      "notes_url": "https://github.com/castledking/GriefPrevention3D/releases/tag/v{version}",
       "download_links": [
         {
           "label": "Modrinth",
-          "url": "https://modrinth.com/plugin/griefprevention-3d"
+          "url": "https://modrinth.com/plugin/griefprevention-3d#download"
         },
         {
-          "label": "CurseForge",
-          "url": "https://www.curseforge.com/minecraft/mc-mods/griefprevention-3d"
+          "label": "GitHub",
+          "url": "https://github.com/castledking/GriefPrevention3D/releases"
         },
         {
           "label": "Hangar",
-          "url": "https://hangar.papermc.io/GriefPrevention3D/GriefPrevention3D"
+          "url": "https://hangar.papermc.io/castledking/GriefPrevention3D"
         }
       ],
       "emoji": {

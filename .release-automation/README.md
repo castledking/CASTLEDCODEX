@@ -80,7 +80,9 @@ stages the Endstone wheel under the GitHub asset label `<version>+bedrock`. Keep
 Python wheel filename intact. This file stays out of all marketplace upload lists.
 SpigotMC requires the [external Modrinth download](https://modrinth.com/plugin/griefprevention-3d#download).
 Hangar receives only Bukkit and filters its version list against the Paper catalog.
-CurseForge project 1552252 is a Bukkit Plugins listing. It receives `+bukkit`
+
+**20.0.0 skips CurseForge.** Keep `publish_curseforge` off on retries of this version.
+For releases that opt in, CurseForge project 1552252 is a Bukkit Plugins listing. It receives `+bukkit`
 with the matching type-1 catalog labels, excluding snapshots and Minecraft 1.5.0.
 The seven mod downloads use the same display names and bytes as Modrinth under
 Additional Files. CurseForge takes a parent file ID instead of separate game
