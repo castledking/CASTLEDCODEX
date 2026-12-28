@@ -61,6 +61,11 @@ async function authenticateWithApiKey(apiKey) {
         return data.token;
       }
 
+      if (response.status >= 400 && response.status < 500 && response.status !== 429) {
+        const error = new Error(`Hangar rejected authentication (HTTP ${response.status}). Check HANGAR_API_KEY.`);
+        error.permanent = true;
+        throw error;
+      }
       const text = await response.text();
       if (response.status >= 500 && attempt < maxRetries) {
         log(`Hangar auth returned HTTP ${response.status}. Retrying in ${attempt * 3}s...`);
@@ -69,6 +74,7 @@ async function authenticateWithApiKey(apiKey) {
       }
       throw new Error(`Authentication failed: ${response.status} ${text}`);
     } catch (err) {
+      if (err.permanent) throw err;
       lastError = err;
       if (attempt < maxRetries) {
         log(`Auth attempt ${attempt} failed: ${err.message}. Retrying in ${attempt * 3}s...`);
@@ -305,7 +311,8 @@ async function ensureFoliaTag(session, projectId) {
 async function main() {
   log("=== Hangar Release ===");
 
-  const apiKey = env("HANGAR_API_KEY");
+  const apiKey = env("HANGAR_API_KEY").trim();
+  if (!apiKey) die("Empty HANGAR_API_KEY");
   const repoName = env("REPO_NAME");
   const version = env("VERSION");
   const jarPath = env("JAR_PATH");

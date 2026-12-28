@@ -246,3 +246,23 @@ test('GP3D verifies the full manifest for CurseForge and sends only Bukkit to Ha
   assert.match(step('CurseForge'), /JAR_PATHS: \$\{\{ steps\.build\.outputs\.jar_paths \}\}/);
   assert.match(step('Hangar'), /JAR_PATHS: .*steps\.build\.outputs\.gp3d_manifest && steps\.build\.outputs\.primary_jar \|\| steps\.build\.outputs\.jar_paths/);
 });
+
+test('Hangar trims pasted whitespace and stops on a permanent key rejection', () => {
+  const mock = `
+    globalThis.fetch = async url => {
+      if (new URL(url).searchParams.get('apiKey') !== 'fixture') throw new Error('wrong value');
+      console.log('AUTH_REQUEST');
+      return new Response('private response', {status: 400});
+    };
+  `;
+  const result = spawnSync(process.execPath, ['--import', 'data:text/javascript,' + encodeURIComponent(mock),
+    join(root, '.release-automation/src/hangar-release.js')], {
+    env: { REPO_NAME: 'GriefPrevention3D', VERSION: version, HANGAR_API_KEY: '  fixture\r\n',
+      JAR_PATH: fileURLToPath(import.meta.url) },
+    timeout: 3000, encoding: 'utf8',
+  });
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout.match(/AUTH_REQUEST/g)?.length, 1);
+  assert.match(result.stderr, /HTTP 400/);
+  assert.doesNotMatch(result.stderr, /fixture|private response/);
+});
