@@ -14,7 +14,7 @@ const version = '20.0.0';
 const paper = 'GriefPrevention3D.jar';
 const manifest = 'GriefPrevention3D-20.0.0.json';
 const file = platform => 'GriefPrevention3D-' + platform + '-' + version + '.jar';
-const jars = ['Bukkit', 'Fabric', 'NeoForge', 'Babric', 'LegacyFabric', 'Quilt', 'Forge-1.7.10', 'Poseidon-b1.7.3', 'Ornithe',
+const jars = ['Bukkit', 'Fabric', 'NeoForge', 'Babric', 'LegacyFabric', 'Quilt', 'Forge-1.7.10', 'Ornithe',
   'OrnitheGen1-b1.7.3', 'OrnitheGen2-b1.7.3', 'OrnitheGen1-1.7.10', 'OrnitheGen2-1.7.10'].map(file).sort();
 
 // Run the actual build step with recording doubles for Gradle, gh and the
@@ -30,22 +30,36 @@ dest.mkdir(parents=True)
 def jar(name, entry, data):
     with zipfile.ZipFile(dest / name, "w") as archive:
         archive.writestr(entry, data)
-jar('GriefPrevention3D-Bukkit-20.0.0.jar', 'plugin.yml', 'name: GriefPrevention3D\nversion: "20.0.0"\n')
+def bukkit(name, omit=None):
+    with zipfile.ZipFile(dest / name, 'w') as archive:
+        main = 'me.ryanhamshire.GriefPrevention.GriefPrevention'
+        archive.writestr('plugin.yml', f'name: GriefPrevention3D\nversion: "20.0.0"\nmain: {main}\n')
+        archive.writestr(main.replace('.', '/') + '.class', b'plugin')
+        for runtime in ['BetaRuntime', 'ClassicRuntime', 'EarlyBukkit', 'ClassicProtection', 'ClassicEntityProtection', 'BetaProtection']:
+            if runtime != omit:
+                archive.writestr(f'com/griefprevention/poseidon/{runtime}.class', b'adapter')
+        for resource in ['beta-config.yml', 'gp3d-legacy.properties', 'legacy-messages.yml', 'com/griefprevention/legacy/LegacyClaims.class']:
+            if resource != omit:
+                archive.writestr(resource, b'legacy')
+bukkit('GriefPrevention3D-Bukkit-20.0.0.jar')
+bukkit('no-beta.jar', 'BetaRuntime')
+bukkit('no-classic.jar', 'ClassicRuntime')
+bukkit('no-protection.jar', 'ClassicProtection')
+bukkit('no-entity-protection.jar', 'ClassicEntityProtection')
+bukkit('no-messages.jar', 'legacy-messages.yml')
 jar('old.jar', 'plugin.yml', 'name: GriefPrevention3D\nversion: "19.3.9"\n')
 jar('GriefPrevention3D-NeoForge-20.0.0.jar', 'META-INF/neoforge.mods.toml',
     '[[mods]]\nmodId="griefprevention3d"\nversion="20.0.0"\n')
-with zipfile.ZipFile(dest / 'GriefPrevention3D-Poseidon-b1.7.3-20.0.0.jar', 'w') as archive:
-    archive.writestr('plugin.yml', 'name: GriefPrevention3D-Beta\nversion: "20.0.0"\nmain: com.griefprevention.poseidon.PoseidonPlugin\n')
-    archive.writestr('com/griefprevention/poseidon/PoseidonPlugin.class', b'plugin')
 with zipfile.ZipFile(dest / 'GriefPrevention3D-Forge-1.7.10-20.0.0.jar', 'w') as archive:
     archive.writestr('META-INF/MANIFEST.MF', 'FMLCorePlugin: com.griefprevention.forge.bootstrap.ProtectionPlugin\nFMLCorePluginContainsFMLMod: true\n')
     for entry in ['BlockGuards', 'MachineHooks', 'ForgeProtection', 'Version']:
         archive.writestr('com/griefprevention/forge/runtime/' + entry + '.class', '20.0.0')
+legacy_versions = ['1.7.6', '1.7.7', '1.7.8', '1.7.9', '1.7.10']
 with zipfile.ZipFile(dest / 'GriefPrevention3D-Ornithe-20.0.0.jar', 'w') as archive:
     adapters = ['beta1', 'beta2', 'release1', 'release2']
     archive.writestr('fabric.mod.json', json.dumps({
         'id': 'griefprevention3d', 'version': '20.0.0', 'environment': 'server',
-        'depends': {'minecraft':['1.0.0-beta.7.3', '1.7.10']},
+        'depends': {'minecraft':['1.0.0-beta.7', '1.0.0-beta.7.2', '1.0.0-beta.7.3', *legacy_versions]},
         'mixins': [f'gp3d.ornithe.{a}.mixins.json' for a in adapters]}))
     archive.writestr('com/griefprevention/ornithe/AdapterGate.class', 'selector')
     for a in adapters:
@@ -53,10 +67,11 @@ with zipfile.ZipFile(dest / 'GriefPrevention3D-Ornithe-20.0.0.jar', 'w') as arch
         target = 'C_2128050' if a.endswith('1') else 'C_14230742'
         archive.writestr(f'gp3d.ornithe.{a}.mixins.json', json.dumps({'package': prefix, 'plugin': 'com.griefprevention.ornithe.AdapterGate'}))
         archive.writestr(prefix.replace('.', '/') + '/MiningMixin.class', f'Lnet/minecraft/unmapped/{target};')
-for name, game in [('Fabric', ['1.14']), ('Quilt', ['1.14.4']), ('Babric', '1.0.0-beta.7.3'), ('LegacyFabric', '1.7.10')]:
+for name, game in [('Fabric', ['1.14']), ('Quilt', ['1.14.4']), ('Babric', '1.0.0-beta.7.3'), ('LegacyFabric', legacy_versions)]:
     loader = 'quilt_loader' if name == 'Quilt' else 'fabricloader'
     jar(f'GriefPrevention3D-{name}-20.0.0.jar', 'fabric.mod.json', json.dumps({
-        'id': 'griefprevention3d', 'name': name, 'version': '20.0.0', 'depends': {'minecraft':game, loader:'*'},
+        'id': 'griefprevention3d', 'name': name, 'version': '20.0.0', 'environment': 'server',
+        'depends': {'minecraft':game, loader:'*'},
     }))
 for generation, target in [('Gen1', 'C_2128050'), ('Gen2', 'C_14230742')]:
     for game, minecraft in [('b1.7.3', '1.0.0-beta.7.3'), ('1.7.10', '1.7.10')]:
@@ -150,6 +165,44 @@ test('GP3D 20 rejects stale versions, mismatched loaders and failed manifest pre
   assert.match(run(true).stderr, /expected plugin version 20\.0\.0/);
 });
 
+test('GP3D 20 requires both historical runtimes, protections and resources in the single Bukkit download', t => {
+  const { source, run } = setup(t);
+  copyFileSync(join(source, 'no-beta.jar'), join(source, file('Bukkit')));
+  assert.match(run(false).stderr, /missing BetaRuntime/);
+  copyFileSync(join(source, 'no-classic.jar'), join(source, file('Bukkit')));
+  assert.match(run(true).stderr, /missing ClassicRuntime/);
+  copyFileSync(join(source, 'no-protection.jar'), join(source, file('Bukkit')));
+  assert.match(run(false).stderr, /missing ClassicProtection/);
+  copyFileSync(join(source, 'no-entity-protection.jar'), join(source, file('Bukkit')));
+  assert.match(run(true).stderr, /missing ClassicEntityProtection/);
+  copyFileSync(join(source, 'no-messages.jar'), join(source, file('Bukkit')));
+  assert.match(run(true).stderr, /missing legacy-messages\.yml/);
+});
+
+for (const [target, missing, error] of [
+  ['LegacyFabric', '1.7.8', /expected LegacyFabric/],
+  ['Ornithe', '1.0.0-beta.7.2', /expected ranged Ornithe/],
+]) {
+  test('GP3D rejects a ' + target + ' descriptor missing an intermediate Minecraft version', t => {
+    const { source, run } = setup(t);
+    const result = spawnSync('python3', ['-c', String.raw`
+import json, sys, zipfile
+path, missing = sys.argv[1:]
+with zipfile.ZipFile(path) as archive:
+    entries = {name: archive.read(name) for name in archive.namelist()}
+mod = json.loads(entries['fabric.mod.json'])
+mod['depends']['minecraft'].remove(missing)
+entries['fabric.mod.json'] = json.dumps(mod)
+with zipfile.ZipFile(path, 'w') as archive:
+    for name, data in entries.items():
+        archive.writestr(name, data)
+`, join(source, file(target)), missing], { encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(run(false).stderr, error);
+    assert.match(run(true).stderr, error);
+  });
+}
+
 test('GP3D 20 checks the actual Ornithe game and remapped class on build and retry', t => {
   const { source, run } = setup(t);
   const beta = join(source, file('OrnitheGen1-b1.7.3'));
@@ -161,7 +214,7 @@ test('GP3D 20 checks the actual Ornithe game and remapped class on build and ret
 
 for (const [target, replacement, expected] of [
   ['Forge-1.7.10', 'Fabric', /expected native 1.7.10 Forge mod|MANIFEST.MF/],
-  ['Poseidon-b1.7.3', 'Bukkit', /expected Poseidon/],
+  ['LegacyFabric', 'Babric', /expected LegacyFabric/],
   ['Ornithe', 'OrnitheGen1-b1.7.3', /expected ranged Ornithe/],
 ]) {
   test('GP3D rejects a mislabeled ' + target + ' download', t => {
@@ -187,10 +240,9 @@ test('GP3D split Modrinth dry runs have a manifest and no publishing credentials
   assert.match(step, /DRY_RUN: .*inputs\.dry_run/);
 });
 
-test('CurseForge and Hangar receive only the Bukkit JAR for a split GP3D release', () => {
-  for (const marketplace of ['CurseForge', 'Hangar']) {
-    const step = workflow.split(/^      - name: /m).find(part => part.startsWith('Publish to ' + marketplace + '\n'));
-    assert.match(step, /JAR_PATH: .*steps\.build\.outputs\.primary_jar/);
-    assert.match(step, /JAR_PATHS: .*steps\.build\.outputs\.gp3d_manifest && steps\.build\.outputs\.primary_jar \|\| steps\.build\.outputs\.jar_paths/);
-  }
+test('GP3D verifies the full manifest for CurseForge and sends only Bukkit to Hangar', () => {
+  const step = name => workflow.split(/^      - name: /m).find(part => part.startsWith('Publish to ' + name + '\n'));
+  assert.match(step('CurseForge'), /GP3D_RELEASE_MANIFEST: .*steps\.build\.outputs\.gp3d_manifest/);
+  assert.match(step('CurseForge'), /JAR_PATHS: \$\{\{ steps\.build\.outputs\.jar_paths \}\}/);
+  assert.match(step('Hangar'), /JAR_PATHS: .*steps\.build\.outputs\.gp3d_manifest && steps\.build\.outputs\.primary_jar \|\| steps\.build\.outputs\.jar_paths/);
 });

@@ -21,8 +21,12 @@ export function gp3dProjects(config, version) {
   if (!/^\d+\.\d+\.\d+$/.test(version) || !splitGP3D('GriefPrevention3D', version)) {
     throw new Error('Expected a GP3D 20+ release version');
   }
-  const bukkit = ['1.7.10', '1.8', '1.8.1', '1.8.2', '1.8.3', '1.8.4', '1.8.5', '1.8.6', '1.8.7',
+  // Early Bukkit builds cover a selection of Minecraft releases, with gaps.
+  const bukkit = ['b1.7.3', 'b1.8.1', '1.0', '1.1', '1.2.2', '1.2.3', '1.2.4', '1.2.5', '1.3.2',
+    '1.4.2', '1.4.5', '1.4.6', '1.4.7', '1.5.1', '1.5.2', '1.6.2', '1.6.4', '1.7.2', '1.7.5', '1.7.9',
+    '1.7.10', '1.8', '1.8.1', '1.8.2', '1.8.3', '1.8.4', '1.8.5', '1.8.6', '1.8.7',
     ...range(config.game_versions, '1.8.8', '26.4.1')];
+  const legacyFabric = ['1.7.6', '1.7.7', '1.7.8', '1.7.9', '1.7.10'];
   const fabric = range(config.game_versions, '1.14', '26.4.1');
   const neo = [...range(config.game_versions, '1.20.2', '1.21.11'), '26.1.2', '26.2', '26.3'];
   const quilt = ['1.14.4', '1.15.2', '1.16.5', '1.17.1', '1.18.2', '1.19.4', '1.20.1', '1.21.1',
@@ -57,10 +61,9 @@ export function gp3dProjects(config, version) {
     project('NeoForge', 'neoforge', neo),
     project('Babric', 'babric', ['b1.7.3']),
     project('Quilt', 'quilt', quilt),
-    project('LegacyFabric', 'legacy-fabric', ['1.7.10']),
+    project('LegacyFabric', 'legacy-fabric', legacyFabric),
     project('Forge-1.7.10', 'forge', ['1.7.10']),
-    project('Poseidon-b1.7.3', 'bukkit-b1.7.3', ['b1.7.3'], { loaders: ['bukkit'] }),
-    project('Ornithe', 'ornithe', ['b1.7.3', '1.7.10']),
+    project('Ornithe', 'ornithe', ['b1.7', 'b1.7.2', 'b1.7.3', ...legacyFabric]),
   ];
 }
 

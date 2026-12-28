@@ -71,6 +71,11 @@ on:
         required: false
         default: ''
         type: string
+      gp3d_curseforge_parent_id:
+        description: GP3D 20+ retry only. Existing CurseForge Bukkit file ID for this version.
+        required: false
+        default: ''
+        type: string
       reuse_allium_release_jars:
         description: For an Allium retry, use the JARs and checksums from the existing GitHub release.
         required: false
@@ -1064,6 +1069,24 @@ jobs:
           fi
 
           if gh release view "$RELEASE_TAG" --repo "$repo" >/dev/null 2>&1; then
+            # Promote a pre-tested GP3D draft in place. Do not replace signed-off
+            # bytes or publish a draft prepared from a different commit.
+            if [[ "$REPO_NAME" == GriefPrevention3D && "${VERSION%%.*}" -ge 20 && "${{ inputs.reuse_gp3d_release_jar }}" == true ]]; then
+              state=$(gh release view "$RELEASE_TAG" --repo "$repo" --json isDraft,targetCommitish,assets)
+              if [[ $(jq -r .isDraft <<< "$state") == true ]]; then
+                [[ $(jq -r .targetCommitish <<< "$state") == "$target_sha" ]]
+                [[ $(jq '.assets | length' <<< "$state") == "${#assets[@]}" ]]
+                for item in "${assets[@]}"; do
+                  file="${item%%#*}"
+                  digest="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
+                  jq -e --arg name "${file##*/}" --arg digest "$digest" \
+                    '.assets | any(.name == $name and .digest == $digest)' <<< "$state" >/dev/null
+                done
+                gh release edit "$RELEASE_TAG" --repo "$repo" --draft=false --latest \
+                  --title "$release_title" --notes-file "${{ steps.notes.outputs.body_path }}"
+                exit 0
+              fi
+            fi
             gh release edit "$RELEASE_TAG" "${latest[@]}" \
               --repo "$repo" \
               --title "$release_title" \
@@ -1158,8 +1181,10 @@ jobs:
         env:
           REPO_NAME: ${{ matrix.repository }}${{ matrix.companion && ' companion' || '' }}
           CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
+          GP3D_RELEASE_MANIFEST: ${{ steps.build.outputs.gp3d_manifest }}
+          GP3D_CURSEFORGE_PARENT_ID: ${{ inputs.gp3d_curseforge_parent_id }}
           JAR_PATH: ${{ steps.build.outputs.primary_jar }}
-          JAR_PATHS: ${{ steps.build.outputs.gp3d_manifest && steps.build.outputs.primary_jar || steps.build.outputs.jar_paths }}
+          JAR_PATHS: ${{ steps.build.outputs.jar_paths }}
           CURSEFORGE_SKIP_ASSETS: ${{ inputs.curseforge_skip_assets }}
           DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
         run: |

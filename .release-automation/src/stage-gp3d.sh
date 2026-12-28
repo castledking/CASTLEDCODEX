@@ -5,7 +5,7 @@ set -euo pipefail
 assets_dir=${1:?Expected the release staging directory}
 manifest="GriefPrevention3D-${VERSION}.json"
 files=("$manifest")
-platforms=(Bukkit Fabric NeoForge Quilt Babric LegacyFabric Forge-1.7.10 Poseidon-b1.7.3 Ornithe OrnitheGen{1,2}-{b1.7.3,1.7.10})
+platforms=(Bukkit Fabric NeoForge Quilt Babric LegacyFabric Forge-1.7.10 Ornithe OrnitheGen{1,2}-{b1.7.3,1.7.10})
 for platform in "${platforms[@]}"; do
   files+=("GriefPrevention3D-${platform}-${VERSION}.jar")
 done
@@ -46,6 +46,8 @@ import tomllib
 from zipfile import ZipFile
 
 folder, version = Path(sys.argv[1]), sys.argv[2]
+legacy_fabric = ["1.7.6", "1.7.7", "1.7.8", "1.7.9", "1.7.10"]
+ornithe = ["1.0.0-beta.7", "1.0.0-beta.7.2", "1.0.0-beta.7.3", *legacy_fabric]
 descriptors = {"plugin.yml", "fabric.mod.json", "quilt.mod.json", "META-INF/neoforge.mods.toml"}
 
 def check(ok, reason):
@@ -74,14 +76,19 @@ for platform in sys.argv[3:]:
         check(len(entries) == 1, "must contain exactly one loader descriptor")
         entry, = entries
         data = jar.read(entry).decode()
-        if platform in ("Bukkit", "Poseidon-b1.7.3"):
-            beta = platform == "Poseidon-b1.7.3"
-            plugin = "GriefPrevention3D-Beta" if beta else "GriefPrevention3D"
-            check(entry == "plugin.yml" and f"name: {plugin}" in data.splitlines(), f"expected {platform} plugin.yml")
-            if beta:
-                check("main: com.griefprevention.poseidon.PoseidonPlugin" in data.splitlines()
-                      and "com/griefprevention/poseidon/PoseidonPlugin.class" in jar.namelist(), "missing Poseidon adapter")
-            check(f'version: "{version}"' in data.splitlines(), f"expected plugin version {version}")
+        if platform == "Bukkit":
+            lines = data.splitlines()
+            check(entry == "plugin.yml" and "name: GriefPrevention3D" in lines, "expected Bukkit plugin.yml")
+            check(f'version: "{version}"' in lines, f"expected plugin version {version}")
+            main = "me.ryanhamshire.GriefPrevention.GriefPrevention"
+            check(f"main: {main}" in lines and main.replace(".", "/") + ".class" in jar.namelist(),
+                  "missing Bukkit plugin entry point")
+            for adapter in ("BetaRuntime", "ClassicRuntime", "EarlyBukkit", "ClassicProtection",
+                            "ClassicEntityProtection", "BetaProtection"):
+                check(f"com/griefprevention/poseidon/{adapter}.class" in jar.namelist(), f"missing {adapter}")
+            for resource in ("beta-config.yml", "gp3d-legacy.properties", "legacy-messages.yml",
+                             "com/griefprevention/legacy/LegacyClaims.class"):
+                check(resource in jar.namelist(), f"missing {resource}")
         elif platform == "NeoForge":
             check(entry == "META-INF/neoforge.mods.toml", "expected NeoForge descriptor")
             mods = tomllib.loads(data)["mods"]
@@ -92,12 +99,13 @@ for platform in sys.argv[3:]:
             mod = json.loads(data)
             check(mod["id"] == "griefprevention3d" and mod["version"] == version, f"expected GP3D mod version {version}")
             if platform in ("Babric", "LegacyFabric"):
-                game = "1.0.0-beta.7.3" if platform == "Babric" else "1.7.10"
-                check(mod["depends"]["minecraft"] == game and platform in mod["name"], f"expected {platform} for {game}")
+                game = "1.0.0-beta.7.3" if platform == "Babric" else legacy_fabric
+                check(mod.get("environment") == "server" and mod["depends"]["minecraft"] == game
+                      and platform in mod["name"], f"expected {platform} for {game}")
             if platform == "Ornithe":
                 adapters = ["beta1", "beta2", "release1", "release2"]
                 check(mod.get("environment") == "server"
-                      and mod["depends"]["minecraft"] == ["1.0.0-beta.7.3", "1.7.10"]
+                      and mod["depends"]["minecraft"] == ornithe
                       and sorted(mod["mixins"]) == [f"gp3d.ornithe.{a}.mixins.json" for a in adapters]
                       and "com/griefprevention/ornithe/AdapterGate.class" in jar.namelist(), "expected ranged Ornithe")
                 for adapter in adapters:

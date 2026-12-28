@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "fs";
 import { hasAlliumLegacyJar, isLegacyBukkitVersion } from "./allium-bukkit-artifacts.js";
+import { gp3dProjects, splitGP3D } from "./gp3d-release.js";
 
 const API_BASE = "https://hangar.papermc.io/api";
 
@@ -339,7 +340,9 @@ async function main() {
     const session = await authenticateWithApiKey(apiKey);
     log("Authentication successful");
 
-    const versions = repoConfig.game_versions || FALLBACK_PAPER_VERSIONS;
+    const versions = splitGP3D(repoName, version)
+      ? gp3dProjects(repoConfig, version).find(p => p.loaders.includes("paper")).game_versions
+      : repoConfig.game_versions || FALLBACK_PAPER_VERSIONS;
     const jars = env("JAR_PATHS", "").split(",").filter(path => path && existsSync(path));
     const paperVersions = hasAlliumLegacyJar(repoName, version, jars)
       ? versions.filter(version => !isLegacyBukkitVersion(version))

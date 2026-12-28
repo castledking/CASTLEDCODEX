@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://modrinth.com/plugin/griefprevention-3d/versions"><img alt="Download all platforms" src="https://img.shields.io/badge/Download-All%20platforms-1BD96A?style=for-the-badge&amp;logo=modrinth&amp;logoColor=white"></a>
+  <a href="https://modrinth.com/plugin/griefprevention-3d#download"><img alt="Download Java Edition builds" src="https://img.shields.io/badge/Download-Java%20Edition-1BD96A?style=for-the-badge&amp;logo=modrinth&amp;logoColor=white"></a>
   <a href="https://github.com/castledking/GriefPrevention3D/wiki"><img alt="Wiki docs and FAQ" src="https://img.shields.io/badge/Wiki-Docs%20%26%20FAQ-0F9B93?style=for-the-badge&amp;logo=gitbook&amp;logoColor=white"></a>
   <a href="https://github.com/GriefPrevention/GriefPrevention/discussions/categories/addons"><img alt="Browse addons" src="https://img.shields.io/badge/Addons-Browse-6E40C9?style=for-the-badge&amp;logo=github&amp;logoColor=white"></a>
   <a href="https://discord.gg/D6CeVTtJpF"><img alt="Discord community" src="https://img.shields.io/badge/Discord-Community-5865F2?style=for-the-badge&amp;logo=discord&amp;logoColor=white"></a>
@@ -100,8 +100,8 @@ Stop _responding_ to grief and prevent it instead. GriefPrevention stops grief b
   `/witherexplosions`
   Use this command to toggle wither explosions inside your claim.
 ####
-- **Fabric & NeoForge Support**
-  GriefPrevention3D builds ship as a single universal JAR for Spigot/Paper/Purpur/Folia, Fabric (1.14 – latest, requires Fabric API), and NeoForge (1.20.2 – 1.21.11 and 26.1.2 – latest, server-side only with no extra required dependencies). View the progress [here](https://github.com/castledking/GriefPrevention3D/blob/master/platforms/fabric-common/ROADMAP.md)
+- **Server-side installation**
+  Choose a separate build for your server platform. Players can join without installing GP3D. See the [project README](https://github.com/castledking/GriefPrevention3D/blob/master/README.md#server-downloads-for-2000) for the download list.
 ####
 ### Subtle Changes
   - **Per-Player Locale**: Enabled by default. Players receive messages in their client language when a translation is available, falling back to English. See [Supported Languages](#supported-languages) for the full list. Disable with `PerPlayerLocale: false` in config.yml.
@@ -114,9 +114,7 @@ Stop _responding_ to grief and prevent it instead. GriefPrevention stops grief b
   - Split the `griefprevention.eavesdrop` permission to `griefprevention.eavesdrop.pm` & `griefprevention.eavesdrop.softmute` for more granular permission control
   - Soft-muted players' messages are now blocked on DiscordSRV's side too, so they no longer leak into Discord chat
   - Various bug fixes and quality-of-life improvements
-  - Full compatibility with original GriefPrevention features
-  - Works with Spigot, Paper, Purpur, Folia, Fabric, and NeoForge
-  - Maintains all anti-grief protections
+  - On older servers, a stick shows private claim boundaries with glowstone corners and gold block markers.
 
 ## Supported Languages
 
@@ -145,13 +143,26 @@ falling back to English.
 See the [Locale guide](https://github.com/castledking/GriefPrevention3D/wiki/Locale) for how to customise messages or
 add a language of your own.
 
-## Supported Platforms: NeoForge, Fabric, Spigot, Paper, Purpur, and Folia.
-### GriefPrevention3D targets and supports 1.8 - latest available version for Bukkit/Spigot/Paper/Purpur/Folia servers.
-### Fabric support covers 1.14 - latest (requires Fabric API).
-### NeoForge support covers 1.20.2 - 1.21.11 and 26.1.2 - latest (server-side only).
+## Server downloads for 20.0.0
 
-## Download
-### [⬇ Download the GriefPrevention3D.jar plugin here.](https://github.com/castledking/GriefPrevention3D/releases)
+Select your loader and Minecraft version on [Modrinth](https://modrinth.com/plugin/griefprevention-3d#download). All eight Java Edition downloads there are named `GriefPrevention3D.jar`. [GitHub releases](https://github.com/castledking/GriefPrevention3D/releases) include the platform in each filename.
+
+Stop the server, back up your claims and remove the previous GP3D JAR. Install only one build. Put `+bukkit` in `plugins/` and the other Java Edition builds in `mods/`.
+
+- **+bukkit** — Bukkit, Spigot, Paper, Purpur and Folia from 1.7.10 through 26.4.1 where available. Use this same file for CraftBukkit, Project Poseidon and UberBukkit on the older versions listed below.
+- **+fabric** — Fabric 1.14–26.4.1 with matching Fabric API. EconomyCraft is optional.
+- **+neoforge** — NeoForge 1.20.2–1.21.11, 26.1.2, 26.2 and 26.3.
+- **+quilt** — Quilt 1.14.4, 1.15.2, 1.16.5, 1.17.1, 1.18.2, 1.19.4, 1.20.1, 1.21.1, 1.21.11, 26.1, 26.2 and 26.3 require matching Fabric API. For 26.4 and 26.4.1, use Java 25 and Quilt Loader 0.31.0-beta.9 without Fabric API.
+- **+babric** — Beta 1.7.3 with Babric mappings.
+- **+legacy-fabric** — Legacy Fabric 1.7.6–1.7.10.
+- **+ornithe** — Beta 1.7, Beta 1.7.2, Beta 1.7.3 and releases 1.7.6–1.7.10 on Fabric or Quilt with Ornithe mappings. One JAR selects Gen1 or Gen2. Beta Gen2 on Quilt requires a [server mappings overlay](https://github.com/castledking/GriefPrevention3D/blob/master/platforms/historical-fabric/README.md#ornithe-gen2-beta-on-quilt).
+- **+forge** — Native Forge 1.7.10. Use a matching Forge client.
+
+**Earlier Bukkit versions** — Beta 1.7.3, Beta 1.8.1 and releases 1.0, 1.1, 1.2.2–1.2.5, 1.3.2, 1.4.2, 1.4.5–1.4.7, 1.5.1, 1.5.2, 1.6.2, 1.6.4, 1.7.2, 1.7.5 and 1.7.9.
+
+The historical and Quilt builds are experimental. Check [tested servers and known limits](https://github.com/castledking/GriefPrevention3D/blob/master/platforms/LEGACY-PLATFORMS.md#packaging-and-release-policy) before upgrading. Forge/Bukkit hybrids are outside this release.
+
+**Bedrock Edition** · The experimental `+bedrock` wheel for Endstone 0.11.18 and Bedrock Dedicated Server 1.26.71.1 on Linux is available only on [GitHub](https://github.com/castledking/GriefPrevention3D/releases).
 
 ## Documentation
 For usage instructions, see the official [GriefPrevention3D Documentation](https://github.com/castledking/GriefPrevention3D/wiki).

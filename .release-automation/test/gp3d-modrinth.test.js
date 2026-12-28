@@ -14,10 +14,10 @@ const repoName = 'GriefPrevention3D';
 const version = '20.0.0';
 const repoConfig = JSON.parse(readFileSync(new URL('../src/spigot-resource-ids.json', import.meta.url)))[repoName];
 const projects = selectPlatformReleases(repoName, version, repoConfig, []);
-const numbers = ['bukkit', 'fabric', 'neoforge', 'babric', 'quilt', 'legacy-fabric', 'forge', 'bukkit-b1.7.3', 'ornithe']
+const numbers = ['bukkit', 'fabric', 'neoforge', 'babric', 'quilt', 'legacy-fabric', 'forge', 'ornithe']
   .map(loader => version + '+' + loader);
 const download = 'GriefPrevention3D.jar';
-const files = ['Bukkit', 'Fabric', 'NeoForge', 'Babric', 'Quilt', 'LegacyFabric', 'Forge-1.7.10', 'Poseidon-b1.7.3',
+const files = ['Bukkit', 'Fabric', 'NeoForge', 'Babric', 'Quilt', 'LegacyFabric', 'Forge-1.7.10',
   'Ornithe', 'OrnitheGen1-b1.7.3', 'OrnitheGen2-b1.7.3', 'OrnitheGen1-1.7.10', 'OrnitheGen2-1.7.10']
   .map(label => `GriefPrevention3D-${label}-${version}.jar`);
 
@@ -45,12 +45,12 @@ function metadata(project) {
     docsDependencies: [{ project_id: 'unrelated', dependency_type: 'required' }] });
 }
 
-test('GP3D 20 selects nine distinct dedicated server releases and leaves 19.x intact', t => {
+test('GP3D 20 selects eight distinct dedicated server releases and leaves 19.x intact', t => {
   assert.equal(selectPlatformReleases(repoName, '19.3.9', repoConfig, []), repoConfig.modrinth_releases);
   const { jars } = fixtures(t);
   assert.deepEqual(projects.map(p => p.name), numbers);
   assert.deepEqual(projects.map(p => p.version_number), numbers);
-  assert.deepEqual(projects.map(p => p.game_versions.length), [78, 50, 20, 1, 14, 1, 1, 1, 2]);
+  assert.deepEqual(projects.map(p => p.game_versions.length), [98, 50, 20, 1, 14, 5, 1, 8]);
   for (const [i, project] of projects.entries()) {
     assert.deepEqual(filterJarPaths(jars, project.asset_pattern, version), [jars[i]]);
     const meta = metadata(project);
@@ -62,19 +62,25 @@ test('GP3D 20 selects nine distinct dedicated server releases and leaves 19.x in
     assert.equal(meta.versionType, 'release');
     assert.equal(planGameVersions(meta).patchGameVersions, null);
   }
-  const [bukkit, fabric, neo, babric, quilt, legacy, forge, beta, ornithe] = projects;
+  const [bukkit, fabric, neo, babric, quilt, legacy, forge, ornithe] = projects;
   assert.deepEqual(bukkit.loaders, ['bukkit', 'folia', 'paper', 'purpur', 'spigot']);
-  assert.equal(bukkit.game_versions[0], '1.7.10');
+  assert.deepEqual(bukkit.game_versions.slice(0, 21), [
+    'b1.7.3', 'b1.8.1', '1.0', '1.1', '1.2.2', '1.2.3', '1.2.4', '1.2.5', '1.3.2',
+    '1.4.2', '1.4.5', '1.4.6', '1.4.7', '1.5.1', '1.5.2', '1.6.2', '1.6.4', '1.7.2', '1.7.5', '1.7.9', '1.7.10',
+  ]);
+  assert.equal(projects.filter(p => p.loaders.includes('bukkit')).length, 1);
   assert.equal(bukkit.game_versions.at(-1), '26.4.1');
   assert.equal(fabric.game_versions[0], '1.14');
   assert.equal(fabric.game_versions.at(-1), '26.4.1');
   assert.deepEqual(neo.game_versions.slice(-3), ['26.1.2', '26.2', '26.3']);
   assert.equal(quilt.game_versions[0], '1.14.4');
   assert.equal(quilt.game_versions.at(-1), '26.4.1');
-  assert.deepEqual([babric, legacy, forge, beta, ornithe].map(p => p.game_versions),
-    [['b1.7.3'], ['1.7.10'], ['1.7.10'], ['b1.7.3'], ['b1.7.3', '1.7.10']]);
+  assert.deepEqual(babric.game_versions, ['b1.7.3']);
+  assert.deepEqual(legacy.game_versions, ['1.7.6', '1.7.7', '1.7.8', '1.7.9', '1.7.10']);
+  assert.deepEqual(forge.game_versions, ['1.7.10']);
+  assert.deepEqual(ornithe.game_versions, ['b1.7', 'b1.7.2', 'b1.7.3', ...legacy.game_versions]);
   assert.deepEqual(projects.slice(1).map(p => p.loaders),
-    [['fabric'], ['neoforge'], ['babric'], ['quilt'], ['legacy-fabric'], ['forge'], ['bukkit'], ['ornithe']]);
+    [['fabric'], ['neoforge'], ['babric'], ['quilt'], ['legacy-fabric'], ['forge'], ['ornithe']]);
   assert.deepEqual(bukkit.dependencies.map(d => d.project_id), ['ayRaM8J7', 'lKEzGugV', 'ijC5dDkD']);
   assert.deepEqual(fabric.dependencies, [
     { project_id: 'P7dR8mSH', dependency_type: 'required' },
@@ -96,9 +102,8 @@ test('GP3D verifies both stores before a partial publish or retry', t => {
     m => m.artifacts[3].modrinth.name = '20.0.0+fabric',
     m => m.artifacts[6].modrinth.environment = 'client_only',
     m => m.artifacts[7].modrinth.version_type = 'beta',
-    m => m.artifacts[8].modrinth.loaders = ['ornithe', 'fabric'],
-    m => m.artifacts[9].modrinth = m.artifacts[8].modrinth,
-    m => m.artifacts[7].modrinth.game_versions = ['1.7.10'],
+    m => m.artifacts[7].modrinth.loaders = ['ornithe', 'fabric'],
+    m => m.artifacts[8].modrinth = m.artifacts[7].modrinth,
     m => m.artifacts[0].modrinth.filename = files[0],
   ]) {
     const bad = structuredClone(manifest);
@@ -109,7 +114,7 @@ test('GP3D verifies both stores before a partial publish or retry', t => {
   writeFileSync(path, JSON.stringify(manifest));
   assert.throws(() => verifyGP3D(path, version, projects, jars.slice(1)), /JAR_PATHS/);
   assert.throws(() => verifyGP3D(path, version, projects, [...jars, jars[0]]), /JAR_PATHS/);
-  writeFileSync(jars[12], Buffer.alloc(manifest.artifacts[12].bytes));
+  writeFileSync(jars.at(-1), Buffer.alloc(manifest.artifacts.at(-1).bytes));
   assert.throws(() => verifyGP3D(path, version, projects, jars), /digest/);
   const oversized = Buffer.alloc(5_000_001);
   writeFileSync(jars[5], oversized);
@@ -117,6 +122,19 @@ test('GP3D verifies both stores before a partial publish or retry', t => {
   manifest.artifacts[5].sha256 = createHash('sha256').update(oversized).digest('hex');
   writeFileSync(path, JSON.stringify(manifest));
   assert.throws(() => verifyGP3D(path, version, projects, jars), /size/);
+});
+
+test('GP3D rejects each missing Minecraft tag in every listing, including gaps inside a range', t => {
+  const { manifest, path, jars } = fixtures(t);
+  for (const [i, project] of projects.entries()) {
+    for (const [j, game] of project.game_versions.entries()) {
+      const bad = structuredClone(manifest);
+      bad.artifacts[i].modrinth.game_versions.splice(j, 1);
+      writeFileSync(path, JSON.stringify(bad));
+      assert.throws(() => verifyGP3D(path, version, projects, jars), /incorrect GP3D metadata/,
+        project.name + ' accepted a manifest missing ' + game);
+    }
+  }
 });
 
 test('GP3D dry run resolves exact JARs offline with no token', t => {
@@ -128,7 +146,7 @@ test('GP3D dry run resolves exact JARs offline with no token', t => {
   assert.equal(result.status, 0, result.stderr);
   const output = result.stdout.split('\n').filter(line => line.includes('DRY RUN ')).map(line => JSON.parse(line.split('DRY RUN ')[1]));
   assert.deepEqual(output.map(p => p.version), numbers);
-  assert.deepEqual(output.map(p => p.jarPaths), jars.slice(0, 9).map(jar => [jar]));
+  assert.deepEqual(output.map(p => p.jarPaths), jars.slice(0, numbers.length).map(jar => [jar]));
   assert.ok(output.every(p => p.downloadFilename === download));
 });
 
@@ -187,4 +205,44 @@ test('GP3D retries check the public name, digest, side, dependencies and exact t
     else assert.equal((await retry()).id, 'existing');
   }
   await assert.rejects(releaseToModrinth({ ...meta, jarPaths: jars }), /exactly one JAR/);
+});
+
+test('CurseForge uses the eight verified GP3D downloads, with only exact Bukkit tags on the parent', t => {
+  const { path, jars } = fixtures(t);
+  const catalog = ['Beta 1.7.3', 'Beta 1.8.1', '1.0.0', '1.5', '1.5.0', '1.5.1', '1.21.5-Snapshot', '26.4.1']
+    .map((name, i) => ({ name, id: i + 1, gameVersionTypeID: 1 }));
+  catalog.push({ id: 99, name: '1.14', gameVersionTypeID: 628 });
+  const mock = `
+    let n = 0;
+    globalThis.fetch = async (url, opts) => {
+      if (url.endsWith('/game/versions')) return Response.json(${JSON.stringify(catalog)});
+      if (!url.endsWith('/projects/1552252/upload-file')) throw new Error('unexpected destination');
+      const data = Buffer.from(opts.body).toString();
+      const metadata = JSON.parse(data.split('\\r\\n\\r\\n')[1].split('\\r\\n')[0]);
+      console.log('UPLOAD ' + JSON.stringify({ metadata, name: /filename="([^"]+)"/.exec(data)[1] }));
+      return Response.json({id: 40 + ++n});
+    };`;
+  function execute(extra) {
+    const result = spawnSync(process.execPath, ['--import', 'data:text/javascript,' + encodeURIComponent(mock),
+      fileURLToPath(new URL('../src/curseforge-release.js', import.meta.url))], {
+      encoding: 'utf8', env: { REPO_NAME: repoName, VERSION: version, GP3D_RELEASE_MANIFEST: path,
+        CURSEFORGE_API_TOKEN: 'fixture', JAR_PATHS: [...jars].reverse().join(','), ...extra },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout.split('\n').filter(line => line.startsWith('UPLOAD ')).map(line => JSON.parse(line.slice(7)));
+  }
+  const sent = execute();
+  assert.deepEqual(sent.map(p => p.metadata.displayName), numbers);
+  assert.deepEqual(sent.map(p => p.name), files.slice(0, 8));
+  assert.deepEqual(sent[0].metadata.gameVersions, [1, 2, 3, 6, 8]);
+  assert.equal(sent[0].metadata.parentFileID, undefined);
+  for (const { metadata } of sent.slice(1)) {
+    assert.equal(metadata.parentFileID, 41);
+    assert.equal(metadata.gameVersions, undefined);
+    assert.equal(metadata.releaseType, 'release');
+  }
+  assert.deepEqual(execute({ DRY_RUN: 'true' }), []);
+  const retry = execute({ GP3D_CURSEFORGE_PARENT_ID: '154', CURSEFORGE_SKIP_ASSETS: files[1] });
+  assert.deepEqual(retry.map(p => p.name), files.slice(2, 8));
+  assert.ok(retry.every(p => p.metadata.parentFileID === 154));
 });

@@ -1,5 +1,7 @@
 import { existsSync, readFileSync } from 'fs';
 import { pathToFileURL } from 'url';
+import { basename } from 'node:path';
+import { gp3dProjects, splitGP3D, verifyGP3D } from './gp3d-release.js';
 
 const API_BASE = 'https://minecraft.curseforge.com/api';
 
@@ -76,6 +78,25 @@ async function fetchGameVersions(token) {
 
 function gameVersionTypeId(version) {
   return version.gameVersionTypeID ?? version.gameVersionTypeId;
+}
+
+// GP3D's CurseForge project is in Bukkit Plugins. Never substitute a Mods ID,
+// snapshot, nearby patch or CraftBukkit revision for a missing release tag.
+export function gp3dBukkitTags(games, catalog) {
+  const available = new Map(catalog.filter(v => v?.name && v.id != null && Number(gameVersionTypeId(v)) === 1)
+    .map(v => [normalizeVersionKey(v.name), v.name]));
+  const tags = [];
+  const missing = [];
+  for (const game of games) {
+    if (game === '1.5' || game === '1.5.0') throw new Error('GP3D excludes Bukkit 1.5.0');
+    const alias = game === '1.0' ? '1.0.0' : game.replace(/^b(?=\d)/, 'beta ');
+    const name = available.get(game) || available.get(alias);
+    if (name) tags.push(name);
+    else missing.push(game);
+  }
+  if (!tags.length) throw new Error('No matching GP3D Bukkit versions in the CurseForge catalog');
+  if (missing.length) log('Unavailable Bukkit labels: ' + missing.join(', '));
+  return tags;
 }
 
 export function resolveGameVersionIds(
@@ -327,6 +348,49 @@ export function planFileUploads(curseforge, availableVersions, jars, version, sk
   return uploads;
 }
 
+// Only the Bukkit build can own Bukkit game tags. Additional Files have their
+// own download and description but must omit gameVersions in the upload API.
+async function publishGP3D({ repoConfig, version, catalog, token, projectId, changelog, dryRun, skipAssets }) {
+  const projects = gp3dProjects(repoConfig, version);
+  const jars = env('JAR_PATHS').split(',');
+  verifyGP3D(env('GP3D_RELEASE_MANIFEST'), version, projects, jars);
+  const bukkit = projects.find(p => p.loaders.includes('bukkit'));
+  const games = gp3dBukkitTags(bukkit.game_versions, catalog);
+  const resolved = resolveGameVersionIds(catalog, games, [1]);
+  const uploads = projects.map(p => ({
+    project: p, jarPath: jars.find(file => basename(file) === p.asset_pattern),
+  }));
+  const skip = new Set(skipAssets);
+  let parentId = Number(env('GP3D_CURSEFORGE_PARENT_ID', '0'));
+  if (!Number.isSafeInteger(parentId) || parentId < 0 ||
+      skipAssets.some(name => !projects.some(p => p !== bukkit && p.asset_pattern === name)) ||
+      (skip.size && !parentId)) {
+    throw new Error('GP3D retries require the existing Bukkit file ID and valid additional filenames');
+  }
+  for (const { project, jarPath } of uploads) {
+    const main = project === bukkit;
+    if ((main && parentId) || skip.has(project.asset_pattern)) continue;
+    const metadata = {
+      displayName: project.name, releaseType: project.version_type, changelogType: 'markdown',
+      changelog: '**' + project.name + ' · Dedicated server only**\n\n' +
+        'Minecraft ' + project.game_versions.join(', ') + '\n\n' + changelog,
+      ...(main ? { gameVersions: resolved.ids, gameVersionSelections: resolved.selections } : { parentFileID: parentId }),
+    };
+    log(`--- ${project.name} (${basename(jarPath)}) ---`);
+    if (main) log('Resolved Bukkit versions: ' + resolved.resolved.join(', '));
+    if (dryRun) {
+      log('DRY RUN - ' + (main ? 'Bukkit primary' : 'Additional File under ' + (parentId || bukkit.name)));
+      continue;
+    }
+    if (!main && !parentId) throw new Error('Missing GP3D Bukkit file ID');
+    const upload = main ? uploadWithInvalidVersionRetry : uploadToCurseForge;
+    const result = await upload({ token, projectId, metadata, jarPath });
+    if (!Number.isSafeInteger(result.id) || result.id < 1) throw new Error('Missing CurseForge upload ID');
+    if (main) parentId = result.id;
+    log(`CurseForge upload complete: ${project.name} file id ${result.id}`);
+  }
+}
+
 async function main() {
   log('=== CurseForge Release ===');
 
@@ -359,6 +423,11 @@ async function main() {
 
   const displayVersion = version.startsWith('v') ? version : `v${version}`;
   const changelog = releaseNotesFor(version);
+
+  if (splitGP3D(repoName, version)) {
+    return publishGP3D({ repoConfig, version, catalog: availableVersions, token, projectId,
+      changelog, dryRun, skipAssets });
+  }
 
   if (curseforge.files && Array.isArray(curseforge.files)) {
     const jarsFromEnv = env('JAR_PATHS', '');

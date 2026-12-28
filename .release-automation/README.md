@@ -48,37 +48,51 @@ after Gradle finishes, before building the SpigotMC publisher image.
 Select **GriefPrevention3D** and enter `20.0.0` without a suffix. Set the workflow ref to the GP3D commit containing the adapters and stager. During development select **dry run**. Each marketplace reuses the release notes in `docs/GP3D/v20.0.0.md`.
 
 The workflow runs Gradle checks and `-PlegacyPlatforms=true stageReleaseAssets`.
-[Staging](src/stage-gp3d.sh) collects thirteen distinct Java JARs for GitHub and the
+[Staging](src/stage-gp3d.sh) collects twelve distinct Java JARs for GitHub and the
 `GriefPrevention3D-<version>.json` manifest. The [controller](src/gp3d-release.js)
 checks every SHA-256, byte count, loader, game version, environment and download name.
 The limit is 5,000,000 bytes per JAR. A local manifest always has `publish: false`.
 Each JAR must pass descriptor checks on both a fresh build and a GitHub retry.
 
-Modrinth gets nine Release versions. Both display name and version number are
+Modrinth gets eight Release versions. Both display name and version number are
 `<version>+<tag>`. Every upload targets dedicated servers only and has exactly
 one file called `GriefPrevention3D.jar`. GitHub keeps descriptive filenames.
 
 | Tag | Server | Dependency metadata |
 | --- | --- | --- |
-| `bukkit` | Bukkit, Folia, Paper, Purpur and Spigot, 1.7.10–26.4.1 | Optional VaultUnlocked, PlaceholderAPI and QuickShop-Hikari |
-| `bukkit-b1.7.3` | Beta CraftBukkit, Poseidon and UberBukkit | None |
+| `bukkit` | One JAR for 98 game versions from Beta 1.7.3 to 26.4.1, including CraftBukkit, Poseidon, UberBukkit, Spigot, Paper, Purpur and Folia where available | Optional VaultUnlocked, PlaceholderAPI and QuickShop-Hikari |
 | `fabric` | Fabric, 1.14–26.4.1 | Required Fabric API, optional EconomyCraft |
 | `neoforge` | NeoForge, 20 exact versions through 26.3 | None |
 | `forge` | Native Forge 1.7.10 | None |
 | `babric` | Babric Beta 1.7.3 | None |
-| `legacy-fabric` | Legacy Fabric 1.7.10 | None |
+| `legacy-fabric` | Legacy Fabric 1.7.6–1.7.10 | None |
 | `quilt` | Quilt, 14 exact versions through 26.4.1 | None. The setup notes explain the Fabric API requirement through 26.3. |
-| `ornithe` | Ornithe Beta 1.7.3 and 1.7.10, Gen1 and Gen2 | None |
+| `ornithe` | Ornithe Gen1 and Gen2 on Beta 1.7, 1.7.2 and 1.7.3 and releases 1.7.6–1.7.10 | None |
 
-The combined Ornithe build selects a remap before loading the game. Four individual
-Ornithe builds stay available on GitHub only. On Beta, Quilt with Gen2 still requires
+Both the GitHub and Modrinth Bukkit downloads include the Beta and early release
+adapters. The controller checks both adapters and the main plugin class before
+publishing. The combined Ornithe build selects a remap before loading the game.
+GitHub also has Gen1 and Gen2 builds pinned to Beta 1.7.3 or release 1.7.10. On Beta, Quilt with Gen2 still requires
 the dedicated server mappings overlay.
 
 With GitHub releases enabled, the [Bedrock step](src/stage-gp3d-bedrock.sh) tests and
 stages the Endstone wheel under the GitHub asset label `<version>+bedrock`. Keep the
 Python wheel filename intact. This file stays out of all marketplace upload lists.
 SpigotMC requires the [external Modrinth download](https://modrinth.com/plugin/griefprevention-3d#download).
-CurseForge and Hangar get the Bukkit build alone, named `GriefPrevention3D.jar`.
+Hangar receives only Bukkit and filters its version list against the Paper catalog.
+CurseForge project 1552252 is a Bukkit Plugins listing. It receives `+bukkit`
+with the matching type-1 catalog labels, excluding snapshots and Minecraft 1.5.0.
+The seven mod downloads use the same display names and bytes as Modrinth under
+Additional Files. CurseForge takes a parent file ID instead of separate game
+and loader tags for these files. Their descriptions list the exact versions.
+If a run stops after the main file uploads, set `gp3d_curseforge_parent_id` to
+that version's Bukkit file ID and `curseforge_skip_assets` to the comma-separated
+filenames of the additional JARs already uploaded.
+
+To publish tested binaries, stage a GitHub draft at the full GP3D commit with
+the twelve JARs, manifest and labeled wheel. Set that commit as `ref` and select
+`reuse_gp3d_release_jar` and `create_github_release`. The controller checks the
+draft target, file count and digests before publishing the existing draft.
 
 To preview a staged release from the GP3D checkout with CASTLEDCODEX alongside it, run
 

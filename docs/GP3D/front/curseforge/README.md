@@ -5,7 +5,7 @@
   <a href="https://github.com/castledking/GriefPrevention3D/wiki"><img alt="Read the Wiki" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/wiki.png"></a>
   <a href="https://discord.gg/D6CeVTtJpF"><img alt="Chat with us on Discord" src="https://raw.githubusercontent.com/castledking/CASTLEDCODEX/main/docs/assets/buttons/discord.png"></a>
   <br>
-  <a href="https://modrinth.com/plugin/griefprevention-3d/versions">All downloads</a> · <a href="https://github.com/GriefPrevention/GriefPrevention/discussions/categories/addons">Browse addons</a>
+  <a href="https://modrinth.com/plugin/griefprevention-3d#download">Java Edition downloads</a> · <a href="https://github.com/GriefPrevention/GriefPrevention/discussions/categories/addons">Browse addons</a>
 </p>
 
 Stop _responding_ to grief and prevent it instead. GriefPrevention stops grief before it starts automatically without any effort from administrators, and with very little (self service) effort from players.
@@ -94,7 +94,7 @@ Enforce a minimum distance between top-level claims to prevent claim spam and ov
 *   Existing nearby claims auto-grant neighbor trust to each other, cleaned up automatically when claims are abandoned.
 *   **Scroll Resize** `/scrollresize` Resize a claim or subdivision with your mouse wheel while holding the claim tool, with a live preview of the new boundary. Scrolling up pushes the side you are facing away from you, scrolling down pulls it toward you. Right-click applies the resize; left-click, drop, or swapping hands cancels it. Works on 3D subdivisions and shaped claims, down to a single block.
 *   **Wither Explosion Toggle** `/witherexplosions` Use this command to toggle wither explosions inside your claim.
-*   **Fabric & NeoForge Support** GriefPrevention3D builds ship as a single universal JAR for Spigot/Paper/Purpur/Folia, Fabric (1.14 – latest, requires Fabric API), and NeoForge (1.20.2 – 1.21.11 and 26.1.2 – latest, server-side only with no extra required dependencies). View the progress [here](https://github.com/castledking/GriefPrevention3D/blob/master/platforms/fabric-common/ROADMAP.md)
+*   **Server-side installation** Choose a separate build for your server platform. Players can join without installing GP3D. See the [project README](https://github.com/castledking/GriefPrevention3D/blob/master/README.md#server-downloads-for-2000) for the download list.
 
 ### Subtle Changes
 
@@ -108,9 +108,7 @@ Enforce a minimum distance between top-level claims to prevent claim spam and ov
 *   Split the `griefprevention.eavesdrop` permission to `griefprevention.eavesdrop.pm` & `griefprevention.eavesdrop.softmute` for more granular permission control
 *   Soft-muted players' messages are now blocked on DiscordSRV's side too, so they no longer leak into Discord chat
 *   Various bug fixes and quality-of-life improvements
-*   Full compatibility with original GriefPrevention features
-*   Works with Spigot, Paper, Purpur, Folia, Fabric, and NeoForge
-*   Maintains all anti-grief protections
+*   On older servers, a stick shows private claim boundaries with glowstone corners and gold block markers.
 
 ## Supported Languages
 
@@ -136,17 +134,26 @@ GriefPrevention3D ships with translations for every language below. Set one for 
 
 See the [Locale guide](https://github.com/castledking/GriefPrevention3D/wiki/Locale) for how to customise messages or add a language of your own.
 
-## Supported Platforms: NeoForge, Fabric, Spigot, Paper, Purpur, and Folia.
+## Server downloads for 20.0.0
 
-### GriefPrevention3D targets and supports 1.8 - latest available version for Bukkit/Spigot/Paper/Purpur/Folia servers.
+Select your loader and Minecraft version on [Modrinth](https://modrinth.com/plugin/griefprevention-3d#download). All eight Java Edition downloads there are named <code>GriefPrevention3D.jar</code>. [GitHub releases](https://github.com/castledking/GriefPrevention3D/releases) include the platform in each filename.
 
-### Fabric support covers 1.14 - latest (requires Fabric API).
+Stop the server, back up your claims and remove the previous GP3D JAR. Install only one build. Put <code>+bukkit</code> in <code>plugins/</code>. For a mod loader, open the release’s Additional Files, choose the matching build and put it in <code>mods/</code>.
 
-### NeoForge support covers 1.20.2 - 1.21.11 and 26.1.2 - latest (server-side only).
+*   **+bukkit** — Bukkit, Spigot, Paper, Purpur and Folia from 1.7.10 through 26.4.1 where available. Use this same file for CraftBukkit, Project Poseidon and UberBukkit on the older versions listed below.
+*   **+fabric** — Fabric 1.14–26.4.1 with matching Fabric API. EconomyCraft is optional.
+*   **+neoforge** — NeoForge 1.20.2–1.21.11, 26.1.2, 26.2 and 26.3.
+*   **+quilt** — Quilt 1.14.4, 1.15.2, 1.16.5, 1.17.1, 1.18.2, 1.19.4, 1.20.1, 1.21.1, 1.21.11, 26.1, 26.2 and 26.3 require matching Fabric API. For 26.4 and 26.4.1, use Java 25 and Quilt Loader 0.31.0-beta.9 without Fabric API.
+*   **+babric** — Beta 1.7.3 with Babric mappings.
+*   **+legacy-fabric** — Legacy Fabric 1.7.6–1.7.10.
+*   **+ornithe** — Beta 1.7, Beta 1.7.2, Beta 1.7.3 and releases 1.7.6–1.7.10 on Fabric or Quilt with Ornithe mappings. One JAR selects Gen1 or Gen2. Beta Gen2 on Quilt requires a [server mappings overlay](https://github.com/castledking/GriefPrevention3D/blob/master/platforms/historical-fabric/README.md#ornithe-gen2-beta-on-quilt).
+*   **+forge** — Native Forge 1.7.10. Use a matching Forge client.
 
-## Download
+**Earlier Bukkit versions** — Beta 1.7.3, Beta 1.8.1 and releases 1.0, 1.1, 1.2.2–1.2.5, 1.3.2, 1.4.2, 1.4.5–1.4.7, 1.5.1, 1.5.2, 1.6.2, 1.6.4, 1.7.2, 1.7.5 and 1.7.9.
 
-### [⬇ Download the GriefPrevention3D.jar plugin here.](https://github.com/castledking/GriefPrevention3D/releases)
+The historical and Quilt builds are experimental. Check [tested servers and known limits](https://github.com/castledking/GriefPrevention3D/blob/master/platforms/LEGACY-PLATFORMS.md#packaging-and-release-policy) before upgrading. Forge/Bukkit hybrids are outside this release.
+
+**Bedrock Edition** · The experimental <code>+bedrock</code> wheel for Endstone 0.11.18 and Bedrock Dedicated Server 1.26.71.1 on Linux is available only on [GitHub](https://github.com/castledking/GriefPrevention3D/releases).
 
 ## Documentation
 
