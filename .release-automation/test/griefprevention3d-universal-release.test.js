@@ -72,13 +72,10 @@ test('the build script stays free of expressions, which cap it at 21,000 charact
   assert.match(env, /ALLIUM_JDK_PATHS: \$\{\{ steps\.jdk8\.outputs\.path \}\},\$\{\{ steps\.jdk17\.outputs\.path \}\},\$\{\{ steps\.jdk21\.outputs\.path \}\}\n/);
 });
 
-test('GriefPrevention3D SpigotMC releases the universal jar instead of a direct Modrinth link', () => {
+test('GriefPrevention3D SpigotMC points to the Modrinth downloads', () => {
   assert.equal(config.GriefPrevention3D.spigot, 127137);
-  assert.equal(
-    config.GriefPrevention3D.spigot_download_url,
-    'https://github.com/{repo_owner}/{repo_name}/releases/download/{release_tag}/{repo_name}.jar',
-  );
-  assert.doesNotMatch(config.GriefPrevention3D.spigot_download_url, /modrinth\.com/);
+  assert.equal(config.GriefPrevention3D.spigot_download_url, 'https://modrinth.com/plugin/griefprevention-3d#download');
+  assert.ok(!config.GriefPrevention3D.spigot_upload);
 });
 
 test('the release workflow publishes one canonical JAR and one combined changelog', () => {

@@ -1,6 +1,7 @@
 import { readFileSync, statSync } from 'fs';
 import { resolve } from 'path';
 import { createHash } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 
 const API_BASE = 'https://api.modrinth.com/v3';
 
@@ -81,9 +82,16 @@ export async function releaseToModrinth({
   versionType = 'release',
   featured = false,
   status = 'listed',
+  exactListing = false,
+  downloadFilename,
 }) {
   const files = jarPaths ? (Array.isArray(jarPaths) ? jarPaths : [jarPaths]) : (jarPath ? [jarPath] : []);
   if (!files.length) throw new Error('No jar files provided');
+
+  if (downloadFilename && (files.length !== 1 || !/^[a-zA-Z0-9._+-]+\.jar$/.test(downloadFilename))) {
+    throw new Error('A download filename requires exactly one JAR and a plain .jar filename');
+  }
+  const filename = file => downloadFilename || file.split('/').pop() || `${version}.jar`;
 
   // A platform may have succeeded before another platform failed. Authenticate the lookup
   // so draft projects work, and only reuse a completed upload when the files really match.
@@ -97,10 +105,15 @@ export async function releaseToModrinth({
     const sameTargets = gameVersions.every(target => existing.game_versions?.includes(target));
     const sameFiles = existing.files?.length === files.length && files.every((file, index) => {
       const hash = createHash('sha512').update(readFileSync(file)).digest('hex');
-      return existing.files.some(remote => remote.filename === file.split('/').pop()
+      return existing.files.some(remote => remote.filename === filename(file)
         && remote.hashes?.sha512 === hash && (index === 0 ? remote.primary === true : !remote.primary));
     });
-    if (existing.version_number !== version || !sameLoaders || !sameTargets || !sameFiles
+    // Modrinth returns dependencies in arbitrary order, with absent fields set to null.
+    const dependencyKeys = deps => deps.map(d =>
+      JSON.stringify([d.project_id, d.dependency_type, d.version_id ?? null, d.file_name ?? null])).sort();
+    if ((exactListing && (existing.name !== name || existing.game_versions?.length !== gameVersions.length
+          || !isDeepStrictEqual(dependencyKeys(existing.dependencies ?? []), dependencyKeys(dependencies))))
+        || existing.version_number !== version || !sameLoaders || !sameTargets || !sameFiles
         || existing.version_type !== versionType || existing.status !== status
         || (environment && existing.environment !== environment)) {
       throw new Error(`Version ${version} already exists with different files or release metadata; refusing to upload a duplicate`);
@@ -120,7 +133,7 @@ export async function releaseToModrinth({
 
   const file_parts = files.map((_, i) => `file${i}`);
   const file_types = Object.fromEntries(file_parts.map((part, i) => {
-    const fileName = files[i].split('/').pop() || '';
+    const fileName = filename(files[i]);
     return [part, fileTypes[part] ?? fileTypes[fileName] ?? null];
   }));
 
@@ -161,7 +174,7 @@ export async function releaseToModrinth({
   for (let i = 0; i < files.length; i++) {
     const filePath = files[i];
     const jarBytes = readFileSync(filePath);
-    const jarName = filePath.split('/').pop() || `${version}.jar`;
+    const jarName = filename(filePath);
     chunks.push(encoder.encode(`--${boundary}\r\n`));
     chunks.push(encoder.encode(`Content-Disposition: form-data; name="file${i}"; filename="${jarName}"\r\n`));
     chunks.push(encoder.encode('Content-Type: application/java-archive\r\n\r\n'));

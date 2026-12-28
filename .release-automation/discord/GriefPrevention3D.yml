@@ -5,7 +5,7 @@ message:
 embed:
   author:
     name: "Download on Modrinth"
-    url: "https://modrinth.com/plugin/griefprevention-3d-subdivisions#download"
+    url: "https://modrinth.com/plugin/griefprevention-3d#download"
     icon_url: "https://castled.codes/assets/modrinth.png"
   color: 1474606
   thumbnail:

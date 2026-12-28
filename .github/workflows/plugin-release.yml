@@ -52,7 +52,7 @@ on:
         default: true
         type: boolean
       publish_modrinth:
-        description: Publish to Modrinth. GriefPrevention3D publishes one universal Bukkit and Fabric listing. Ignored for Axion.
+        description: Publish to Modrinth. GriefPrevention3D 20+ uses platform-specific listings. Ignored for Axion.
         required: false
         default: true
         type: boolean
@@ -82,7 +82,7 @@ on:
         default: ''
         type: string
       reuse_gp3d_release_jar:
-        description: For a GriefPrevention3D retry, use the JAR from the existing GitHub release instead of building and testing it again.
+        description: For a GriefPrevention3D retry, reuse the GitHub release assets and manifest (single JAR before 20).
         required: false
         default: false
         type: boolean
@@ -382,6 +382,12 @@ jobs:
             exit 1
           fi
 
+      - name: Set up Python for GP3D release validation and Endstone
+        if: ${{ matrix.repository == 'GriefPrevention3D' && (inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar) }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
       - name: Build release artifacts
         id: build
         if: ${{ matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' && (inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar) }}
@@ -390,6 +396,7 @@ jobs:
         env:
           REUSE_ALLIUM_RELEASE_JARS: ${{ inputs.reuse_allium_release_jars }}
           CROWBAR_RELEASE_SHA256: ${{ inputs.crowbar_release_sha256 }}
+          CREATE_GITHUB_RELEASE: ${{ inputs.create_github_release }}
           REUSE_GP3D_RELEASE_JAR: ${{ inputs.reuse_gp3d_release_jar }}
           GH_TOKEN: ${{ (inputs.reuse_allium_release_jars || inputs.reuse_gp3d_release_jar) && (secrets.RELEASE_GITHUB_TOKEN || github.token) || '' }}
           # GP3D and Allium inject their FastStats project tokens into their jars at build time.
@@ -413,6 +420,8 @@ jobs:
           release_source="$REPO_NAME"
           if [ "$REPO_NAME" = "Allium" ] && [ "$REUSE_ALLIUM_RELEASE_JARS" = "true" ]; then
             release_source="Allium-existing"
+          elif [ "$REPO_NAME" = "GriefPrevention3D" ] && [ "${VERSION%%.*}" -ge 20 ]; then
+            release_source="GriefPrevention3D-split"
           fi
           if [ "$COMPANION" = "true" ]; then
             release_source="SugarTab-companion"
@@ -726,6 +735,17 @@ jobs:
               unzip -tqq "$jar"
               cp "$jar" "$assets_dir/Chess.jar"
               ;;
+            GriefPrevention3D-split)
+              bash "$GITHUB_WORKSPACE/.release-automation/src/stage-gp3d.sh" "$assets_dir"
+              if [ "${CREATE_GITHUB_RELEASE:-false}" = true ]; then
+                bash "$GITHUB_WORKSPACE/.release-automation/src/stage-gp3d-bedrock.sh" "$assets_dir"
+              fi
+              # Only Bukkit goes directly to single-JAR publishers.
+              primary_jar_override="$RUNNER_TEMP/gp3d-bukkit/GriefPrevention3D.jar"
+              mkdir -p "$(dirname "$primary_jar_override")"
+              cp "$assets_dir/GriefPrevention3D-Bukkit-${VERSION}.jar" "$primary_jar_override"
+              echo "gp3d_manifest=$assets_dir/GriefPrevention3D-${VERSION}.json" >> "$GITHUB_OUTPUT"
+              ;;
             GriefPrevention3D)
               if [ "$REUSE_GP3D_RELEASE_JAR" = "true" ]; then
                 # A retry: the run that published this JAR already built and tested it on every
@@ -1018,6 +1038,15 @@ jobs:
 
           mapfile -t assets < "${{ steps.build.outputs.artifacts_file }}"
 
+          # Preserve the wheel filename required by Python installers.
+          if [ "$REPO_NAME" = "GriefPrevention3D" ] && [ "${VERSION%%.*}" -ge 20 ]; then
+            for i in "${!assets[@]}"; do
+              if [[ "${assets[i]}" == */endstone_griefprevention3d-"$VERSION"-py3-none-any.whl ]]; then
+                assets[i]+="#${VERSION}+bedrock"
+              fi
+            done
+          fi
+
           # Axion's GitHub releases are titled with the bare tag. The descriptive
           # heading still drives the Discord embed and the castled.codes changelog,
           # both of which read it independently of this step. Read the title from
@@ -1053,16 +1082,18 @@ jobs:
           fi
 
       - name: Publish to Modrinth
-        if: ${{ !inputs.dry_run && matrix.repository != 'Axion' && matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' && inputs.publish_modrinth }}
+        if: ${{ (!inputs.dry_run || steps.build.outputs.gp3d_manifest != '') && matrix.repository != 'Axion' && matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' && inputs.publish_modrinth }}
         env:
-          MODRINTH_API_KEY: ${{ secrets.MODRINTH_API_KEY || secrets.MODRINTH_TOKEN }}
+          MODRINTH_API_KEY: ${{ !inputs.dry_run && (secrets.MODRINTH_API_KEY || secrets.MODRINTH_TOKEN) || '' }}
+          GP3D_RELEASE_MANIFEST: ${{ steps.build.outputs.gp3d_manifest }}
+          DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
           JAR_PATH: ${{ steps.build.outputs.primary_jar }}
           JAR_PATHS: ${{ steps.build.outputs.jar_paths }}
           JAR_DIR: ${{ github.workspace }}/${{ env.TARGET_DIR }}
           RELEASE_NOTES_DIR: ${{ steps.notes.outputs.dir }}
           REPO_NAME: ${{ matrix.repository }}${{ matrix.companion && ' companion' || '' }}
         run: |
-          if [ -z "${MODRINTH_API_KEY:-}" ]; then
+          if [ "$DRY_RUN" != "true" ] && [ -z "${MODRINTH_API_KEY:-}" ]; then
             echo "::error::MODRINTH_API_KEY or MODRINTH_TOKEN is required"
             exit 1
           fi
@@ -1128,7 +1159,7 @@ jobs:
           REPO_NAME: ${{ matrix.repository }}${{ matrix.companion && ' companion' || '' }}
           CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
           JAR_PATH: ${{ steps.build.outputs.primary_jar }}
-          JAR_PATHS: ${{ steps.build.outputs.jar_paths }}
+          JAR_PATHS: ${{ steps.build.outputs.gp3d_manifest && steps.build.outputs.primary_jar || steps.build.outputs.jar_paths }}
           CURSEFORGE_SKIP_ASSETS: ${{ inputs.curseforge_skip_assets }}
           DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
         run: |
@@ -1145,7 +1176,7 @@ jobs:
         env:
           HANGAR_API_KEY: ${{ secrets.HANGAR_API_KEY }}
           JAR_PATH: ${{ steps.build.outputs.primary_jar }}
-          JAR_PATHS: ${{ steps.build.outputs.jar_paths }}
+          JAR_PATHS: ${{ steps.build.outputs.gp3d_manifest && steps.build.outputs.primary_jar || steps.build.outputs.jar_paths }}
           DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
         run: |
           if [ -z "${HANGAR_API_KEY:-}" ]; then

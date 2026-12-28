@@ -3,6 +3,7 @@ import { execSync } from 'child_process';
 import { pathToFileURL } from 'url';
 import { editModrinthVersionGameVersions, releaseToModrinth, resolveModrinthProjectId } from './modrinth.js';
 import { hasAlliumLegacyJar, isLegacyBukkitVersion, LEGACY_ASSET_PATTERN } from './allium-bukkit-artifacts.js';
+import { gp3dProjects, splitGP3D, verifyGP3D } from './gp3d-release.js';
 
 function log(...args) {
   console.log(`[${new Date().toISOString()}] [Modrinth]`, ...args);
@@ -143,8 +144,7 @@ export function compareGameVersions(left, right) {
 /**
  * Splits a version's game versions into the list used to create it and the full list
  * that gets PATCHed on afterwards. Only Fabric's upload-time floor is handled here;
- * the other loaders Labrinth checks (legacy-fabric, babric) are not used by any
- * release config and would need range rules of their own.
+ * dedicated historical loaders use their own exact Minecraft tags.
  */
 export function planGameVersions({ gameVersions, loaders = [] }) {
   const noPatch = {
@@ -187,6 +187,7 @@ export function resolveProjectReleaseMetadata({ repoName, version, project, repo
 
   return {
     projectId: project.project_id,
+    ...(project.download_filename && { downloadFilename: project.download_filename }),
     version: releaseVersion,
     name: releaseName,
     gameVersions: project.game_versions || repoConfig.game_versions || [],
@@ -200,6 +201,7 @@ export function resolveProjectReleaseMetadata({ repoName, version, project, repo
 }
 
 export function selectPlatformReleases(repoName, version, repoConfig, jars) {
+  if (splitGP3D(repoName, version)) return gp3dProjects(repoConfig, version);
   const releases = repoConfig.modrinth_releases || repoConfig.modrinth;
   if (!Array.isArray(releases) || !hasAlliumLegacyJar(repoName, version, jars)) return releases;
 
@@ -231,10 +233,13 @@ export function selectPlatformReleases(repoName, version, repoConfig, jars) {
 async function main() {
   log('=== Modrinth Release ===');
 
-  const token = env('MODRINTH_API_KEY');
   const repoName = env('REPO_NAME');
   const version = env('VERSION');
   const jarDir = env('JAR_DIR', '.');
+  const split = splitGP3D(repoName, version);
+  const dryRun = env('DRY_RUN', 'false') === 'true';
+  if (dryRun && !split) die('Offline Modrinth preview requires GP3D 20+');
+  const token = dryRun ? null : env('MODRINTH_API_KEY');
 
   const repoConfig = loadRepoConfig(repoName);
   if (!repoConfig || !repoConfig.modrinth) {
@@ -247,9 +252,11 @@ async function main() {
 
   const allErrors = [];
 
-  const envJars = env('JAR_PATHS', '').split(',').filter(p => p && existsSync(p));
+  const paths = env('JAR_PATHS', '').split(',').filter(Boolean);
+  const envJars = split ? paths : paths.filter(p => existsSync(p));
   const configuredReleases = selectPlatformReleases(repoName, version, repoConfig, envJars);
 
+  if (split) verifyGP3D(env('GP3D_RELEASE_MANIFEST'), version, configuredReleases, envJars);
   if (Array.isArray(configuredReleases)) {
     const projectIndex = env('PROJECT_INDEX', '');
     const projects = projectIndex !== ''
@@ -295,6 +302,10 @@ async function main() {
           repoConfig,
           docsDependencies: loadDocsDependencies(repoName),
         });
+        if (dryRun) {
+          log('DRY RUN ' + JSON.stringify({ ...metadata, jarPaths: resolvedJars }));
+          continue;
+        }
         if (!metadata.projectId) {
           if (!project.slug) throw new Error('the release config has neither project_id nor slug');
           metadata.projectId = await resolveModrinthProjectId({ token, slug: project.slug });
@@ -303,6 +314,7 @@ async function main() {
         const result = await releaseToModrinth({
           token,
           ...metadata,
+          exactListing: split,
           gameVersions: plan.createGameVersions,
           changelogMd: defaultChangelogMd,
           jarPaths: resolvedJars,

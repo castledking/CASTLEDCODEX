@@ -43,28 +43,66 @@ startup checks install several gigabytes of test servers there. Keep the
 archive and the extracted servers. The workflow removes the temporary directory
 after Gradle finishes, before building the SpigotMC publisher image.
 
-GriefPrevention3D releases run the full Gradle checks and select
-`build/libs/GriefPrevention3D-Universal-<version>.jar` explicitly. The controller verifies
-`plugin.yml`, `fabric.mod.json` and `META-INF/neoforge.mods.toml`, then stages that artifact as
-`GriefPrevention3D.jar`. GitHub, CurseForge, Hangar, and the universal Modrinth listing
-consume that canonical staged file. The SpigotMC listing releases the same universal
-`GriefPrevention3D.jar` by pointing at the GitHub release asset instead of a direct
-Modrinth project link.
+### 20.0.0 and later
 
-CurseForge version resolution is restricted to the configured Bukkit game-version type
-IDs. This avoids selecting identically named Minecraft versions from incompatible project
-types and repeatedly uploading the JAR while probing alternate IDs.
+Select **GriefPrevention3D** and enter `20.0.0` without a suffix. Set the workflow ref to the GP3D commit containing the adapters and stager. During development select **dry run**. Each marketplace reuses the release notes in `docs/GP3D/v20.0.0.md`.
 
-When `publish_modrinth` is selected, GriefPrevention3D publishes one release containing the
-universal JAR for Bukkit-family loaders and Fabric, using the complete supported Minecraft range
-and the combined `docs/GP3D/v<version>.md` release notes.
+The workflow runs Gradle checks and `-PlegacyPlatforms=true stageReleaseAssets`.
+[Staging](src/stage-gp3d.sh) collects thirteen distinct Java JARs for GitHub and the
+`GriefPrevention3D-<version>.json` manifest. The [controller](src/gp3d-release.js)
+checks every SHA-256, byte count, loader, game version, environment and download name.
+The limit is 5,000,000 bytes per JAR. A local manifest always has `publish: false`.
+Each JAR must pass descriptor checks on both a fresh build and a GitHub retry.
 
-Modrinth runs its loader rules only while a version is being uploaded: a version that lists
-Fabric may not include game versions older than `18w43b`, so `1.8.8` through `1.13.2` are
-rejected with a 400. The publisher therefore creates the version from `1.14` onward and then
-PATCHes the full configured range (`1.8.8`–`26.3`) onto it — the same edit the Modrinth site
-accepts by hand — so Bukkit servers still see the plugin in the download modal for the old
-versions. A release that cannot widen the listing fails instead of shipping a partial range.
+Modrinth gets nine Release versions. Both display name and version number are
+`<version>+<tag>`. Every upload targets dedicated servers only and has exactly
+one file called `GriefPrevention3D.jar`. GitHub keeps descriptive filenames.
+
+| Tag | Server | Dependency metadata |
+| --- | --- | --- |
+| `bukkit` | Bukkit, Folia, Paper, Purpur and Spigot, 1.7.10–26.4.1 | Optional VaultUnlocked, PlaceholderAPI and QuickShop-Hikari |
+| `bukkit-b1.7.3` | Beta CraftBukkit, Poseidon and UberBukkit | None |
+| `fabric` | Fabric, 1.14–26.4.1 | Required Fabric API, optional EconomyCraft |
+| `neoforge` | NeoForge, 20 exact versions through 26.3 | None |
+| `forge` | Native Forge 1.7.10 | None |
+| `babric` | Babric Beta 1.7.3 | None |
+| `legacy-fabric` | Legacy Fabric 1.7.10 | None |
+| `quilt` | Quilt, 14 exact versions through 26.4.1 | None. The setup notes explain the Fabric API requirement through 26.3. |
+| `ornithe` | Ornithe Beta 1.7.3 and 1.7.10, Gen1 and Gen2 | None |
+
+The combined Ornithe build selects a remap before loading the game. Four individual
+Ornithe builds stay available on GitHub only. On Beta, Quilt with Gen2 still requires
+the dedicated server mappings overlay.
+
+With GitHub releases enabled, the [Bedrock step](src/stage-gp3d-bedrock.sh) tests and
+stages the Endstone wheel under the GitHub asset label `<version>+bedrock`. Keep the
+Python wheel filename intact. This file stays out of all marketplace upload lists.
+SpigotMC requires the [external Modrinth download](https://modrinth.com/plugin/griefprevention-3d#download).
+CurseForge and Hangar get the Bukkit build alone, named `GriefPrevention3D.jar`.
+
+To preview a staged release from the GP3D checkout with CASTLEDCODEX alongside it, run
+
+```sh
+./gradlew -PlegacyPlatforms=true :stageReleaseAssets
+assets="$PWD/build/release-assets"
+export VERSION=20.0.0 REPO_NAME=GriefPrevention3D
+export GP3D_RELEASE_MANIFEST="$assets/GriefPrevention3D-${VERSION}.json"
+export JAR_PATHS="$(printf '%s\n' "$assets"/*.jar | paste -sd, -)"
+DRY_RUN=true RELEASE_NOTES_DIR=../CASTLEDCODEX/docs/GP3D \
+  node ../CASTLEDCODEX/.release-automation/src/modrinth-release.js
+```
+
+This preview reads only local files and needs no token. The workflow dry run produces
+the same preview when Modrinth is selected. For a retry, `reuse_gp3d_release_jar`
+downloads the complete set from the existing GitHub tag and repeats preflight.
+A different name, file, loader, game version, dependency or environment on an existing listing stops reuse.
+
+### Earlier releases
+
+19.x keeps the single Universal JAR and original Modrinth settings for retries.
+The publisher creates that combined Fabric and Bukkit listing with the Fabric-compatible
+versions first, then applies the configured older Bukkit tags. The separate 20.x listings
+use their final tag sets on the initial upload. CurseForge resolves only Bukkit version IDs.
 
 ## Chess
 
@@ -111,9 +149,8 @@ it, so a new project needs no configuration. That DM reads "New project: **Name*
 later ones "**Name** has updated to". No subscription selections are backfilled. Release insertion and audience enqueueing
 share one SQLite transaction; duplicate events and duplicate project/version pairs are ignored.
 
-Modrinth's `environment` field is loader specific: Stall's Fabric entry sets
-`dedicated_server_only`; its Spigot/Paper entry omits it. GP3D's universal entry can set it because
-Fabric is among its loaders. These are separate Stall versions, not a universal jar.
+Stall omits the environment field for Bukkit-only listings. GP3D 20 sets
+`dedicated_server_only` for every listing, including both Bukkit versions.
 
 On a retry, the publisher looks up the configured project/version with authentication. A matching
 upload is reused only when its file names, SHA-512 hashes, primary file and release metadata match.

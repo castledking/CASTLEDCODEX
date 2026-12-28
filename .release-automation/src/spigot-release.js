@@ -474,17 +474,19 @@ async function releaseVersion(page, resourceId, version, title, bbcodeBody, down
     waitUntil: 'networkidle', timeout: 30000,
   });
   if (page.url().includes('/login')) {
-    if (download.jarPath) throw new Error('SpigotMC session expired before file upload');
+    if (download.jarPath || download.requireVersion) throw new Error('SpigotMC session expired before version submission');
     log('Session expired');
     return null;
   }
   log(`Page: ${await page.title()} | ${page.url()}`);
 
-  // An update page may also expose version fields. A file release needs those
-  // fields even if XenForo redirected the original add-version URL.
+  // An update-only post would keep the old download. A redirect is safe
+  // for a required version only if the destination includes version fields.
   const versionField = page.locator('#ctrl_version_string');
-  if (page.url().includes('/add-update') && (!download.jarPath || !await versionField.count())) {
+  const needsVersion = download.jarPath || download.requireVersion;
+  if (page.url().includes('/add-update') && (!needsVersion || !await versionField.count())) {
     if (download.jarPath) throw new Error('SpigotMC redirected to an update-only page, which cannot publish a jar');
+    if (download.requireVersion) throw new Error('SpigotMC update-only page cannot change the download URL');
     log('add-version redirected to add-update — using single-step add-update');
     return await releaseUpdateOnly(page, resourceId, cleanTitle, bbcodeBody, dryRun);
   }
@@ -512,15 +514,23 @@ async function releaseVersion(page, resourceId, version, title, bbcodeBody, down
   const editorMethod = await fillBbcodeEditor(page, bbcodeBody);
   log(`Editor filled: ${editorMethod}`);
 
+  if (needsVersion && await versionField.inputValue({ timeout: 5000 }) !== version) {
+    throw new Error('SpigotMC version field was not filled');
+  }
   if (download.jarPath) {
-    if (await versionField.inputValue({ timeout: 5000 }) !== version) {
-      throw new Error('SpigotMC version field was not filled');
-    }
     await attachResourceFile(page, download.jarPath, dryRun);
+  } else if (download.requireVersion) {
+    const ready = await versionField.evaluate((field, url) => {
+      if (!field.form?.querySelector('#ctrl_resource_file_type_url:checked:enabled')) return false;
+      const data = new FormData(field.form);
+      return data.get('download_url') === url
+        && ![...data.values()].some(value => value instanceof File && value.name);
+    }, download.url);
+    if (!ready) throw new Error('SpigotMC version form did not select the external download URL');
   }
   if (dryRun) { log('DRY RUN'); await screenshot(page, 'spigot-dry-run'); return null; }
 
-  if (download.jarPath) {
+  if (needsVersion) {
     const published = page.waitForURL(url => {
       const [, section, resource, tab] = url.pathname.replace(/\/$/, '').split('/');
       return url.origin === BASE_URL && section === 'resources'
@@ -536,7 +546,7 @@ async function releaseVersion(page, resourceId, version, title, bbcodeBody, down
       versionField.locator('xpath=ancestor::form')
         .locator('input[type="submit"]:visible, button[type="submit"]:visible').first().click(),
     ]);
-    log(`✅ Version/file published: ${url}`);
+    log(`✅ Version published: ${url}`);
     return url;
   }
 
@@ -609,15 +619,33 @@ async function releaseUpdateOnly(page, resourceId, cleanTitle, bbcodeBody, dryRu
 export async function submitToSpigotmc(page, resourceId, version, title, bbcodeBody, download, dryRun) {
   const result = await releaseVersion(page, resourceId, version, title, bbcodeBody, download, dryRun);
   if (result) return true;
-  if (download.jarPath) {
+  if (download.jarPath || download.requireVersion) {
     if (dryRun) return true;
-    throw new Error('SpigotMC did not publish the version with the jar');
+    throw new Error('SpigotMC did not publish the requested version');
   }
 
   log('add-version failed, trying add-update as fallback...');
   const cleanTitle = normalizeTitle(title);
   const result2 = await releaseUpdateOnly(page, resourceId, cleanTitle, bbcodeBody, dryRun);
   return !!result2;
+}
+
+export function resolveSpigotDownload({ repoName, repoConfig, version, releaseTag, repoOwner, jarPath }) {
+  if (repoConfig?.spigot_upload) return { jarPath };
+  // `modrinth` is a slug for single-listing projects and an array of release entries for the
+  // rest, so only a string can be turned into a project URL. spigot_download_url overrides both,
+  // for projects whose GitHub assets are not named <repo>.jar or when the Spigot listing should
+  // point at a specific released file instead of the Modrinth project page.
+  const modrinthSlug = typeof repoConfig?.modrinth === 'string' ? repoConfig.modrinth : null;
+  const url = (repoConfig?.spigot_download_url
+    || (modrinthSlug
+      ? `https://modrinth.com/plugin/${modrinthSlug}#download`
+      : `https://github.com/${repoOwner}/${repoName}/releases/download/${releaseTag}/${repoName}.jar`))
+    .replaceAll('{version}', version)
+    .replaceAll('{release_tag}', releaseTag)
+    .replaceAll('{repo_name}', repoName)
+    .replaceAll('{repo_owner}', repoOwner);
+  return { url, requireVersion: !!repoConfig?.spigot_require_version };
 }
 
 async function release() {
@@ -644,19 +672,7 @@ async function release() {
   }
 
   const finalResourceId = resourceId || String(repoConfig.spigot);
-  // `modrinth` is a slug for single-listing projects and an array of release entries for the
-  // rest, so only a string can be turned into a project URL. spigot_download_url overrides both,
-  // for projects whose GitHub assets are not named <repo>.jar or when the Spigot listing should
-  // point at a specific released file instead of the Modrinth project page.
-  const modrinthSlug = typeof repoConfig?.modrinth === 'string' ? repoConfig.modrinth : null;
-  const download = repoConfig?.spigot_upload ? { jarPath } : { url: (repoConfig?.spigot_download_url
-    || (modrinthSlug
-      ? `https://modrinth.com/plugin/${modrinthSlug}#download`
-      : `https://github.com/${repoOwner}/${repoName}/releases/download/${releaseTag}/${repoName}.jar`))
-    .replaceAll('{version}', version)
-    .replaceAll('{release_tag}', releaseTag)
-    .replaceAll('{repo_name}', repoName)
-    .replaceAll('{repo_owner}', repoOwner) };
+  const download = resolveSpigotDownload({ repoName, repoConfig, version, releaseTag, repoOwner, jarPath });
 
   log(`Releasing ${repoName} v${version}`);
   log(`SpigotMC resource: ${finalResourceId}`);
@@ -717,7 +733,7 @@ async function release() {
       await screenshot(page, 'error-spigot');
       await dumpLoginDebug(page).catch(() => {});
       log('SpigotMC error:', err.message);
-      if (!dryRun || download.jarPath) {
+      if (!dryRun || download.jarPath || download.requireVersion) {
         const challenged = /cloudflare|just a moment|verification/i.test(
           (await page.title().catch(() => '')) + ' ' + err.message
         );
