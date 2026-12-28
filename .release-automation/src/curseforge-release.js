@@ -305,6 +305,14 @@ export function planFileUploads(curseforge, availableVersions, jars, version, sk
       ...(file.loaders || curseforge.loaders || []),
       ...(file.environments || curseforge.environments || []),
     ];
+    // Additional Files inherit their parent. CurseForge rejects gameVersions alongside parentFileID.
+    if (file.parent_file_id !== undefined) {
+      if (!Number.isSafeInteger(file.parent_file_id) || file.parent_file_id < 1 || configuredVersions.length) {
+        throw new Error(`${label}: an Additional File needs a positive parent_file_id and no version, loader or environment tags`);
+      }
+      uploads.push({ file, label, jarPath, parentFileID: file.parent_file_id });
+      continue;
+    }
     try {
       const resolved = resolveGameVersionIds(availableVersions, configuredVersions,
         curseforge.game_version_type_ids || [], curseforge.excluded_game_version_type_ids || []);
@@ -346,7 +354,8 @@ async function main() {
   // project family. Type 1 is the Bukkit-plugin namespace, so a Mods project has to
   // exclude it or every ID it sends is rejected as invalid.
   const excludedGameVersionTypeIds = curseforge.excluded_game_version_type_ids || [];
-  const availableVersions = await fetchGameVersions(token);
+  const additionalOnly = Array.isArray(curseforge.files) && curseforge.files.every(file => file.parent_file_id !== undefined);
+  const availableVersions = additionalOnly ? [] : await fetchGameVersions(token);
 
   const displayVersion = version.startsWith('v') ? version : `v${version}`;
   const changelog = releaseNotesFor(version);
@@ -358,17 +367,14 @@ async function main() {
 
     // Resolve every file before uploading the first one, so a bad catalog entry cannot leave a partial release.
     const uploads = planFileUploads(curseforge, availableVersions, envJars, version, skipAssets);
-    for (const { file, label, jarPath, resolved: resolvedGameVersions } of uploads) {
-      const gameVersions = resolvedGameVersions.ids;
-
+    for (const { file, label, jarPath, resolved, parentFileID } of uploads) {
       const metadata = {
         changelog,
         changelogType: 'markdown',
         displayName: file.name
           ? file.name.replaceAll('{version}', version)
           : repoName === 'Allium' ? `${label} ${displayVersion}` : `${repoName} ${displayVersion}`,
-        gameVersions,
-        gameVersionSelections: resolvedGameVersions.selections,
+        ...(parentFileID ? { parentFileID } : { gameVersions: resolved.ids, gameVersionSelections: resolved.selections }),
         releaseType: releaseTypeFor(version),
       };
 
@@ -379,8 +385,12 @@ async function main() {
       }
 
       log(`--- ${label} ---`);
-      log(`Resolved ${gameVersions.length} CurseForge game version IDs`);
-      log(`Resolved versions: ${resolvedGameVersions.resolved.join(', ')}`);
+      if (parentFileID) {
+        log(`Additional File for parent ${parentFileID}`);
+      } else {
+        log(`Resolved ${resolved.ids.length} CurseForge game version IDs`);
+        log(`Resolved versions: ${resolved.resolved.join(', ')}`);
+      }
       log(`Release type: ${metadata.releaseType}`);
 
       if (dryRun) {
@@ -390,7 +400,8 @@ async function main() {
       }
 
       try {
-        const result = await uploadWithInvalidVersionRetry({ token, projectId, metadata, jarPath });
+        const upload = parentFileID ? uploadToCurseForge : uploadWithInvalidVersionRetry;
+        const result = await upload({ token, projectId, metadata, jarPath });
         log(`CurseForge upload complete: file id ${result.id}`);
       } catch (err) {
         allErrors.push(`${label}: ${err.message}`);

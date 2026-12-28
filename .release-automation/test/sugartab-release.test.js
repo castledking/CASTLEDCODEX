@@ -124,25 +124,74 @@ test('SugarTab release notes start with a title that Modrinth leaves out', () =>
 
 test('the companion plugin is released on its own, to the same Modrinth page', () => {
   const companion = JSON.parse(read('../src/spigot-resource-ids.json'))['SugarTab companion'];
-  const metadata = resolveProjectReleaseMetadata({ repoName: 'SugarTab companion', version: '1.1.0', project: companion.modrinth[0], repoConfig: companion, docsDependencies: null });
+  const metadata = resolveProjectReleaseMetadata({ repoName: 'SugarTab companion', version: '1.2.0', project: companion.modrinth[0], repoConfig: companion, docsDependencies: null });
   assert.equal(companion.modrinth.length, 1);
   assert.equal(metadata.projectId, 'PNXpecx6');
-  assert.equal(metadata.version, '1.1.0+bukkit');
-  assert.match(metadata.name, /server plugin for Beta 1\.7\.3 to 1\.12\.2/);
+  assert.equal(metadata.version, '1.2.0+bukkit');
+  assert.match(metadata.name, /server plugin for Beta 1\.7\.3 to 26\.4\.1/);
   assert.deepEqual(metadata.loaders, ['bukkit', 'spigot', 'paper']);
   assert.equal(metadata.environment, undefined);
   assert.deepEqual(metadata.gameVersions, [
     'b1.7.3', 'b1.8.1', '1.0', '1.1', '1.2.2', '1.2.3', '1.2.4', '1.2.5', '1.3.2',
     '1.4.2', '1.4.5', '1.4.6', '1.4.7', '1.5.1', '1.5.2', '1.6.2', '1.6.4',
     '1.7.2', '1.7.5', '1.7.9', '1.7.10', '1.8.8', '1.9.4', '1.10.2', '1.11.2', '1.12.2',
+    '1.13', '1.13.1', '1.13.2', '1.14', '1.14.1', '1.14.2', '1.14.3', '1.14.4', '1.15', '1.15.1', '1.15.2',
+    '1.16', '1.16.1', '1.16.2', '1.16.3', '1.16.4', '1.16.5', '1.17', '1.17.1', '1.18', '1.18.1', '1.18.2',
+    '1.19', '1.19.1', '1.19.2', ...config.modrinth.find(entry => entry.loaders.includes('fabric')).game_versions,
   ]);
+  assert.equal(metadata.gameVersions.length, 79);
   assert.equal(planGameVersions(metadata).patchGameVersions, null);
-  assert.deepEqual(filterJarPaths(['/a/sugartab-1.1.0+bukkit.jar'], companion.modrinth[0].asset_pattern, '1.1.0'), ['/a/sugartab-1.1.0+bukkit.jar']);
-  assert.equal(companion.curseforge, undefined);
+  assert.deepEqual(filterJarPaths(['/a/sugartab-1.2.0+bukkit.jar'], companion.modrinth[0].asset_pattern, '1.2.0'), ['/a/sugartab-1.2.0+bukkit.jar']);
 
   assert.match(workflow, /^          - SugarTab companion$/m);
   assert.match(workflow, /repository: "SugarTab", version: \$version, companion: true/);
-  assert.match(workflow, /- name: Publish to CurseForge\n[^\n]*!matrix\.companion/);
+  const publish = workflow.split('- name: Publish to CurseForge')[1].split('- name:')[0];
+  assert.doesNotMatch(publish, /!matrix\.companion/);
+  assert.match(publish, /REPO_NAME: .*matrix\.companion && ' companion'/);
   assert.match(workflow, /if \[ "\$COMPANION" = "true" \]; then\n +latest=\(--latest=false\)/);
-  assert.equal(read('../../docs/SugarTab/companion-v1.1.0.md').split('\n')[0], 'SugarTab companion 1.1.0');
+  assert.equal(read('../../docs/SugarTab/companion-v1.2.0.md').split('\n')[0], 'SugarTab companion 1.2.0');
+});
+
+test('the companion is one CurseForge Additional File under SugarTab 1.0.1 Ornithe', t => {
+  const { curseforge } = JSON.parse(read('../src/spigot-resource-ids.json'))['SugarTab companion'];
+  assert.equal(curseforge.project_id, config.curseforge.project_id);
+  const directory = mkdtempSync(join(tmpdir(), 'sugartab-companion-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const jar = join(directory, 'sugartab-1.2.0+bukkit.jar');
+  writeFileSync(jar, 'test-bukkit-jar');
+  const [plan] = planFileUploads(curseforge, [], [jar, ...jars], '1.2.0');
+  assert.equal(plan.jarPath, jar);
+  assert.equal(plan.parentFileID, 10646841);
+  assert.throws(() => planFileUploads(curseforge, [], jars, '1.2.0'), /expected one JAR/);
+  assert.throws(() => planFileUploads({ ...curseforge, environments: ['Client'] }, [], [jar], '1.2.0'), /no version/);
+  assert.deepEqual(planFileUploads(curseforge, [], [jar], '1.2.0', ['sugartab-1.2.0+bukkit.jar']), []);
+
+  // Inspect the actual upload bytes. Additional Files have no game versions or loader/environment selectors.
+  const capture = `globalThis.fetch = async (url, options) => {
+    if (url !== 'https://minecraft.curseforge.com/api/projects/1907543/upload-file' || options.method !== 'POST') throw Error(url);
+    const data = Buffer.from(options.body).toString();
+    console.log('BODY ' + JSON.stringify(data));
+    return Response.json({ id: 7 });
+  };`;
+  const result = spawnSync(process.execPath, [
+    '--import', `data:text/javascript,${encodeURIComponent(capture)}`,
+    new URL('../src/curseforge-release.js', import.meta.url).pathname,
+  ], {
+    encoding: 'utf8',
+    env: { CURSEFORGE_API_TOKEN: 'test', REPO_NAME: 'SugarTab companion', VERSION: '1.2.0', JAR_PATHS: jar },
+    timeout: 10000,
+  });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
+  const calls = result.stdout.split('\n').filter(line => line.startsWith('BODY '));
+  assert.equal(calls.length, 1);
+  const body = JSON.parse(calls[0].substring(5));
+  assert.match(body, /filename="sugartab-1\.2\.0\+bukkit\.jar"/);
+  assert.match(body, /test-bukkit-jar/);
+  const metadata = JSON.parse(body.split('\r\n\r\n')[1].split('\r\n')[0]);
+  assert.equal(metadata.parentFileID, 10646841);
+  assert.equal(metadata.releaseType, 'release');
+  assert.match(metadata.displayName, /1\.2\.0\+bukkit/);
+  assert.equal(metadata.gameVersions, undefined);
+  assert.equal(metadata.gameVersionSelections, undefined);
 });

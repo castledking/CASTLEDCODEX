@@ -33,6 +33,7 @@ Lines, colors, delay and every single feature can be changed in the game. `/suga
 | 1.3.1–1.12.2 | The server's own Tab answers while you type. |
 | 1.3.2–1.12.2 with the companion | Descriptions, usage hints and updates when permissions change. |
 | [Sugarcane](https://github.com/castledking/Sugarcane) with an older client | Argument types, colors, tooltips, errors and permission updates. |
+| 1.13–26.4.1 with the companion and an older client | Command descriptions, hints and live permission updates through Via. |
 | 1.13 and newer with a modern client | Minecraft's built-in command menu. |
 
 Automatic suggestions can send the text up to your cursor to the server before you press Enter. Turn off both `askServer` and `enhanced` to use local suggestions only.
@@ -55,7 +56,13 @@ CurseForge has no tag for Ornithe, Legacy Fabric or Babric, so those files say F
 
 **Fabric and NeoForge are for new clients on old servers.** On Fabric, install [Fabric API](https://modrinth.com/mod/fabric-api) and [ViaFabricPlus](https://modrinth.com/mod/viafabricplus). On NeoForge, install [ViaNeoForgePlus](https://modrinth.com/mod/vianeoforgeplus). The game has its own list on newer servers, and SugarTab leaves it alone. ViaNeoForgePlus [doesn't start with every build of NeoForge](https://github.com/castledking/SugarTab/blob/main/docs/compatibility.md#neoforge).
 
-Every version was played in the real game before it was listed here. See [what was tested](https://github.com/castledking/SugarTab/blob/main/docs/compatibility.md), and [what old Forge needs](https://github.com/castledking/SugarTab/blob/main/docs/compatibility.md#old-forge) on 1.1–1.2.4, 1.6.4 and 1.7.2.
+The client releases were tested in the game. See [what was tested](https://github.com/castledking/SugarTab/blob/main/docs/compatibility.md), and [what old Forge needs](https://github.com/castledking/SugarTab/blob/main/docs/compatibility.md#old-forge) on 1.1–1.2.4, 1.6.4 and 1.7.2.
+
+## For Bukkit, Spigot and Paper server owners
+
+The optional `sugartab-1.2.0+bukkit.jar` is an **Additional File** under SugarTab 1.0.1 Ornithe on CurseForge. Put it in the server’s `plugins` folder and restart. Players keep their own client mod.
+
+The companion supports [servers from Beta 1.7.3 to 26.4.1](https://github.com/castledking/SugarTab/wiki/Server-Plugin). On 1.13 and newer, use a translator that forwards `sugartab:v1` for older clients. Modern clients keep Minecraft’s own menu.
 
 ## Questions
 

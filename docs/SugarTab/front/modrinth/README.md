@@ -37,6 +37,7 @@ Lines, colors, delay and every single feature can be changed in the game. `/suga
 | 1.3.1–1.12.2 | The server's own Tab answers while you type. |
 | 1.3.2–1.12.2 with the companion | Descriptions, usage hints and updates when permissions change. |
 | [Sugarcane](https://github.com/castledking/Sugarcane) with an older client | Argument types, colors, tooltips, errors and permission updates. |
+| 1.13–26.4.1 with the companion and an older client | Command descriptions, hints and live permission updates through Via. |
 | 1.13 and newer with a modern client | Minecraft's built-in command menu. |
 
 Automatic suggestions can send the text up to your cursor to the server before you press Enter. Turn off both `askServer` and `enhanced` to use local suggestions only.
@@ -57,12 +58,13 @@ Automatic suggestions can send the text up to your cursor to the server before y
 
 **Fabric and NeoForge are for new clients on old servers.** On Fabric, install [Fabric API](https://modrinth.com/mod/fabric-api) and [ViaFabricPlus](https://modrinth.com/mod/viafabricplus). On NeoForge, install [ViaNeoForgePlus](https://modrinth.com/mod/vianeoforgeplus). The game has its own list on newer servers, and SugarTab leaves it alone. ViaNeoForgePlus [doesn't start with every build of NeoForge](https://github.com/castledking/SugarTab/blob/main/docs/compatibility.md#neoforge).
 
-Every version was played in the real game before it was listed here. See [what was tested](https://github.com/castledking/SugarTab/blob/main/docs/compatibility.md), and [what old Forge needs](https://github.com/castledking/SugarTab/blob/main/docs/compatibility.md#old-forge) on 1.1–1.2.4, 1.6.4 and 1.7.2.
+The client releases were tested in the game. See [what was tested](https://github.com/castledking/SugarTab/blob/main/docs/compatibility.md), and [what old Forge needs](https://github.com/castledking/SugarTab/blob/main/docs/compatibility.md#old-forge) on 1.1–1.2.4, 1.6.4 and 1.7.2.
 
 ## For Bukkit, Spigot and Paper server owners
 
-Install [the companion plugin](https://modrinth.com/mod/sugartab/versions?l=bukkit) in the server's `plugins` folder and restart with Java 8 or newer. Players with SugarTab 1.0.1 can also use it through ViaFabricPlus and ViaNeoForgePlus.
+Install [the companion plugin 1.2.0](https://modrinth.com/mod/sugartab/versions?l=bukkit) in the server's `plugins` folder and restart with Java 8 or newer. Players keep SugarTab 1.0.1 for their loader.
 
+- **1.13–26.4.1** sends the player’s filtered commands to older clients through a translator that forwards `sugartab:v1`. For 1.12.2 on Paper 26.4.1, install ViaVersion and ViaBackwards. For 1.8.9, add ViaRewind. Modern clients keep the built-in menu.
 - **1.3.2–1.12.2** sends descriptions and usage hints automatically. Server operators can check the connection with `/stsync`.
 - **Beta 1.7.3–1.2.5** can send command names. Players type `/stsync 1` to get the list once, or `/stsync 2` to keep it up to date for a minute. Commands with registered permissions appear for players who have them. Review `plugins/SugarTab/commands.txt` before enabling commands without permissions.
 

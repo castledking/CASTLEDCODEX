@@ -149,12 +149,18 @@ CurseForge has no tags for Ornithe, Legacy Fabric and Babric, and none for most 
 refuses unknown names, so its entries only list the versions it has.
 
 The companion has a separate version in `beta-server/build.gradle`. Select **SugarTab companion**
-to run the core and plugin tests and build the Java 8 server jar against the Paper 1.12.2 API.
+to run the core and plugin tests and build the Java 8 server jar against the Paper 1.15.2 API.
 The workflow publishes one `sugartab-<version>+bukkit.jar` with the Bukkit, Spigot and Paper
-loader tags on Modrinth. The plugin upload omits `environment`. The listed game versions correspond to
-tested servers between Beta 1.7.3 and 1.12.2. The notes are in
+loader tags on Modrinth. The plugin upload omits `environment`. The version list keeps 26 legacy
+targets and includes every stable release from 1.13 through 26.4.1. The notes are in
 `docs/SugarTab/companion-v<version>.md`. Its GitHub tag is `companion-v<version>` and the
-latest release stays on the mods. CurseForge only gets the mods.
+latest release stays on the mods.
+
+On CurseForge the companion is an **Additional File** under SugarTab 1.0.1 Ornithe (file
+`10646841`, project `1907543`). The companion entry's `parent_file_id` identifies the client
+release. Update it when changing the parent. The [upload API](https://support.curseforge.com/support/solutions/articles/9000197321)
+takes `parentFileID` for these files and excludes game version selectors, including loaders
+and environments. Only the matching Bukkit jar is uploaded.
 
 SugarTab has no SpigotMC or Hangar page; `spigot` is `null` and the workflow skips both. The page
 texts are in `docs/SugarTab/front/<platform>/README.md`.

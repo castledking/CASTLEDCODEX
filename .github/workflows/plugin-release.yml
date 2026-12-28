@@ -1123,8 +1123,9 @@ jobs:
           path: /tmp/spigot-debug/
 
       - name: Publish to CurseForge
-        if: ${{ inputs.publish_curseforge && !matrix.companion && (matrix.repository == 'GriefPrevention3D' || matrix.repository == 'CrowBar' || matrix.repository == 'Stall' || matrix.repository == 'Allium' || matrix.repository == 'SugarTab') }}
+        if: ${{ inputs.publish_curseforge && (matrix.repository == 'GriefPrevention3D' || matrix.repository == 'CrowBar' || matrix.repository == 'Stall' || matrix.repository == 'Allium' || matrix.repository == 'SugarTab') }}
         env:
+          REPO_NAME: ${{ matrix.repository }}${{ matrix.companion && ' companion' || '' }}
           CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
           JAR_PATH: ${{ steps.build.outputs.primary_jar }}
           JAR_PATHS: ${{ steps.build.outputs.jar_paths }}
