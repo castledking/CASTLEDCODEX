@@ -1021,6 +1021,7 @@
   "Stall": {
     "spigot": 139940,
     "spigot_download_url": "https://modrinth.com/plugin/stall",
+    "spigot_require_version": true,
     "modrinth": [
       {
         "label": "Stall Spigot/Paper",

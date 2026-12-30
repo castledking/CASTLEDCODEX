@@ -21,6 +21,16 @@ test('the Allium SpigotMC step mounts the staged core jar under its upload name'
   assert.match(workflow, /"\$PRIMARY_JAR:\/tmp\/Allium\.jar:ro" -e JAR_PATH=\/tmp\/Allium\.jar/);
 });
 
+const stallUrl = 'https://modrinth.com/plugin/stall';
+const stallDownload = resolveSpigotDownload({
+  repoName: 'Stall', repoConfig: config.Stall, version: '1.1.0', releaseTag: 'v1.1.0',
+  repoOwner: 'castledking', jarPath: '/runner/Stall-Paper-1.1.0.jar',
+});
+
+test('Stall requires an external version even when a Paper JAR is staged', () => {
+  assert.deepEqual(stallDownload, { url: stallUrl, requireVersion: true });
+});
+
 const gp3dUrl = 'https://modrinth.com/plugin/griefprevention-3d#download';
 const gp3dDownload = resolveSpigotDownload({
   repoName: 'GriefPrevention3D', repoConfig: config.GriefPrevention3D, version: '20.0.0',
@@ -49,7 +59,7 @@ test('GP3D chooses an external URL and passes no JAR to the SpigotMC container',
 async function setup(t) {
   let browser;
   try {
-    browser = await chromium.launch();
+    browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined });
   } catch (error) {
     if (!error.message.includes("Executable doesn't exist")) throw error;
     t.skip('Playwright Chromium is not installed');
@@ -71,32 +81,37 @@ function redirect(route, url) {
   return route.fulfill({ contentType: 'text/html', body: `<script>location.replace(${JSON.stringify(url)})</script>` });
 }
 
-test('GP3D submits the exact Modrinth link and keeps the file upload empty', async t => {
-  const fixture = await setup(t);
-  if (!fixture) return;
-  const { page } = fixture;
-  const base = 'https://www.spigotmc.org/resources/127137';
-  let body;
-  await page.route(base + '/add-version', route => route.fulfill({
-    contentType: 'text/html',
-    body: `<form action="${base}/save-version" method="post">
-      <input id="ctrl_version_string" name="version">
-      <input id="ctrl_title" name="title">
-      <input id="ctrl_resource_file_type_url" type="radio" name="resource_file_type" value="url">
-      <input id="ctrl_resource_file_type_file" type="radio" name="resource_file_type" value="file" checked>
-      <input name="download_url" value="https://example.com/old.jar">
-      <input name="upload" type="file">
-      <button type="submit">Save</button>
-    </form>`,
-  }));
-  await page.route(base + '/save-version', async route => {
-    body = route.request().postDataJSON();
-    await redirect(route, base + '/');
+for (const [title, resourceId, version, download, url] of [
+  ['GP3D', '127137', '20.0.0', gp3dDownload, gp3dUrl],
+  ['Stall', '139940', '1.1.0', stallDownload, stallUrl],
+]) {
+  test(`${title} submits the exact Modrinth link and keeps the file upload empty`, async t => {
+    const fixture = await setup(t);
+    if (!fixture) return;
+    const { page } = fixture;
+    const base = 'https://www.spigotmc.org/resources/' + resourceId;
+    let body;
+    await page.route(base + '/add-version', route => route.fulfill({
+      contentType: 'text/html',
+      body: `<form action="${base}/save-version" method="post">
+        <input id="ctrl_version_string" name="version">
+        <input id="ctrl_title" name="title">
+        <input id="ctrl_resource_file_type_url" type="radio" name="resource_file_type" value="url">
+        <input id="ctrl_resource_file_type_file" type="radio" name="resource_file_type" value="file" checked>
+        <input name="download_url" value="https://example.com/old.jar">
+        <input name="upload" type="file">
+        <button type="submit">Save</button>
+      </form>`,
+    }));
+    await page.route(base + '/save-version', async route => {
+      body = route.request().postDataJSON();
+      await redirect(route, base + '/');
+    });
+    await page.route(base + '/', route => route.fulfill({ body: 'Published' }));
+    assert.equal(await submitToSpigotmc(page, resourceId, version, title, '', download, false), true);
+    assert.deepEqual(body, { version, title, resource_file_type: 'url', download_url: url, upload: '' });
   });
-  await page.route(base + '/', route => route.fulfill({ body: 'Published' }));
-  assert.equal(await submitToSpigotmc(page, '127137', '20.0.0', 'GP3D', '', gp3dDownload, false), true);
-  assert.deepEqual(body, { version: '20.0.0', title: 'GP3D', resource_file_type: 'url', download_url: gp3dUrl, upload: '' });
-});
+}
 
 test('GP3D refuses an update-only page that would leave the old download in place', async t => {
   const fixture = await setup(t);

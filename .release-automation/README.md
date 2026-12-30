@@ -143,7 +143,7 @@ Stall releases use Java 25 and the repository's Gradle wrapper. The controller r
 | Modrinth | `<version>+paper` pairs Stall-Paper with Stall-Banking-Paper. `<version>+fabric` pairs Stall-Fabric with Stall-Banking-Fabric. | `modrinth` entries with project ID `W95YYJyW` and slug `stall` |
 | Hangar | Paper | `hangar.project_id` `Stall`. The build sets `primary_jar` to the Paper jar, because sorted order would pick the Fabric one |
 | CurseForge | Fabric, as a Mods project | `curseforge.project_id` `1762648` |
-| SpigotMC | none; an external download link to `https://modrinth.com/plugin/stall` | `spigot` `139940`; the link is `spigot_download_url` |
+| SpigotMC | External download at `https://modrinth.com/plugin/stall` | Resource `139940` uses `spigot_download_url`. The version form must select that exact URL with no attached JAR. |
 
 Stall supports Spigot, Paper, Purpur and Folia; its loaders are `spigot`, `paper`, `purpur` and
 `folia`. The Hangar publisher adds `SUPPORTS_FOLIA` for this plugin.
