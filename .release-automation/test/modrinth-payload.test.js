@@ -62,9 +62,9 @@ function retryFixture(t) {
   writeFileSync(jar, 'same published bytes');
   const originalFetch = globalThis.fetch;
   t.after(() => { globalThis.fetch = originalFetch; });
-  const request = { token: 'secret', projectId: 'bxDVZ6UT', version: '1.0.1+fabric',
+  const request = { token: 'secret', projectId: 'W95YYJyW', version: '1.0.1+fabric',
     gameVersions: ['26.3'], loaders: ['fabric'], environment: 'dedicated_server_only', jarPath: jar };
-  const existing = { id: 'x9jk42h2', project_id: 'bxDVZ6UT', version_number: '1.0.1+fabric',
+  const existing = { id: 'x9jk42h2', project_id: 'W95YYJyW', version_number: '1.0.1+fabric',
     game_versions: ['26.3'], loaders: ['fabric'], environment: 'dedicated_server_only',
     version_type: 'release', status: 'listed', files: [{ filename: 'Stall-Fabric-1.0.1.jar', primary: true,
       hashes: { sha512: createHash('sha512').update(readFileSync(jar)).digest('hex') } }] };
@@ -76,7 +76,7 @@ test('retrying a completed Fabric upload reuses the exact version without anothe
   let lookups = 0;
   globalThis.fetch = async (url, options) => {
     assert.notEqual(options.method, 'POST', 'retry attempted to upload an existing version again');
-    assert.equal(url, 'https://api.modrinth.com/v3/project/bxDVZ6UT/version/1.0.1%2Bfabric');
+    assert.equal(url, 'https://api.modrinth.com/v3/project/W95YYJyW/version/1.0.1%2Bfabric');
     assert.equal(options.headers.Authorization, 'secret', 'private projects need authenticated lookups');
     lookups++;
     return new Response(JSON.stringify(existing));
@@ -135,11 +135,11 @@ test('Allium publishes separate Paper (with addons), Fabric (alpha, no addons), 
   assert.equal(paperMeta.gameVersions[0], '1.12.2');
   assert.equal(paperMeta.gameVersions.at(-1), '26.4');
 
-  assert.equal(fabricMeta.version, '1.0.2+mc1.14-26.4-fabric');
+  assert.equal(fabricMeta.version, '1.0.2+mc1.14-26.4.1-fabric');
   assert.equal(fabricMeta.versionType, 'alpha');
   assert.deepEqual(fabricMeta.loaders, ['fabric']);
   assert.equal(fabricMeta.gameVersions[0], '1.14');
-  assert.equal(fabricMeta.gameVersions.at(-1), '26.4');
+  assert.deepEqual(fabricMeta.gameVersions.slice(-2), ['26.4', '26.4.1']);
   assert.equal(fabricCfg.supplementary_asset_pattern, undefined);
 
   assert.equal(neoforgeMeta.version, '1.0.2+mc1.20.2-26.4-neoforge');

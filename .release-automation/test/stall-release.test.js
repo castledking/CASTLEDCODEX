@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import {
   filterJarPaths,
+  resolveSingleReleaseJars,
   readChangelogBody,
   resolveProjectReleaseMetadata,
 } from '../src/modrinth-release.js';
@@ -28,6 +29,8 @@ const stallVersions = ['26.1.2', '26.2', '26.3', '26.4', '26.4.1'];
 const stagedJars = [
   '/runner/release-assets/Stall-Fabric-1.0.0.jar',
   '/runner/release-assets/Stall-Paper-1.0.0.jar',
+  '/runner/release-assets/Stall-Banking-Paper-1.0.0.jar',
+  '/runner/release-assets/Stall-Banking-Fabric-1.0.0.jar',
 ];
 
 test('Stall publishes a Paper and a Fabric version of one Modrinth project', () => {
@@ -35,7 +38,7 @@ test('Stall publishes a Paper and a Fabric version of one Modrinth project', () 
 
   for (const entry of [paper, fabric]) {
     assert.equal(entry.slug, 'stall');
-    assert.equal(entry.project_id, 'bxDVZ6UT');
+    assert.equal(entry.project_id, 'W95YYJyW');
     assert.deepEqual(entry.game_versions, stallVersions);
   }
 
@@ -56,6 +59,19 @@ test('each Stall Modrinth version picks exactly its own jar', () => {
 
   assert.deepEqual(filterJarPaths(stagedJars, paper.asset_pattern, '1.0.0'), [stagedJars[1]]);
   assert.deepEqual(filterJarPaths(stagedJars, fabric.asset_pattern, '1.0.0'), [stagedJars[0]]);
+});
+
+test('each base jar has exactly its own supplementary banking addon', () => {
+  const [paper, fabric] = config.Stall.modrinth;
+  for (const [project, primary, addon] of [[paper, 1, 2], [fabric, 0, 3]]) {
+    const resolve = envJarPaths => resolveSingleReleaseJars({
+      primaryJarPath: stagedJars[primary], envJarPaths,
+      supplementaryPattern: project.supplementary_asset_pattern, version: '1.0.0',
+    });
+    assert.deepEqual(resolve(stagedJars), [stagedJars[primary], stagedJars[addon]]);
+    assert.throws(() => resolve(stagedJars.filter((_, i) => i !== addon)), /No supplementary JARs/);
+  }
+  assert.ok(workflow.includes('cp "$paper_jar" "$fabric_jar" "$banking_paper" "$banking_fabric" "$assets_dir/"'));
 });
 
 test('the Modrinth publisher refuses a missing platform jar instead of uploading the other jar', (t) => {
@@ -102,7 +118,7 @@ test('Stall Modrinth version numbers are told apart by platform', () => {
   assert.equal(fabric.version, '1.0.0+fabric');
   assert.equal(paper.name, 'Stall v1.0.0 (Spigot/Paper)');
   assert.equal(fabric.name, 'Stall v1.0.0 (Fabric)');
-  assert.equal(paper.projectId, 'bxDVZ6UT');
+  assert.equal(paper.projectId, 'W95YYJyW');
 });
 
 test('a Modrinth slug resolves to its project ID with the token', async (t) => {
@@ -170,7 +186,7 @@ test('Stall goes to CurseForge as the Fabric mod', () => {
 
 test('the SpigotMC listing links to Modrinth instead of a GitHub asset', () => {
   assert.equal(config.Stall.spigot, 139940);
-  assert.equal(config.Stall.spigot_download_url, 'https://modrinth.com/mod/Stall');
+  assert.equal(config.Stall.spigot_download_url, 'https://modrinth.com/plugin/stall');
   assert.match(spigotSource, /repoConfig\?\.spigot_download_url/);
   // An array of Modrinth releases is not a slug and must never become part of a URL.
   assert.match(spigotSource, /typeof repoConfig\?\.modrinth === 'string'/);
@@ -196,7 +212,7 @@ test('Stall is known to the Discord release bot', () => {
   assert.equal(stall.global_send_version, '1.0.1');
   assert.equal(
     stall.download_links.find(link => link.label === 'Modrinth')?.url,
-    'https://modrinth.com/mod/Stall',
+    'https://modrinth.com/plugin/stall',
   );
 });
 

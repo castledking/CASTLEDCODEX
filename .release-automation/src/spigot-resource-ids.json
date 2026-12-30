@@ -490,15 +490,16 @@
           "26.1.2",
           "26.2",
           "26.3",
-          "26.4"
+          "26.4",
+          "26.4.1"
         ],
         "loaders": [
           "fabric"
         ],
         "environment": "dedicated_server_only",
         "version_type": "alpha",
-        "version_number": "{version}+mc1.14-26.4-fabric",
-        "name": "{version}+mc1.14-26.4-fabric",
+        "version_number": "{version}+mc1.14-26.4.1-fabric",
+        "name": "{version}+mc1.14-26.4.1-fabric",
         "asset_pattern": "Allium-Fabric-{version}.jar",
         "dependencies": [
           {
@@ -609,7 +610,7 @@
           ]
         },
         {
-          "label": "Allium Fabric 1.14-26.4",
+          "label": "Allium Fabric 1.14-26.4.1",
           "asset_pattern": "Allium-Fabric-{version}.jar",
           "game_versions": [
             "1.14",
@@ -648,7 +649,8 @@
             "26.1.2",
             "26.2",
             "26.3",
-            "26.4"
+            "26.4",
+            "26.4.1"
           ]
         },
         {
@@ -1018,7 +1020,7 @@
   },
   "Stall": {
     "spigot": 139940,
-    "spigot_download_url": "https://modrinth.com/mod/Stall",
+    "spigot_download_url": "https://modrinth.com/plugin/stall",
     "modrinth": [
       {
         "label": "Stall Spigot/Paper",
@@ -1040,13 +1042,14 @@
         "version_number": "{version}+paper",
         "name": "Stall v{version} (Spigot/Paper)",
         "asset_pattern": "Stall-Paper-{version}.jar",
+        "supplementary_asset_pattern": "Stall-Banking-Paper-{version}.jar",
         "dependencies": [
           {
             "dependency_type": "optional",
             "project_id": "Vebnzrzj"
           }
         ],
-        "project_id": "bxDVZ6UT"
+        "project_id": "W95YYJyW"
       },
       {
         "label": "Stall Fabric",
@@ -1066,6 +1069,7 @@
         "version_number": "{version}+fabric",
         "name": "Stall v{version} (Fabric)",
         "asset_pattern": "Stall-Fabric-{version}.jar",
+        "supplementary_asset_pattern": "Stall-Banking-Fabric-{version}.jar",
         "dependencies": [
           {
             "dependency_type": "required",
@@ -1076,7 +1080,7 @@
             "project_id": "Vebnzrzj"
           }
         ],
-        "project_id": "bxDVZ6UT"
+        "project_id": "W95YYJyW"
       }
     ],
     "hangar": {

@@ -15,7 +15,7 @@
 
 Stall shops are real blocks with real stock. There is no client mod or resource pack: stock lives in the shop container, with large containers’ extra slots saved on the block itself, and players on an unmodified client can use every part of it.
 
-Stall also runs as a Fabric mod on dedicated servers, from [Modrinth](https://modrinth.com/mod/Stall), and both read the same shop files.
+Stall also runs as a Fabric mod on dedicated servers, from [Modrinth](https://modrinth.com/plugin/stall), and both read the same shop files.
 
 ---
 

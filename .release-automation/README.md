@@ -135,24 +135,15 @@ Modrinth advertises Folia, Paper, and Purpur for Minecraft 1.21.6-1.21.11, 26.1-
 
 ## Stall
 
-Stall releases use Java 25 and the repository's Gradle wrapper. The controller checks that
-`gradle.properties` declares the requested version, runs `./gradlew clean build` (the core and
-Fabric unit tests plus the check that keeps platform code out of the shared core), and verifies
-the version in both jars' metadata. Stall ships two separate jars, not a universal one, and both
-are staged under their own names:
-
-- `Stall-Paper-<version>.jar`, the plugin for Spigot, Paper, Purpur and Folia;
-- `Stall-Fabric-<version>.jar`, the Fabric dedicated-server mod.
-
-Where each one goes:
+Stall releases use Java 25 and the repository's Gradle wrapper. The controller runs `./gradlew clean build` and checks the version and platform metadata for all four JARs. Each platform's base JAR stays primary, with its matching Stall-Banking addon as a supplementary file. The Paper addon needs conventional Paper and the native Allium economy.
 
 | Target | Jar | Config |
 | --- | --- | --- |
-| GitHub | both | |
-| Modrinth | both, as two versions of one project: `<version>+paper` (Spigot, Paper, Purpur, Folia) and `<version>+fabric` (Fabric, with Fabric API required) | `modrinth` entries with project ID `bxDVZ6UT` and slug `stall` |
+| GitHub | Both bases and both addons | |
+| Modrinth | `<version>+paper` pairs Stall-Paper with Stall-Banking-Paper. `<version>+fabric` pairs Stall-Fabric with Stall-Banking-Fabric. | `modrinth` entries with project ID `W95YYJyW` and slug `stall` |
 | Hangar | Paper | `hangar.project_id` `Stall`. The build sets `primary_jar` to the Paper jar, because sorted order would pick the Fabric one |
 | CurseForge | Fabric, as a Mods project | `curseforge.project_id` `1762648` |
-| SpigotMC | none; an external download link to `https://modrinth.com/mod/Stall` | `spigot` `139940`; the link is `spigot_download_url` |
+| SpigotMC | none; an external download link to `https://modrinth.com/plugin/stall` | `spigot` `139940`; the link is `spigot_download_url` |
 
 Stall supports Spigot, Paper, Purpur and Folia; its loaders are `spigot`, `paper`, `purpur` and
 `folia`. The Hangar publisher adds `SUPPORTS_FOLIA` for this plugin.

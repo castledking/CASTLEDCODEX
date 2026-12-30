@@ -74,7 +74,7 @@ Players without a `stall.limit` tier can own 3 shops.
 **Java 25. Folia uses the same plugin jar.**
 
 ## Download
-**[⬇ Download Stall on Modrinth.](https://modrinth.com/mod/Stall)** Pick `Stall-Paper-<version>.jar` for a Spigot, Paper, Purpur or Folia server.
+**[⬇ Download Stall on Modrinth.](https://modrinth.com/plugin/stall)** Pick `Stall-Paper-<version>.jar` for a Spigot, Paper, Purpur or Folia server.
 
 For token rewards to stay scarce, deny `stall.token` to ordinary players and let your playtime reward script run `stall admin give <player> <amount>` from the console.
 

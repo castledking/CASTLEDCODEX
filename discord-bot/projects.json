@@ -189,11 +189,11 @@
       "github_repo": "Stall",
       "avatar_url": "https://castled.codes/assets/stall-square.png",
       "color": 16347926,
-      "notes_url": "https://modrinth.com/mod/Stall/version/{version}+paper",
+      "notes_url": "https://modrinth.com/plugin/stall/version/{version}+paper",
       "download_links": [
         {
           "label": "Modrinth",
-          "url": "https://modrinth.com/mod/Stall"
+          "url": "https://modrinth.com/plugin/stall"
         },
         {
           "label": "Hangar",

@@ -428,7 +428,7 @@ jobs:
           elif [ "$REPO_NAME" = "GriefPrevention3D" ] && [ "${VERSION%%.*}" -ge 20 ]; then
             release_source="GriefPrevention3D-split"
           fi
-          if [ "$COMPANION" = "true" ]; then
+          if [ "${COMPANION:-false}" = "true" ]; then
             release_source="SugarTab-companion"
           fi
           case "$release_source" in
@@ -497,7 +497,7 @@ jobs:
               python3 -m pip install --disable-pip-version-check pyyaml pillow
               chmod +x gradlew
               optional_addon_tasks=()
-              for addon in creativemanager importer voting; do
+              for addon in creativemanager importer voting servermanager discord; do
                 if [ -f "addons/$addon/build.gradle.kts" ]; then
                   optional_addon_tasks+=(":addons:$addon:build")
                 fi
@@ -600,6 +600,12 @@ jobs:
               fi
               if [ -f addons/voting/build.gradle.kts ]; then
                 addon_pairs+=("voting:Addon-Voting")
+              fi
+              if [ -f addons/servermanager/build.gradle.kts ]; then
+                addon_pairs+=("servermanager:Addon-ServerManager")
+              fi
+              if [ -f addons/discord/build.gradle.kts ]; then
+                addon_pairs+=("discord:Addon-Discord")
               fi
               for pair in "${addon_pairs[@]}"; do
                 mod="${pair%%:*}"
@@ -830,7 +836,9 @@ jobs:
               # the core as a jar-in-jar, the Paper jar merges it in.
               paper_jar="stall-paper/build/libs/Stall-Paper-${VERSION}.jar"
               fabric_jar="stall-fabric/build/libs/Stall-Fabric-${VERSION}.jar"
-              for jar in "$paper_jar" "$fabric_jar"; do
+              banking_paper="stall-banking-paper/build/libs/Stall-Banking-Paper-${VERSION}.jar"
+              banking_fabric="stall-banking-fabric/build/libs/Stall-Banking-Fabric-${VERSION}.jar"
+              for jar in "$paper_jar" "$fabric_jar" "$banking_paper" "$banking_fabric"; do
                 if [ ! -f "$jar" ]; then
                   echo "::error::Stall release artifact not found: $jar"
                   exit 1
@@ -859,7 +867,21 @@ jobs:
                 exit 1
               fi
 
-              cp "$paper_jar" "$fabric_jar" "$assets_dir/"
+              # Keep both banking files supplementary. Verify their platform and version before upload.
+              python3 - "$banking_paper" "$banking_fabric" "$VERSION" <<'PYADDON'
+          import json, re, sys, zipfile
+          paper, fabric, version = sys.argv[1:]
+          with zipfile.ZipFile(paper) as jar:
+              meta = jar.read("plugin.yml").decode()
+              if not re.search(r"^name: Stall-Banking$", meta, re.M) or not re.search(
+                      r"^version: ['\"]?" + re.escape(version) + r"['\"]?$", meta, re.M):
+                  raise SystemExit("Wrong Stall-Banking Paper metadata")
+          with zipfile.ZipFile(fabric) as jar:
+              meta = json.loads(jar.read("fabric.mod.json"))
+              if meta.get("id") != "stall_banking" or meta.get("version") != version:
+                  raise SystemExit("Wrong Stall-Banking Fabric metadata")
+          PYADDON
+              cp "$paper_jar" "$fabric_jar" "$banking_paper" "$banking_fabric" "$assets_dir/"
               # Stall-Fabric sorts before Stall-Paper, but Hangar only takes Paper plugins.
               primary_jar_override="$assets_dir/Stall-Paper-${VERSION}.jar"
               ;;

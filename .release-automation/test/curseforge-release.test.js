@@ -81,7 +81,8 @@ test('Allium declares a Bukkit CurseForge project with modern, legacy, Fabric, a
   assert.equal(legacy.game_versions[0], '1.12');
   assert.equal(legacy.game_versions.at(-1), '1.19.4');
   assert.equal(fabric.game_versions[0], '1.14');
-  assert.equal(fabric.game_versions.at(-1), '26.4');
+  assert.deepEqual(fabric.game_versions.slice(-2), ['26.4', '26.4.1']);
+  assert.equal(fabric.label, 'Allium Fabric 1.14-26.4.1');
   assert.equal(neoforge.game_versions[0], '1.20.2');
   assert.equal(neoforge.game_versions.at(-1), '26.4');
 
