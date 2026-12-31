@@ -79,12 +79,19 @@ With GitHub releases enabled, the [Bedrock step](src/stage-gp3d-bedrock.sh) test
 stages the Endstone wheel under the GitHub asset label `<version>+bedrock`. Keep the
 Python wheel filename intact. This file stays out of all marketplace upload lists.
 SpigotMC requires the [external Modrinth download](https://modrinth.com/plugin/griefprevention-3d#download).
-Hangar receives only Bukkit and filters its version list against the Paper catalog.
+Hangar links directly to the published Modrinth `+bukkit` JAR and filters its
+version list against the Paper catalog. The publisher checks the public file's
+SHA-512 against the staged Bukkit JAR and sends only metadata to Hangar. If the
+Modrinth build is missing or differs, the Hangar step stops. For a Hangar-only
+retry, select `reuse_gp3d_release_jar` and `publish_hangar`, set `ref` to the
+released commit and disable GitHub publication, the other marketplaces and Discord.
 
 **20.0.0 skips CurseForge.** Keep `publish_curseforge` off on retries of this version.
 For releases that opt in, CurseForge project 1552252 is a Bukkit Plugins listing. It receives `+bukkit`
 with the matching type-1 catalog labels, excluding snapshots and Minecraft 1.5.0.
-The seven mod downloads use the same display names and bytes as Modrinth under
+For 20.0.1 select `gp3d_curseforge_bukkit_only` to publish the verified
+`20.0.1+bukkit` JAR alone. Leave the parent ID and skip list empty.
+With that option off, the seven mod downloads use the same display names and bytes as Modrinth under
 Additional Files. CurseForge takes a parent file ID instead of separate game
 and loader tags for these files. Their descriptions list the exact versions.
 If a run stops after the main file uploads, set `gp3d_curseforge_parent_id` to

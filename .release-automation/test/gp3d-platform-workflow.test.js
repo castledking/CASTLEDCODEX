@@ -243,6 +243,7 @@ test('GP3D split Modrinth dry runs have a manifest and no publishing credentials
 test('GP3D verifies the full manifest for CurseForge and sends only Bukkit to Hangar', () => {
   const step = name => workflow.split(/^      - name: /m).find(part => part.startsWith('Publish to ' + name + '\n'));
   assert.match(step('CurseForge'), /GP3D_RELEASE_MANIFEST: .*steps\.build\.outputs\.gp3d_manifest/);
+  assert.match(step('CurseForge'), /GP3D_CURSEFORGE_BUKKIT_ONLY: .*inputs\.gp3d_curseforge_bukkit_only/);
   assert.match(step('CurseForge'), /JAR_PATHS: \$\{\{ steps\.build\.outputs\.jar_paths \}\}/);
   assert.match(step('Hangar'), /JAR_PATHS: .*steps\.build\.outputs\.gp3d_manifest && steps\.build\.outputs\.primary_jar \|\| steps\.build\.outputs\.jar_paths/);
 });

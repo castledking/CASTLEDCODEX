@@ -71,6 +71,11 @@ on:
         required: false
         default: ''
         type: string
+      gp3d_curseforge_bukkit_only:
+        description: GP3D 20+ only. Publish the Bukkit JAR to CurseForge without any additional files.
+        required: false
+        default: false
+        type: boolean
       gp3d_curseforge_parent_id:
         description: GP3D 20+ retry only. Existing CurseForge Bukkit file ID for this version.
         required: false
@@ -1204,6 +1209,7 @@ jobs:
           REPO_NAME: ${{ matrix.repository }}${{ matrix.companion && ' companion' || '' }}
           CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
           GP3D_RELEASE_MANIFEST: ${{ steps.build.outputs.gp3d_manifest }}
+          GP3D_CURSEFORGE_BUKKIT_ONLY: ${{ inputs.gp3d_curseforge_bukkit_only }}
           GP3D_CURSEFORGE_PARENT_ID: ${{ inputs.gp3d_curseforge_parent_id }}
           JAR_PATH: ${{ steps.build.outputs.primary_jar }}
           JAR_PATHS: ${{ steps.build.outputs.jar_paths }}

@@ -232,6 +232,7 @@ test('CurseForge uses the eight verified GP3D downloads, with only exact Bukkit 
     return result.stdout.split('\n').filter(line => line.startsWith('UPLOAD ')).map(line => JSON.parse(line.slice(7)));
   }
   const sent = execute();
+  assert.deepEqual(execute({ GP3D_CURSEFORGE_BUKKIT_ONLY: 'true' }), [sent[0]]);
   assert.deepEqual(sent.map(p => p.metadata.displayName), numbers);
   assert.deepEqual(sent.map(p => p.name), files.slice(0, 8));
   assert.deepEqual(sent[0].metadata.gameVersions, [1, 2, 3, 6, 8]);
@@ -245,4 +246,63 @@ test('CurseForge uses the eight verified GP3D downloads, with only exact Bukkit 
   const retry = execute({ GP3D_CURSEFORGE_PARENT_ID: '154', CURSEFORGE_SKIP_ASSETS: files[1] });
   assert.deepEqual(retry.map(p => p.name), files.slice(2, 8));
   assert.ok(retry.every(p => p.metadata.parentFileID === 154));
+});
+
+test('Hangar links the verified GP3D Bukkit file and keeps normal JAR uploads for other projects', t => {
+  const { jars } = fixtures(t);
+  const jar = readFileSync(jars[0]);
+  const url = 'https://cdn.modrinth.com/data/pqVXF7b5/versions/test/GriefPrevention3D.jar';
+  const listing = {
+    project_id: 'pqVXF7b5', version_number: numbers[0], status: 'listed', version_type: 'release',
+    loaders: ['paper', 'bukkit'], files: [{
+      primary: true, filename: download, url, hashes: { sha512: createHash('sha512').update(jar).digest('hex') },
+    }],
+  };
+  const mock = `
+    globalThis.fetch = async (url, opts) => {
+      const u = new URL(url);
+      if (u.hostname === 'api.modrinth.com') {
+        if (u.pathname !== '/v3/project/pqVXF7b5/version/20.0.0%2Bbukkit' || opts.headers.Authorization) {
+          throw new Error('Expected public lookup of the exact Bukkit version');
+        }
+        return Response.json(JSON.parse(process.env.LISTING));
+      }
+      if (u.pathname.endsWith('/authenticate')) return Response.json({token: 'session'});
+      if (u.pathname.endsWith('/platforms/PAPER/versions')) return Response.json([{version: '1.21.1'}]);
+      if (u.pathname.endsWith('/upload')) {
+        const form = await new Response(opts.body, {headers: opts.headers}).formData();
+        const data = JSON.parse(form.get('versionUpload'));
+        const bytes = form.has('files') ? await form.get('files').text() : null;
+        console.log('UPLOAD ' + JSON.stringify({data, parts: [...form.keys()], bytes}));
+        return Response.json({version: data.version});
+      }
+      if (u.pathname.includes('/internal/projects/')) return Response.json({settings: {tags:['SUPPORTS_FOLIA']}});
+      throw new Error('Unexpected request');
+    };`;
+  const run = (remote, repo = repoName) => spawnSync(process.execPath,
+    ['--import', 'data:text/javascript,' + encodeURIComponent(mock),
+      fileURLToPath(new URL('../src/hangar-release.js', import.meta.url))], {
+      encoding: 'utf8', timeout: 5000, env: { REPO_NAME: repo, VERSION: version, HANGAR_API_KEY: 'fixture',
+        JAR_PATH: jars[0], LISTING: JSON.stringify(remote) },
+    });
+  function submission(repo) {
+    const res = run(listing, repo);
+    assert.equal(res.status, 0, res.stderr);
+    return JSON.parse(res.stdout.split('\n').find(line => line.startsWith('UPLOAD ')).slice(7));
+  }
+  const posted = submission(repoName);
+  assert.deepEqual(posted.parts, ['versionUpload']);
+  assert.deepEqual(posted.data.files, [{ platforms: ['PAPER'], externalUrl: url }]);
+  assert.deepEqual(posted.data.platformDependencies, { PAPER: ['1.21.1'] });
+  assert.equal(posted.data.version, version);
+  const regular = submission('Stall');
+  assert.equal(regular.data.files[0].externalUrl, null);
+  assert.equal(regular.bytes, jar.toString());
+  for (const change of [{ version_number: numbers[1] }, { status: 'draft' }, { files: [] },
+    { files: [{ ...listing.files[0], hashes: { sha512: 'wrong' } }] }]) {
+    const rejected = run({ ...listing, ...change });
+    assert.equal(rejected.status, 1);
+    assert.match(rejected.stderr, /Modrinth/);
+    assert.doesNotMatch(rejected.stdout, /UPLOAD /);
+  }
 });

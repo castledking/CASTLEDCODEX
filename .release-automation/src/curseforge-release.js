@@ -355,9 +355,13 @@ async function publishGP3D({ repoConfig, version, catalog, token, projectId, cha
   const jars = env('JAR_PATHS').split(',');
   verifyGP3D(env('GP3D_RELEASE_MANIFEST'), version, projects, jars);
   const bukkit = projects.find(p => p.loaders.includes('bukkit'));
+  const bukkitOnly = env('GP3D_CURSEFORGE_BUKKIT_ONLY', 'false') === 'true';
+  if (bukkitOnly && (skipAssets.length || env('GP3D_CURSEFORGE_PARENT_ID', ''))) {
+    throw new Error('Bukkit-only publishing cannot be combined with an Additional Files retry');
+  }
   const games = gp3dBukkitTags(bukkit.game_versions, catalog);
   const resolved = resolveGameVersionIds(catalog, games, [1]);
-  const uploads = projects.map(p => ({
+  const uploads = (bukkitOnly ? [bukkit] : projects).map(p => ({
     project: p, jarPath: jars.find(file => basename(file) === p.asset_pattern),
   }));
   const skip = new Set(skipAssets);

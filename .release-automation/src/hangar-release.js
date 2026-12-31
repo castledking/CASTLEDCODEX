@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "fs";
 import { hasAlliumLegacyJar, isLegacyBukkitVersion } from "./allium-bukkit-artifacts.js";
 import { gp3dProjects, splitGP3D } from "./gp3d-release.js";
@@ -146,11 +147,38 @@ function intersectVersions(desired, valid) {
   return filtered;
 }
 
+// A Hangar release must keep pointing at the same Bukkit build after the next update.
+async function modrinthDownload(project, jarPath) {
+  const { project_id: id, version_number: number } = project;
+  const response = await fetch(
+    `https://api.modrinth.com/v3/project/${encodeURIComponent(id)}/version/${encodeURIComponent(number)}`,
+    { headers: { "User-Agent": "CASTLEDCODEX-ReleaseBot/1.0" } },
+  );
+  if (!response.ok) {
+    throw new Error(`Cannot verify Modrinth ${number} (HTTP ${response.status}). Publish it before Hangar.`);
+  }
+  const release = await response.json();
+  const file = release.files?.find(entry => entry.primary);
+  if (release.project_id !== id || release.version_number !== number ||
+      release.status !== "listed" || release.version_type !== project.version_type ||
+      !release.loaders?.includes("paper") || release.files?.length !== 1 ||
+      file?.filename !== project.download_filename || !file.url ||
+      new URL(file.url).origin !== "https://cdn.modrinth.com") {
+    throw new Error(`Expected the public Modrinth Bukkit download for ${number}`);
+  }
+  const hash = createHash("sha512").update(readFileSync(jarPath)).digest("hex");
+  if (file.hashes?.sha512 !== hash) {
+    throw new Error(`Modrinth ${number} does not match the staged Bukkit JAR`);
+  }
+  log(`Verified Modrinth ${number}: ${file.url}`);
+  return file.url;
+}
+
 async function createVersion(
   session,
   projectId,
   version,
-  jarPath,
+  download,
   changelog,
   channel,
   desiredPaperVersions = FALLBACK_PAPER_VERSIONS,
@@ -158,9 +186,6 @@ async function createVersion(
   log(
     `Creating version ${version} for project ${projectId} on channel ${channel}...`,
   );
-
-  const jarBytes = readFileSync(jarPath);
-  const jarName = jarPath.split("/").pop() || "plugin.jar";
 
   const boundary = `----Hangar${Math.random().toString(36).slice(2, 10)}`;
   const encoder = new TextEncoder();
@@ -179,7 +204,7 @@ async function createVersion(
       PAPER: paperVersions,
     },
     pluginDependencies: {},
-    files: [{ platforms: ["PAPER"], externalUrl: null }],
+    files: [{ platforms: ["PAPER"], externalUrl: download.externalUrl ?? null }],
   };
 
   chunks.push(encoder.encode(`--${boundary}\r\n`));
@@ -190,15 +215,18 @@ async function createVersion(
   chunks.push(encoder.encode(JSON.stringify(versionUpload)));
   chunks.push(encoder.encode("\r\n"));
 
-  chunks.push(encoder.encode(`--${boundary}\r\n`));
-  chunks.push(
-    encoder.encode(
-      `Content-Disposition: form-data; name="files"; filename="${jarName}"\r\n`,
-    ),
-  );
-  chunks.push(encoder.encode("Content-Type: application/java-archive\r\n\r\n"));
-  chunks.push(jarBytes);
-  chunks.push(encoder.encode("\r\n"));
+  if (download.jarPath) {
+    const jarName = download.jarPath.split("/").pop() || "plugin.jar";
+    chunks.push(encoder.encode(`--${boundary}\r\n`));
+    chunks.push(
+      encoder.encode(
+        `Content-Disposition: form-data; name="files"; filename="${jarName}"\r\n`,
+      ),
+    );
+    chunks.push(encoder.encode("Content-Type: application/java-archive\r\n\r\n"));
+    chunks.push(readFileSync(download.jarPath));
+    chunks.push(encoder.encode("\r\n"));
+  }
 
   chunks.push(encoder.encode(`--${boundary}--\r\n`));
 
@@ -317,8 +345,10 @@ async function main() {
   const version = env("VERSION");
   const jarPath = env("JAR_PATH");
   const dryRun = env("DRY_RUN", "false") === "true";
+  const split = splitGP3D(repoName, version);
 
   if (!existsSync(jarPath)) {
+    if (split) die(`Missing staged Bukkit JAR for Modrinth verification: ${jarPath}`);
     log(`JAR not found at ${jarPath}, skipping Hangar release`);
     return;
   }
@@ -333,10 +363,16 @@ async function main() {
   const projectId = hangar.project_id;
   const channel = hangar.channel || "Release";
   const changelog = releaseNotesFor(version);
+  const bukkit = split
+    ? gp3dProjects(repoConfig, version).find(p => p.loaders.includes("paper"))
+    : null;
+  if (split && !bukkit) die("Missing GP3D Bukkit release metadata");
 
   if (dryRun) {
     log("DRY RUN - skipping Hangar submission");
-    log(`Would upload ${jarPath} to project ${projectId}`);
+    log(bukkit
+      ? `Would link ${projectId} to the verified Modrinth ${bukkit.version_number} file without uploading a JAR`
+      : `Would upload ${jarPath} to project ${projectId}`);
     log(`Version: ${version}`);
     log(`Channel: ${channel}`);
     log(`Changelog: ${changelog.substring(0, 100)}...`);
@@ -347,9 +383,10 @@ async function main() {
     const session = await authenticateWithApiKey(apiKey);
     log("Authentication successful");
 
-    const versions = splitGP3D(repoName, version)
-      ? gp3dProjects(repoConfig, version).find(p => p.loaders.includes("paper")).game_versions
-      : repoConfig.game_versions || FALLBACK_PAPER_VERSIONS;
+    const download = bukkit
+      ? { externalUrl: await modrinthDownload(bukkit, jarPath) }
+      : { jarPath };
+    const versions = bukkit?.game_versions ?? repoConfig.game_versions ?? FALLBACK_PAPER_VERSIONS;
     const jars = env("JAR_PATHS", "").split(",").filter(path => path && existsSync(path));
     const paperVersions = hasAlliumLegacyJar(repoName, version, jars)
       ? versions.filter(version => !isLegacyBukkitVersion(version))
@@ -358,12 +395,12 @@ async function main() {
       session,
       projectId,
       version,
-      jarPath,
+      download,
       changelog,
       channel,
       paperVersions,
     );
-    log(`Hangar upload complete: version ${result.version || version}`);
+    log(`Hangar release complete: version ${result.version || version}`);
 
     // Only projects that list Folia among their loaders get the tag. Tagging every project
     // would advertise Folia support on plugins that do not have it.
