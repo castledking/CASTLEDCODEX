@@ -1,8 +1,22 @@
 {
   "versions": {
     "26.1.2": {
-      "latest": 13,
+      "latest": 17,
       "builds": [
+        {
+          "number": 17,
+          "file": "sugarcane-26.1.2-17.jar",
+          "date": "2027-01-01",
+          "size": "54 MB",
+          "sha256": "ec3ce33678ddde4e1f6fac08cf087920f89c478151d2154977fffbab5902716c"
+        },
+        {
+          "number": 16,
+          "file": "sugarcane-26.1.2-16.jar",
+          "date": "2026-12-27",
+          "size": "55 MB",
+          "sha256": "411b0e5859bf9ab1ec3576ca1fe0491b6417405f8d3d8cc06bc5634e74b5e5cd"
+        },
         {
           "number": 13,
           "file": "sugarcane-26.1.2-13.jar",
@@ -64,20 +78,34 @@
           "file": "sugarcane-26.1.2-5.jar",
           "date": "2026-07-04",
           "size": "54 MB",
-          "sha256": "pending"
+          "sha256": "3b468c009c8005acd60fb9bed7e8f3486d22940b010dfec3be5c5d2c038dd707"
         },
         {
           "number": 4,
           "file": "sugarcane-26.1.2-4.jar",
-          "date": "2025-06-03",
+          "date": "2026-06-05",
           "size": "54 MB",
-          "sha256": "a3f8c210b4d72e1f9a056bc3d874120e5fcd98b47a2e60d13c9847f2b1e34a91"
+          "sha256": "e25c30129a6ceabecf04c7acde9cd8ef7f0627e051b419a896a34a111e0343d4"
         }
       ]
     },
     "1.21.11": {
-      "latest": 13,
+      "latest": 17,
       "builds": [
+        {
+          "number": 17,
+          "file": "sugarcane-1.21.11-17.jar",
+          "date": "2027-01-01",
+          "size": "52 MB",
+          "sha256": "9b2843fb2067b812027afd15712cbdd8697c0406e80d156e96893c3722a1313a"
+        },
+        {
+          "number": 16,
+          "file": "sugarcane-1.21.11-16.jar",
+          "date": "2026-12-27",
+          "size": "53 MB",
+          "sha256": "7c407a8d0a9e393eaca1dc67e1e2a9c464758033ad366dd45623bcdb6d32b2d7"
+        },
         {
           "number": 13,
           "file": "sugarcane-1.21.11-13.jar",
@@ -137,15 +165,29 @@
         {
           "number": 4,
           "file": "sugarcane-1.21.11-4.jar",
-          "date": "2025-06-03",
+          "date": "2026-06-05",
           "size": "52 MB",
-          "sha256": "pending"
+          "sha256": "97444f6643090aad5bc587aa78774519648c632e709086bb749698edcd6fd358"
         }
       ]
     },
     "26.2": {
-      "latest": 13,
+      "latest": 17,
       "builds": [
+        {
+          "number": 17,
+          "file": "sugarcane-26.2-17.jar",
+          "date": "2027-01-01",
+          "size": "65 MB",
+          "sha256": "0a5d7801bd1f4cbe1a6690f9c033e377d9f914cef94717d02751b17b65ef63a4"
+        },
+        {
+          "number": 16,
+          "file": "sugarcane-26.2-16.jar",
+          "date": "2026-12-27",
+          "size": "66 MB",
+          "sha256": "0f13c58a6c5b29f71c2b8d64e5be5f656238344e04f4d7bd813668b6713155db"
+        },
         {
           "number": 13,
           "file": "sugarcane-26.2-13.jar",
@@ -205,8 +247,22 @@
       ]
     },
     "26.3": {
-      "latest": 13,
+      "latest": 17,
       "builds": [
+        {
+          "number": 17,
+          "file": "sugarcane-26.3-17.jar",
+          "date": "2027-01-01",
+          "size": "57 MB",
+          "sha256": "ce4e46ee5d09c167b22ebc503e76bcb603fc19091d7f6dd81aaa7a1d83deca83"
+        },
+        {
+          "number": 16,
+          "file": "sugarcane-26.3-16.jar",
+          "date": "2026-12-27",
+          "size": "58 MB",
+          "sha256": "b36f3b14eb3e5fc960c2db2924e64d70fd98c68ee40aa088f1a98b6dedb80bd9"
+        },
         {
           "number": 13,
           "file": "sugarcane-26.3-13.jar",
@@ -270,6 +326,32 @@
         }
       ],
       "latest": 14
+    },
+    "26.4.1": {
+      "latest": 17,
+      "builds": [
+        {
+          "number": 17,
+          "file": "sugarcane-26.4.1-17.jar",
+          "date": "2027-01-01",
+          "size": "53 MB",
+          "sha256": "86a1f57620812e9f003a7fdd06e7a2eb4186ebf9004c84a6ba51dea4e9273cd0"
+        },
+        {
+          "number": 16,
+          "file": "sugarcane-26.4.1-16.jar",
+          "date": "2026-12-27",
+          "size": "58 MB",
+          "sha256": "bbb5120758033da589427bff54e0543cc776391686d3fb81e78d2a5df6b817f7"
+        },
+        {
+          "number": 15,
+          "file": "sugarcane-26.4.1-15.jar",
+          "date": "2026-12-18",
+          "size": "58 MB",
+          "sha256": "bce866ae8986cc97c6130abbe35902b1c9733aaaf2001cc429c0855c9d322488"
+        }
+      ]
     }
   }
 }

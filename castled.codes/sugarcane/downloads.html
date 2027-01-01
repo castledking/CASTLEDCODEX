@@ -1,1005 +1,163 @@
 <!doctype html>
 <html lang="en">
-    <head>
-        <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>Downloads — Sugarcane</title>
-        <link rel="icon" type="image/png" href="/sugarcane/assets/sugar_cane.png?v=10eb010c" />
-        <meta
-            name="description"
-            content="Download published Sugarcane Paper builds for technical Minecraft. The region-threaded Canvas fork is in development."
-        />
-
-        <!-- Shared castled.codes styles -->
-        <link rel="stylesheet" href="/css/style.css?v=25-deed1b78f2" />
-        <!-- Sugarcane-specific styles -->
-        <link rel="stylesheet" href="/sugarcane/css/sugarcane.css?v=5-703b3b1fa2" />
-
-        <style>
-            /* Page-local tweaks */
-            .sc-dl-layout {
-                display: grid;
-                grid-template-columns: 280px 1fr;
-                gap: 32px;
-                align-items: start;
-            }
-
-            .sc-dl-sidebar {
-                position: sticky;
-                top: 80px;
-                display: flex;
-                flex-direction: column;
-                gap: 8px;
-            }
-
-            .sc-dl-sidebar__title {
-                font-size: 11px;
-                font-weight: 700;
-                text-transform: uppercase;
-                letter-spacing: 0.08em;
-                color: var(--text-dim);
-                padding: 0 8px;
-                margin-bottom: 4px;
-            }
-
-            .sc-dl-sidebar__link {
-                display: flex;
-                align-items: center;
-                gap: 10px;
-                padding: 10px 12px;
-                border-radius: var(--radius);
-                color: var(--text-muted);
-                font-size: 14px;
-                text-decoration: none;
-                transition:
-                    background var(--transition),
-                    color var(--transition);
-                font-weight: 500;
-            }
-            .sc-dl-sidebar__link:hover {
-                background: rgba(255, 255, 255, 0.04);
-                color: var(--text);
-                text-decoration: none;
-            }
-            .sc-dl-sidebar__link.active {
-                background: var(--accent-dark);
-                color: var(--accent);
-                border: 1px solid rgba(63, 185, 80, 0.15);
-            }
-            .sc-dl-sidebar__link svg {
-                flex-shrink: 0;
-            }
-
-            .sc-dl-sidebar__sep {
-                height: 1px;
-                background: var(--border-muted);
-                margin: 4px 0;
-            }
-
-            .sc-dl-main {
-                min-width: 0;
-            }
-
-            /* Tab system for version selection */
-            .sc-tabs {
-                display: flex;
-                gap: 4px;
-                border-bottom: 1px solid var(--border);
-                margin-bottom: 24px;
-                overflow-x: auto;
-            }
-
-            .sc-tab {
-                padding: 10px 16px;
-                font-size: 14px;
-                font-weight: 500;
-                color: var(--text-muted);
-                cursor: pointer;
-                border: none;
-                background: none;
-                border-bottom: 2px solid transparent;
-                white-space: nowrap;
-                transition:
-                    color var(--transition),
-                    border-color var(--transition);
-                margin-bottom: -1px;
-            }
-            .sc-tab:hover {
-                color: var(--text);
-            }
-            .sc-tab.active {
-                color: var(--accent);
-                border-bottom-color: var(--accent);
-            }
-
-            /* Requirements box */
-            .sc-requirements {
-                background: var(--bg-card);
-                border: 1px solid var(--border-muted);
-                border-radius: var(--radius-lg);
-                padding: 20px;
-                margin-top: 32px;
-            }
-
-            .sc-requirements__title {
-                font-size: 13px;
-                font-weight: 700;
-                color: var(--text);
-                margin: 0 0 14px;
-                display: flex;
-                align-items: center;
-                gap: 6px;
-            }
-
-            .sc-requirements__grid {
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-                gap: 12px;
-            }
-
-            .sc-req-item {
-                display: flex;
-                flex-direction: column;
-                gap: 2px;
-            }
-
-            .sc-req-item__key {
-                font-size: 11px;
-                text-transform: uppercase;
-                letter-spacing: 0.07em;
-                color: var(--text-dim);
-                font-weight: 600;
-            }
-
-            .sc-req-item__val {
-                font-size: 13px;
-                color: var(--text);
-                font-family: var(--font-mono);
-            }
-
-            /* Checksum row */
-            .sc-checksum {
-                margin-top: 16px;
-                padding: 12px 16px;
-                background: var(--bg);
-                border: 1px solid var(--border-muted);
-                border-radius: var(--radius);
-                font-size: 12px;
-                color: var(--text-muted);
-                display: flex;
-                align-items: flex-start;
-                gap: 10px;
-                flex-wrap: wrap;
-            }
-
-            .sc-checksum__label {
-                color: var(--text-dim);
-                font-weight: 600;
-                text-transform: uppercase;
-                font-size: 11px;
-                letter-spacing: 0.06em;
-                white-space: nowrap;
-                padding-top: 1px;
-            }
-
-            .sc-checksum code {
-                font-family: var(--font-mono);
-                word-break: break-all;
-                color: var(--text-muted);
-            }
-
-            @media (max-width: 800px) {
-                .sc-dl-layout {
-                    grid-template-columns: 1fr;
-                }
-                .sc-dl-sidebar {
-                    position: static;
-                    flex-direction: row;
-                    flex-wrap: wrap;
-                    gap: 6px;
-                    padding-bottom: 16px;
-                    border-bottom: 1px solid var(--border-muted);
-                }
-                .sc-dl-sidebar__title {
-                    display: none;
-                }
-                .sc-dl-sidebar__sep {
-                    display: none;
-                }
-            }
-
-            @media (max-width: 640px) {
-                .sc-requirements__grid {
-                    grid-template-columns: 1fr;
-                }
-            }
-            .sc-header__logo {
-                padding: 8px 12px;
-                border: 1px solid var(--border);
-                border-radius: 8px;
-                font-size: 13px;
-            }
-            .sc-header__logo:hover { border-color: var(--accent); }
-            @media (max-width: 800px) {
-                .sc-header__inner { gap: 12px; padding-inline: 14px; }
-                .sc-header__divider { display: none; }
-                .sc-header__logo { padding-inline: 8px; font-size: 12px; }
-            }
-            @media (max-width: 640px) {
-                .sc-header__nav.open {
-                    position: absolute;
-                    inset: 100% 0 auto;
-                    align-items: stretch;
-                    background: var(--bg);
-                    padding: 10px;
-                    border-bottom: 1px solid var(--border);
-                }
-            }
-            @media (max-width: 400px) {
-                .sc-header__brand span { display: none; }
-            }
-        </style>
-    </head>
-    <body>
-        <!-- ============================================================
-       HEADER
-       ============================================================ -->
-        <header class="sc-header">
-            <div class="sc-header__inner">
-                <a href="/" class="sc-header__logo">
-                    <span aria-hidden="true">←</span> Back to CASTLED CODEX
-                </a>
-
-                <div class="sc-header__divider"></div>
-
-                <a href="/sugarcane/" class="sc-header__brand" aria-label="Sugarcane">
-                    <img src="/sugarcane/assets/sugar_cane.png?v=10eb010c" width="34" height="34" alt="" />
-                    <span>Sugarcane</span>
-                </a>
-
-                <nav class="sc-header__nav" id="sc-nav">
-                    <a href="/sugarcane/">Home</a>
-                    <a href="/sugarcane/downloads" class="active">Downloads</a>
-                    <a
-                        href="https://github.com/castledking/sugarcane"
-                        target="_blank"
-                        rel="noopener"
-                        >GitHub</a
-                    >
-                </nav>
-
-                <button
-                    class="sc-header__menu-toggle"
-                    aria-label="Toggle menu"
-                    aria-controls="sc-nav"
-                    aria-expanded="false"
-                    onclick="this.setAttribute('aria-expanded', document.getElementById('sc-nav').classList.toggle('open'))"
-                >
-                    <span></span><span></span><span></span>
-                </button>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#091310">
+    <title>Downloads · Sugarcane</title>
+    <meta name="description" content="Download Sugarcane for Minecraft 1.21.11 to 26.4.1, with checksums and release notes for every build.">
+    <link rel="canonical" href="https://castled.codes/sugarcane/downloads">
+    <link rel="icon" type="image/png" href="/sugarcane/assets/icon.png?v=d1c6f0071e">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Sugarcane">
+    <meta property="og:title" content="Downloads · Sugarcane">
+    <meta property="og:description" content="Download Sugarcane for Minecraft 1.21.11 to 26.4.1, with checksums and release notes for every build.">
+    <meta property="og:image" content="https://castled.codes/sugarcane/assets/card.jpg?v=3edabe3a2a">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:url" content="https://castled.codes/sugarcane/downloads">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="stylesheet" href="/sugarcane/css/home.css?v=fbbfcdacf6">
+    <script defer src="/sugarcane/js/release-manifest.js?v=abfa5ea899"></script>
+    <script defer src="/sugarcane/js/downloads.js?v=9b2d9499dc"></script>
+    <script defer src="/sugarcane/js/copy.js?v=1bd4e6501b"></script>
+</head>
+<body>
+    <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+        <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 15v5h16v-5"/></symbol>
+        <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+        <symbol id="out" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+        <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H4v12h1"/></symbol>
+        <symbol id="code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5m-3-14-4 18"/></symbol>
+        <symbol id="chat" viewBox="0 0 24 24"><path d="M3 4h18v13H9l-6 4zM8 9v2m8-2v2"/></symbol>
+        <symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l13-8z"/></symbol>
+    </svg>
+    <a class="skip" href="#main">Skip to content</a>
+    <header>
+        <nav class="wrap" aria-label="Main">
+            <a class="brand" href="/sugarcane/">
+                <img src="/sugarcane/assets/icon.webp?v=80f723c760" alt="" width="48" height="48">
+                Sugarcane
+            </a>
+            <div class="nav-links">
+                <a href="/sugarcane/#canvas">Canvas</a>
+                <a href="/sugarcane/benchmarks">Benchmarks</a>
+                <a href="/sugarcane/downloads" aria-current="page">Downloads</a>
             </div>
-        </header>
-
-        <!-- ============================================================
-       PAGE HERO
-       ============================================================ -->
-        <div class="sc-page-hero">
-            <div class="sc-page-hero__inner">
-                <div class="sc-section__label" style="margin-bottom: 10px">
-                    <svg
-                        width="12"
-                        height="12"
-                        viewBox="0 0 16 16"
-                        fill="currentColor"
-                    >
-                        <path
-                            d="M2.75 14A1.75 1.75 0 011 12.25v-2.5a.75.75 0 011.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 00.25-.25v-2.5a.75.75 0 011.5 0v2.5A1.75 1.75 0 0113.25 14H2.75z"
-                        />
-                        <path
-                            d="M7.25 7.689V2a.75.75 0 011.5 0v5.689l1.97-1.97a.75.75 0 111.06 1.06l-3.25 3.25a.75.75 0 01-1.06 0L4.22 6.78a.75.75 0 011.06-1.06l1.97 1.97z"
-                        />
-                    </svg>
-                    Sugarcane Downloads
-                </div>
-                <h1 class="sc-page-hero__title">Downloads</h1>
-                <p class="sc-page-hero__sub" id="hero-sub">
-                    Stable builds for Paper API
-                </p>
+            <div class="community">
+                <a href="https://github.com/castledking/Sugarcane"><svg aria-hidden="true"><use href="#code"/></svg><span>GitHub</span></a>
+                <a href="https://discord.gg/D6CeVTtJpF"><svg aria-hidden="true"><use href="#chat"/></svg><span>Discord</span></a>
             </div>
-        </div>
+            <a class="back" href="/">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></svg>
+                Back to CASTLED CODEX
+            </a>
+        </nav>
+    </header>
 
-        <!-- ============================================================
-       DOWNLOADS BODY
-       ============================================================ -->
-        <section class="sc-section sc-section--sm">
-            <div class="sc-container">
-                <div class="sc-dl-layout">
-                    <!-- SIDEBAR -->
-                    <aside class="sc-dl-sidebar">
-                        <div class="sc-dl-sidebar__title">
-                            Minecraft Version
-                        </div>
-
-                        <!-- Populated from builds.json by js/release-manifest.js -->
-                        <div id="version-sidebar"></div>
-
-                        <div class="sc-dl-sidebar__sep"></div>
-                        <div
-                            class="sc-dl-sidebar__title"
-                            style="color: var(--text-dim)"
-                        >
-                            Legacy (unsupported)
-                        </div>
-
-                        <a
-                            href="#"
-                            class="sc-dl-sidebar__link"
-                            style="opacity: 0.3; cursor: not-allowed"
-                            >1.20.6</a
-                        >
-                        <a
-                            href="#"
-                            class="sc-dl-sidebar__link"
-                            style="opacity: 0.3; cursor: not-allowed"
-                            >1.19.4</a
-                        >
-                        <a
-                            href="#"
-                            class="sc-dl-sidebar__link"
-                            style="opacity: 0.3; cursor: not-allowed"
-                            >1.18.2</a
-                        >
-                        <a
-                            href="#"
-                            class="sc-dl-sidebar__link"
-                            style="opacity: 0.3; cursor: not-allowed"
-                            >1.17.1</a
-                        >
-                        <a
-                            href="#"
-                            class="sc-dl-sidebar__link"
-                            style="opacity: 0.3; cursor: not-allowed"
-                            >1.16.5</a
-                        >
-                        <a
-                            href="#"
-                            class="sc-dl-sidebar__link"
-                            style="opacity: 0.3; cursor: not-allowed"
-                            >1.15.2</a
-                        >
-                        <a
-                            href="#"
-                            class="sc-dl-sidebar__link"
-                            style="opacity: 0.3; cursor: not-allowed"
-                            >1.14.4</a
-                        >
-                        <a
-                            href="#"
-                            class="sc-dl-sidebar__link"
-                            style="opacity: 0.3; cursor: not-allowed"
-                            >1.13.2</a
-                        >
-                        <a
-                            href="#"
-                            class="sc-dl-sidebar__link"
-                            style="opacity: 0.3; cursor: not-allowed"
-                            >1.12.2</a
-                        >
-                        <a
-                            href="#"
-                            class="sc-dl-sidebar__link"
-                            style="opacity: 0.3; cursor: not-allowed"
-                            >1.11.2</a
-                        >
-                        <a
-                            href="#"
-                            class="sc-dl-sidebar__link"
-                            style="opacity: 0.3; cursor: not-allowed"
-                            >1.10.2</a
-                        >
-                        <a
-                            href="#"
-                            class="sc-dl-sidebar__link"
-                            style="opacity: 0.3; cursor: not-allowed"
-                            >1.9.4</a
-                        >
-                        <a
-                            href="#"
-                            class="sc-dl-sidebar__link"
-                            style="opacity: 0.3; cursor: not-allowed"
-                            >1.8.8</a
-                        >
-                        <a
-                            href="#"
-                            class="sc-dl-sidebar__link"
-                            style="opacity: 0.3; cursor: not-allowed"
-                            >1.7.10</a
-                        >
-
-                        <div class="sc-dl-sidebar__sep"></div>
-                        <div class="sc-dl-sidebar__title">Resources</div>
-
-                        <a
-                            href="https://github.com/castledking/sugarcane/releases"
-                            target="_blank"
-                            rel="noopener"
-                            class="sc-dl-sidebar__link"
-                        >
-                            <svg
-                                width="14"
-                                height="14"
-                                viewBox="0 0 16 16"
-                                fill="currentColor"
-                            >
-                                <path
-                                    d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"
-                                />
-                            </svg>
-                            GitHub Releases
-                        </a>
-
-                        <a
-                            href="https://github.com/castledking/sugarcane"
-                            target="_blank"
-                            rel="noopener"
-                            class="sc-dl-sidebar__link"
-                        >
-                            <svg
-                                width="14"
-                                height="14"
-                                viewBox="0 0 16 16"
-                                fill="currentColor"
-                            >
-                                <path
-                                    d="M2 2.5A2.5 2.5 0 014.5 0h8.75a.75.75 0 01.75.75v12.5a.75.75 0 01-.75.75h-2.5a.75.75 0 110-1.5h1.75v-2h-8a1 1 0 00-.714 1.7.75.75 0 01-1.072 1.05A2.495 2.495 0 012 11.5v-9zm10.5-1V9h-8c-.356 0-.694.074-1 .208V2.5a1 1 0 011-1h8z"
-                                />
-                            </svg>
-                            Source Code
-                        </a>
-
-                        <a
-                            href="https://discord.gg/D6CeVTtJpF"
-                            target="_blank"
-                            rel="noopener"
-                            class="sc-dl-sidebar__link"
-                        >
-                            <svg
-                                width="14"
-                                height="14"
-                                viewBox="0 0 127.14 96.36"
-                                fill="currentColor"
-                            >
-                                <path
-                                    d="M107.7 8.07A105.15 105.15 0 0081.47 0a72.06 72.06 0 00-3.36 6.83 97.68 97.68 0 00-29.11 0A72.37 72.37 0 0045.64 0a105.89 105.89 0 00-26.25 8.09C2.79 32.65-1.71 56.6.54 80.21a105.73 105.73 0 0032.17 16.15 77.7 77.7 0 006.89-11.11 68.42 68.42 0 01-10.85-5.18c.91-.66 1.8-1.34 2.66-2a75.57 75.57 0 0064.32 0c.87.71 1.76 1.39 2.66 2a68.68 68.68 0 01-10.87 5.19 77 77 0 006.89 11.1 105.25 105.25 0 0032.19-16.14c2.64-27.38-4.51-51.11-18.9-72.15zM42.45 65.69C36.18 65.69 31 60 31 53s5-12.74 11.43-12.74S54 46 53.89 53s-5.05 12.69-11.44 12.69zm42.24 0C78.41 65.69 73.25 60 73.25 53s5-12.74 11.44-12.74S96.23 46 96.12 53s-5.04 12.69-11.43 12.69z"
-                                />
-                            </svg>
-                            Discord Support
-                        </a>
-
-                        <!-- Requirements -->
-                        <div class="sc-requirements">
-                            <div class="sc-requirements__title">
-                                <svg
-                                    width="13"
-                                    height="13"
-                                    viewBox="0 0 16 16"
-                                    fill="#8b949e"
-                                >
-                                    <path
-                                        d="M8 1.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM0 8a8 8 0 1116 0A8 8 0 010 8zm6.5-.25A.75.75 0 017.25 7h1a.75.75 0 01.75.75v2.75h.25a.75.75 0 010 1.5h-2a.75.75 0 010-1.5h.25v-2h-.25a.75.75 0 01-.75-.75zM8 6a1 1 0 110-2 1 1 0 010 2z"
-                                    />
-                                </svg>
-                                Requirements
-                            </div>
-                            <div class="sc-requirements__grid">
-                                <div class="sc-req-item">
-                                    <span class="sc-req-item__key">Java</span>
-                                    <span class="sc-req-item__val" id="req-java">—</span>
-                                </div>
-                                <div class="sc-req-item">
-                                    <span class="sc-req-item__key"
-                                        >Paper API</span
-                                    >
-                                    <span class="sc-req-item__val" id="req-paper-api">—</span>
-                                </div>
-                                <div class="sc-req-item">
-                                    <span class="sc-req-item__key"
-                                        >RAM (min)</span
-                                    >
-                                    <span class="sc-req-item__val">512 MB</span>
-                                </div>
-                                <div class="sc-req-item">
-                                    <span class="sc-req-item__key"
-                                        >RAM (rec)</span
-                                    >
-                                    <span class="sc-req-item__val">2–4 GB</span>
-                                </div>
-                            </div>
-                        </div>
-                    </aside>
-
-                    <!-- MAIN CONTENT -->
-                    <main class="sc-dl-main">
-                        <!-- Version tabs -->
-                        <!-- Populated from builds.json by js/release-manifest.js -->
-                        <div class="sc-tabs" id="version-tabs"></div>
-
-                        <!-- ---- CURRENT RELEASE ---- -->
-                        <div
-                            class="sc-dl-card sc-dl-card--featured"
-                            id="latest"
-                            style="margin-bottom: 32px"
-                        >
-                            <div class="sc-dl-card__header">
-                                <div class="sc-dl-card__header-left">
-                                    <span
-                                        class="sc-dl-card__channel sc-dl-card__channel--stable"
-                                    >
-                                        <svg
-                                            width="7"
-                                            height="7"
-                                            viewBox="0 0 8 8"
-                                        >
-                                            <circle
-                                                cx="4"
-                                                cy="4"
-                                                r="3.5"
-                                                fill="currentColor"
-                                            />
-                                        </svg>
-                                        Stable
-                                    </span>
-                                    <h2
-                                        class="sc-dl-card__title"
-                                        id="card-title"
-                                        style="margin: 0; font-size: 15px"
-                                    ></h2>
-                                </div>
-                                <span
-                                    id="card-released"
-                                    style="
-                                        font-size: 12px;
-                                        color: var(--text-dim);
-                                    "
-                                ></span>
-                            </div>
-
-                            <div class="sc-dl-card__body">
-                                <div class="sc-dl-card__meta-grid">
-                                    <div class="sc-dl-meta">
-                                        <span class="sc-dl-meta__label"
-                                            >Minecraft</span
-                                        >
-                                        <span class="sc-dl-meta__value"
-                                            >1.21.11 / 26.1.2</span
-                                        >
-                                    </div>
-                                    <div class="sc-dl-meta">
-                                        <span class="sc-dl-meta__label"
-                                            >Build</span
-                                        >
-                                        <span class="sc-dl-meta__value"
-                                            >#4</span
-                                        >
-                                    </div>
-                                    <div class="sc-dl-meta">
-                                        <span class="sc-dl-meta__label"
-                                            >Java</span
-                                        >
-                                        <span class="sc-dl-meta__value"
-                                            >21+</span
-                                        >
-                                    </div>
-                                    <div class="sc-dl-meta">
-                                        <span class="sc-dl-meta__label"
-                                            >File size</span
-                                        >
-                                        <span class="sc-dl-meta__value"
-                                            >~50 MB</span
-                                        >
-                                    </div>
-                                    <div class="sc-dl-meta">
-                                        <span class="sc-dl-meta__label"
-                                            >Based on Paper</span
-                                        >
-                                        <span class="sc-dl-meta__value"
-                                            >1.21.11</span
-                                        >
-                                    </div>
-                                </div>
-
-                                <div class="sc-dl-card__actions">
-                                    <!-- Download button is injected from builds.json; no
-                                         hardcoded jar links, they go stale on every release. -->
-                                    <a
-                                        href="https://github.com/castledking/sugarcane/releases"
-                                        target="_blank"
-                                        rel="noopener"
-                                        class="sc-btn sc-btn--ghost"
-                                    >
-                                        <svg
-                                            viewBox="0 0 16 16"
-                                            fill="currentColor"
-                                        >
-                                            <path
-                                                d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"
-                                            />
-                                        </svg>
-                                        Release notes
-                                    </a>
-                                </div>
-
-                                <div class="sc-checksum">
-                                    <span class="sc-checksum__label"
-                                        >SHA-256</span
-                                    >
-                                    <code
-                                        >a3f8c210b4d72e1f9a056bc3d874120e5fcd98b47a2e60d13c9847f2b1e34a91</code
-                                    >
-                                </div>
-                            </div>
-                        </div>
-                        <!-- /.sc-dl-card -->
-
-                        <!-- ---- ALL BUILDS ---- -->
-                        <h3
-                            id="all-builds-title"
-                            style="
-                                font-size: 15px;
-                                font-weight: 700;
-                                color: var(--text);
-                                margin: 0 0 16px;
-                                display: flex;
-                                align-items: center;
-                                gap: 8px;
-                            "
-                        >
-                            <svg
-                                width="14"
-                                height="14"
-                                viewBox="0 0 16 16"
-                                fill="#8b949e"
-                            >
-                                <path
-                                    d="M1.5 1.75C1.5.784 2.284 0 3.25 0h7.5C11.716 0 12.5.784 12.5 1.75v11.5c0 .967-.784 1.75-1.75 1.75h-7.5A1.75 1.75 0 011.5 13.25V1.75zm1.75-.25a.25.25 0 00-.25.25v11.5c0 .138.112.25.25.25h7.5a.25.25 0 00.25-.25V1.75a.25.25 0 00-.25-.25h-7.5zM3 3.75A.75.75 0 013.75 3h5.5a.75.75 0 010 1.5h-5.5A.75.75 0 013 3.75zm0 3A.75.75 0 013.75 6h5.5a.75.75 0 010 1.5h-5.5A.75.75 0 013 6.75zm0 3a.75.75 0 01.75-.75H7a.75.75 0 010 1.5H3.75A.75.75 0 013 9.75z"
-                                />
-                            </svg>
-                            All Builds — <span id="current-version">26.1.2</span>
-                        </h3>
-
-                        <div class="sc-builds-table" id="builds-table">
-                            <div class="sc-builds-table__header">
-                                <span class="col-build">Build</span>
-                                <span class="col-file">File</span>
-                                <span class="col-version">MC Version</span>
-                                <span class="col-date">Date</span>
-                                <span class="col-size">Size</span>
-                                <span class="col-dl">Download</span>
-                            </div>
-                            <!-- Builds will be loaded dynamically here -->
-                        </div>
-                        <!-- /.sc-builds-table -->
-
-                        <p
-                            style="
-                                margin-top: 16px;
-                                font-size: 13px;
-                                color: var(--text-dim);
-                                text-align: center;
-                            "
-                        >
-                            Looking for older builds?
-                            <a
-                                href="https://github.com/castledking/sugarcane/releases"
-                                target="_blank"
-                                rel="noopener"
-                                style="color: var(--accent)"
-                                >View all releases on GitHub →</a
-                            >
-                        </p>
-                    </main>
-                </div>
-                <!-- /.sc-dl-layout -->
+    <main id="main">
+        <section class="page-hero">
+            <div class="wrap">
+                <h1>Downloads</h1>
+                <p class="lead">Every published build of the Paper edition. It replaces your Paper JAR and keeps your plugins and configs. There’s also a <a href="#canvas">test version of the Canvas edition</a>.</p>
             </div>
         </section>
 
-        <!-- ============================================================
-       FOOTER
-       ============================================================ -->
-        <footer class="sc-footer">
-            <div class="sc-footer__inner">
-                <div class="sc-footer__left">
-                    <img src="/assets/logo.svg" alt="castled.codes" />
-                    <span
-                        >castled.codes &copy; 2025 &mdash; Sugarcane is not
-                        affiliated with Mojang Studios or Microsoft.</span
-                    >
+        <section class="wrap topic" aria-label="Builds">
+            <div id="content" hidden>
+                <div class="versions" id="versions" role="group" aria-label="Minecraft version"></div>
+                <div class="installer release">
+                    <div>
+                        <h2 id="title"></h2>
+                        <dl>
+                            <dt>Latest build</dt><dd id="number"></dd>
+                            <dt>Released</dt><dd id="date"></dd>
+                            <dt>Java</dt><dd id="java"></dd>
+                        </dl>
+                        <a class="text-link" id="notes">Release notes <svg aria-hidden="true"><use href="#out"/></svg></a>
+                    </div>
+                    <div>
+                        <a class="button primary" id="artifact" download><svg aria-hidden="true"><use href="#download"/></svg><span>Download JAR</span></a>
+                        <p class="instruction">Start it in your server folder:</p>
+                        <div class="snippet"><code id="command"></code><button type="button" data-copy="command" aria-label="Copy launch command"><svg aria-hidden="true"><use href="#copy"/></svg></button></div>
+                        <div id="checksum">
+                            <p class="instruction">SHA-256:</p>
+                            <div class="snippet"><code id="digest"></code><button type="button" data-copy="digest" aria-label="Copy checksum"><svg aria-hidden="true"><use href="#copy"/></svg></button></div>
+                        </div>
+                        <span id="feedback" role="status"></span>
+                    </div>
                 </div>
-                <nav class="sc-footer__links">
-                    <a href="/sugarcane/">Home</a>
-                    <a href="/sugarcane/downloads">Downloads</a>
-                    <a
-                        href="https://github.com/castledking/sugarcane"
-                        target="_blank"
-                        rel="noopener"
-                        >GitHub</a
-                    >
-                    <a
-                        href="https://discord.gg/D6CeVTtJpF"
-                        target="_blank"
-                        rel="noopener"
-                        >Discord</a
-                    >
-                    <a href="/">castled.codes</a>
-                </nav>
+                <div class="builds">
+                    <h3 id="builds-title"></h3>
+                    <div class="scroll"><table class="table">
+                        <thead><tr><th>Build</th><th>Date</th><th class="size">Size</th><th>Changes</th><th>JAR</th></tr></thead>
+                        <tbody id="builds"></tbody>
+                    </table></div>
+                </div>
             </div>
-        </footer>
+            <div id="fallback">
+                <p id="availability">The build list needs JavaScript. All builds are on GitHub as well.</p>
+                <a class="text-link" href="https://github.com/castledking/Sugarcane/releases">Builds on GitHub <svg aria-hidden="true"><use href="#out"/></svg></a>
+            </div>
+            <div class="guide" style="margin-top:3.25rem">
+                <details>
+                    <summary>How do I upgrade safely?</summary>
+                    <p>Stop the server and back up your worlds, plugins and configs. Then swap the JAR. A world that was opened in a newer Minecraft version can’t go back, so try the upgrade on a copy first.</p>
+                </details>
+                <details>
+                    <summary>How do I hide underground rooms in build 17?</summary>
+                    <p>On all six build 17 JARs, enable Paper Anti-Xray mode 1 and choose the extra filters in your world config. The <a href="https://github.com/castledking/Sugarcane/blob/build-17/docs/visibility.md">setup guide</a> covers range and tick budgets. See <a href="/sugarcane/benchmarks#visibility">tick times with the filters on and off</a>.</p>
+                </details>
+                <details>
+                    <summary>Paper or Canvas edition?</summary>
+                    <p>Use the Paper edition for a server that people play on. The <a href="#canvas">Canvas edition</a> spreads the world over several CPU cores. It’s a test version, and some plugins don’t work on it yet.</p>
+                </details>
+                <details>
+                    <summary>Can I get builds for older Minecraft versions?</summary>
+                    <p>No. The oldest version we build for is 1.21.11.</p>
+                </details>
+            </div>
+        </section>
 
-        <script src="/sugarcane/js/release-manifest.js?v=2-92ca8f0fea"></script>
-        <script>
-            let currentVersion = null;
-            let manifest = null;
-
-            const VERSION_ICON =
-                '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">' +
-                '<path d="M1.75 1A1.75 1.75 0 000 2.75v10.5C0 14.216.784 15 1.75 15h12.5A1.75 1.75 0 0016 13.25V4.75A1.75 1.75 0 0014.25 3H7.5L5.982 1.482A1.75 1.75 0 004.75 1H1.75z"/>' +
-                '</svg>';
-
-            function entryFor(version) {
-                return manifest.versions.find((v) => v.version === version) || null;
-            }
-
-            // Tabs and sidebar are derived from the manifest so a new version appears
-            // as soon as its jar and builds.json entry land - no markup edits needed.
-            function renderVersionNav() {
-                const tabs = document.getElementById('version-tabs');
-                if (tabs) {
-                    tabs.innerHTML = manifest.versions
-                        .map(
-                            (v) =>
-                                `<button class="sc-tab${v.version === currentVersion ? ' active' : ''}" data-version="${v.version}">${v.version}</button>`
-                        )
-                        .join('');
-                }
-
-                const sidebar = document.getElementById('version-sidebar');
-                if (sidebar) {
-                    sidebar.innerHTML = manifest.versions
-                        .map((v) => {
-                            const badge =
-                                v.version === manifest.latestVersion
-                                    ? '<span style="margin-left:auto;font-size:11px;background:var(--accent-dark);color:var(--accent);padding:2px 7px;border-radius:20px;font-weight:600">Latest</span>'
-                                    : '';
-                            return `<a href="#" class="sc-dl-sidebar__link${v.version === currentVersion ? ' active' : ''}" data-version="${v.version}">${VERSION_ICON}${v.version}${badge}</a>`;
-                        })
-                        .join('');
-                }
-            }
-
-            async function loadBuildsData() {
-                try {
-                    manifest = await window.SugarcaneReleaseManifest.load();
-                    // Default to the newest version rather than a hardcoded one.
-                    currentVersion = manifest.latestVersion;
-                    renderVersionNav();
-                    renderBuilds(currentVersion);
-                } catch (error) {
-                    console.error('Failed to load builds data:', error);
-                    const table = document.getElementById('builds-table');
-                    if (table) {
-                        table.innerHTML =
-                            '<div style="padding:20px;color:var(--text-muted)">Could not load the build list. ' +
-                            'See <a href="https://github.com/castledking/sugarcane/releases">GitHub releases</a>.</div>';
-                    }
-                }
-            }
-
-            // Renders the featured card for a given build. Previously this only existed
-            // inline for the latest build, so the row-click handler's call to
-            // updateBuildCard threw a ReferenceError and selecting an older build
-            // silently did nothing.
-            function updateBuildCard(build, version) {
-                const java = version.startsWith("1.21.") ? "21+" : "25+";
-                document.getElementById("req-java").textContent = java;
-                const card = document.getElementById('latest');
-                if (!card) return;
-
-                const entry = entryFor(version);
-                const isLatest = entry && build.number === entry.latest.number;
-
-                // These were static text ("Build 4 - Latest Release", "Released June
-                // 2025") and did not track the selected build or version.
-                const title = document.getElementById('card-title');
-                if (title) {
-                    title.textContent = isLatest
-                        ? `Build ${build.number} — Latest Release`
-                        : `Build ${build.number}`;
-                }
-
-                const released = document.getElementById('card-released');
-                if (released) {
-                    const parsed = new Date(`${build.date}T00:00:00Z`);
-                    released.textContent = Number.isNaN(parsed.valueOf())
-                        ? `Released ${build.date}`
-                        : `Released ${parsed.toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}`;
-                }
-
-                const channel = card.querySelector('.sc-dl-card__channel');
-                if (channel) {
-                    const label = channel.lastChild;
-                    if (label && label.nodeType === Node.TEXT_NODE) {
-                        label.textContent = isLatest ? ' Stable ' : ' Archived ';
-                    }
-                    channel.classList.toggle('sc-dl-card__channel--stable', isLatest);
-                }
-
-                const metaGrid = card.querySelector('.sc-dl-card__meta-grid');
-                const actions = card.querySelector('.sc-dl-card__actions');
-                const checksum = card.querySelector('.sc-checksum code');
-
-                if (metaGrid) {
-                    metaGrid.innerHTML = `
-                        <div class="sc-dl-meta">
-                            <span class="sc-dl-meta__label">Minecraft</span>
-                            <span class="sc-dl-meta__value">${version}</span>
-                        </div>
-                        <div class="sc-dl-meta">
-                            <span class="sc-dl-meta__label">Build</span>
-                            <span class="sc-dl-meta__value">#${build.number}</span>
-                        </div>
-                        <div class="sc-dl-meta">
-                            <span class="sc-dl-meta__label">Java</span>
-                            <span class="sc-dl-meta__value">${java}</span>
-                        </div>
-                        <div class="sc-dl-meta">
-                            <span class="sc-dl-meta__label">File size</span>
-                            <span class="sc-dl-meta__value">${build.size}</span>
-                        </div>
-                    `;
-                }
-
-                if (actions) {
-                    actions.innerHTML = `
-                        <a href="${window.SugarcaneReleaseManifest.artifactUrl(version, build)}" class="sc-btn sc-btn--primary sc-btn--lg">
-                            <svg viewBox="0 0 16 16" fill="currentColor">
-                                <path d="M2.75 14A1.75 1.75 0 011 12.25v-2.5a.75.75 0 011.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 00.25-.25v-2.5a.75.75 0 011.5 0v2.5A1.75 1.75 0 0113.25 14H2.75z"/>
-                                <path d="M7.25 7.689V2a.75.75 0 011.5 0v5.689l1.97-1.97a.75.75 0 111.06 1.06l-3.25 3.25a.75.75 0 01-1.06 0L4.22 6.78a.75.75 0 011.06-1.06l1.97 1.97z"/>
-                            </svg>
-                            ${build.file}
-                        </a>
-                        <a href="https://github.com/castledking/sugarcane/releases" target="_blank" rel="noopener" class="sc-btn sc-btn--ghost">
-                            <svg viewBox="0 0 16 16" fill="currentColor">
-                                <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
-                            </svg>
-                            Release notes
-                        </a>
-                    `;
-                }
-
-                if (checksum) {
-                    checksum.textContent = build.sha256 || 'not published';
-                }
-            }
-
-            function renderBuilds(version) {
-                const entry = manifest && entryFor(version);
-                if (!entry) return;
-
-                const builds = entry.builds;
-                const latestBuild = entry.latest;
-
-                // Update current version display
-                document.getElementById('current-version').textContent = version;
-
-                const heroSub = document.getElementById('hero-sub');
-                if (heroSub) {
-                    heroSub.textContent = `Stable builds for Paper API ${version}`;
-                }
-
-                const reqPaperApi = document.getElementById('req-paper-api');
-                if (reqPaperApi) {
-                    reqPaperApi.textContent = version;
-                }
-                
-                // Update latest release card
-                const latestCard = document.getElementById('latest');
-                if (latestCard) {
-                    updateBuildCard(latestBuild, version);
-                }
-
-                // Render builds table
-                const buildsTable = document.getElementById('builds-table');
-                if (buildsTable) {
-                    const rows = builds.map(build => `
-                        <div class="sc-builds-table__row" data-build-number="${build.number}" style="cursor: pointer; ${build.number === latestBuild.number ? 'background: var(--accent-dark);' : ''}">
-                            <span class="build-num">#${build.number}</span>
-                            <span class="build-name" style="color: var(--text); font-size: 13px">
-                                ${build.file}
-                                ${build.number === latestBuild.number ? '<span class="build-status build-status--stable" style="margin-left: 6px">● stable</span>' : ''}
-                            </span>
-                            <span class="build-version" style="color: var(--text-muted); font-size: 13px; font-family: var(--font-mono)">${version}</span>
-                            <span class="build-date">${build.date}</span>
-                            <span class="build-size" style="color: var(--text-muted); font-size: 13px">${build.size}</span>
-                            <span class="build-dl">
-                                <a href="${window.SugarcaneReleaseManifest.artifactUrl(version, build)}" onclick="event.stopPropagation()">
-                                    <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor">
-                                        <path d="M2.75 14A1.75 1.75 0 011 12.25v-2.5a.75.75 0 011.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 00.25-.25v-2.5a.75.75 0 011.5 0v2.5A1.75 1.75 0 0113.25 14H2.75z"/>
-                                        <path d="M7.25 7.689V2a.75.75 0 011.5 0v5.689l1.97-1.97a.75.75 0 111.06 1.06l-3.25 3.25a.75.75 0 01-1.06 0L4.22 6.78a.75.75 0 011.06-1.06l1.97 1.97z"/>
-                                    </svg>
-                                    .jar
-                                </a>
-                            </span>
-                        </div>
-                    `).join('');
-                    
-                    buildsTable.innerHTML = `
-                        <div class="sc-builds-table__header">
-                            <span class="col-build">Build</span>
-                            <span class="col-file">File</span>
-                            <span class="col-version">MC Version</span>
-                            <span class="col-date">Date</span>
-                            <span class="col-size">Size</span>
-                            <span class="col-dl">Download</span>
-                        </div>
-                        ${rows}
-                    `;
-                    
-                    // Add click handlers to build rows
-                    buildsTable.querySelectorAll('.sc-builds-table__row[data-build-number]').forEach(row => {
-                        row.addEventListener('click', () => {
-                            const buildNumber = parseInt(row.dataset.buildNumber);
-                            const selectedBuild = builds.find(b => b.number === buildNumber);
-                            if (selectedBuild) {
-                                // Update row highlighting
-                                buildsTable.querySelectorAll('.sc-builds-table__row').forEach(r => {
-                                    r.style.background = '';
-                                });
-                                row.style.background = 'var(--accent-dark)';
-                                
-                                // Update build card with selected build
-                                updateBuildCard(selectedBuild, version);
-                            }
-                        });
-                    });
-                }
-            }
-
-            // Tab switching
-            document.getElementById('version-tabs').addEventListener('click', (e) => {
-                if (e.target.classList.contains('sc-tab')) {
-                    switchVersion(e.target.dataset.version);
-                }
-            });
-
-            // Sidebar link switching. Delegated, because the links are rendered from
-            // the manifest after this script runs - binding them directly here would
-            // attach to nothing.
-            document.getElementById('version-sidebar').addEventListener('click', (e) => {
-                const link = e.target.closest('.sc-dl-sidebar__link[data-version]');
-                if (!link) return;
-                e.preventDefault();
-                switchVersion(link.dataset.version);
-            });
-
-            function switchVersion(version) {
-                currentVersion = version;
-                
-                // Update tabs
-                document.querySelectorAll('.sc-tab').forEach(tab => {
-                    tab.classList.toggle('active', tab.dataset.version === version);
-                });
-                
-                // Update sidebar links
-                document.querySelectorAll('.sc-dl-sidebar__link[data-version]').forEach(link => {
-                    link.classList.toggle('active', link.dataset.version === version);
-                });
-                
-                // Re-render builds
-                renderBuilds(version);
-            }
-
-            // Initial load
-            loadBuildsData();
-        </script>
-    </body>
+        <section class="wrap topic" id="canvas" aria-labelledby="canvas-title">
+            <span class="edition">Canvas edition · test version</span>
+            <h2 id="canvas-title">Try the Canvas edition</h2>
+            <p>It runs places that are far apart at the same time, each on its own CPU core. It also has the lag shield and everything else from the <a href="/sugarcane/benchmarks">crowd benchmarks</a>. Use a copy of your world and keep your live server on the Paper edition.</p>
+            <div class="installer release" style="margin-top:2.25rem">
+                <div>
+                    <h3>Minecraft 26.4.1</h3>
+                    <dl>
+                        <dt>Build</dt><dd>#17</dd>
+                        <dt>Released</dt><dd>2027-01-01</dd>
+                        <dt>Java</dt><dd>25 or newer</dd>
+                    </dl>
+                    <a class="text-link" href="https://github.com/castledking/Sugarcane/blob/canvas/26.4.1/docs/release-notes/canvas-26.4.1.md">Changes and known problems <svg aria-hidden="true"><use href="#out"/></svg></a>
+                </div>
+                <div>
+                    <a class="button primary" href="/sugarcane/dl/26.4.1/17/sugarcane-26.4.1-canvas-17.jar" download="sugarcane-26.4.1-canvas-17.jar"><svg aria-hidden="true"><use href="#download"/></svg><span>Download JAR · 61 MB</span></a>
+                    <p class="instruction">Start it in a folder with a copy of your server:</p>
+                    <div class="snippet"><code id="canvas-command">java -jar sugarcane-26.4.1-canvas-17.jar --nogui</code><button type="button" data-copy="canvas-command" aria-label="Copy launch command"><svg aria-hidden="true"><use href="#copy"/></svg></button></div>
+                    <p class="instruction">SHA-256:</p>
+                    <div class="snippet"><code id="canvas-digest">2c0bdece26f303ed8a9a894c60069af9d694708b3f1ba17f6995b505aee75dd5</code><button type="button" data-copy="canvas-digest" aria-label="Copy checksum"><svg aria-hidden="true"><use href="#copy"/></svg></button></div>
+                    <span class="feedback" role="status"></span>
+                </div>
+            </div>
+            <ul style="margin-top:2.25rem">
+                <li>It tries plugins written for Paper. <code>/sugarcane doctor</code> lists the ones that didn’t load, and what the server refused.</li>
+                <li>A world that was opened in 26.4.1 can’t go back to an older version.</li>
+            </ul>
+        </section>
+    </main>
+    <footer>
+        <div class="wrap">
+            <a class="brand" href="/"><img src="/assets/logo.svg" alt="" width="28" height="28">castled.codes</a>
+            <a href="/sugarcane/downloads">Downloads</a>
+            <a href="/sugarcane/benchmarks">Benchmarks</a>
+            <a href="https://github.com/castledking/Sugarcane">Source</a>
+            <a href="https://discord.gg/D6CeVTtJpF">Discord</a>
+            <a href="#main">Back to top ↑</a>
+            <small>Sugarcane is not affiliated with Mojang Studios or Microsoft.</small>
+        </div>
+    </footer>
+</body>
 </html>

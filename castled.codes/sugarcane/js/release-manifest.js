@@ -2,6 +2,8 @@
     'use strict';
 
     const MANIFEST_URL = '/sugarcane/dl/builds.json';
+    // Builds before 16 were released in the older Paper repository.
+    const releasesUrl = build => 'https://github.com/castledking/' + (build.number < 16 ? 'Sugarcane-paper' : 'Sugarcane') + '/releases';
     // Minecraft versions are two or more numeric components ("26.2", "1.21.11").
     const VERSION_PATTERN = /^\d+(?:\.\d+)+$/;
     // Anything interpolated into a download path must be a safe single segment.
@@ -128,14 +130,19 @@
     function artifactUrl(version, build) {
         validateString(version, 'version', SAFE_SEGMENT_PATTERN);
         if (build.source === 'github') {
-            return `https://github.com/castledking/Sugarcane/releases/download/build-${encodeURIComponent(build.number)}/${encodeURIComponent(build.file)}`;
+            return `${releasesUrl(build)}/download/build-${encodeURIComponent(build.number)}/${encodeURIComponent(build.file)}`;
         }
         return `/sugarcane/dl/${encodeURIComponent(version)}/${encodeURIComponent(build.number)}/${encodeURIComponent(build.file)}`;
+    }
+
+    function notesUrl(build) {
+        return `${releasesUrl(build)}/tag/build-${encodeURIComponent(build.number)}`;
     }
 
     window.SugarcaneReleaseManifest = Object.freeze({
         load,
         artifactUrl,
+        notesUrl,
         compareVersions,
         manifestUrl: MANIFEST_URL,
     });

@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#091310">
+    <title>Benchmarks · Sugarcane</title>
+    <meta name="description" content="Compare Sugarcane tick times with underground visibility filters off and on. Explore the crowd, villager and redstone tests and download the results.">
+    <link rel="canonical" href="https://castled.codes/sugarcane/benchmarks">
+    <link rel="icon" type="image/png" href="/sugarcane/assets/icon.png?v=d1c6f0071e">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Sugarcane">
+    <meta property="og:title" content="Benchmarks · Sugarcane">
+    <meta property="og:description" content="Compare Sugarcane tick times with underground visibility filters off and on. Explore the crowd, villager and redstone tests and download the results.">
+    <meta property="og:image" content="https://castled.codes/sugarcane/assets/card.jpg?v=3edabe3a2a">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:url" content="https://castled.codes/sugarcane/benchmarks">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="stylesheet" href="/sugarcane/css/home.css?v=fbbfcdacf6">
+    <script defer src="/sugarcane/js/charts.js?v=269fa4455d"></script>
+</head>
+<body>
+    <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+        <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 15v5h16v-5"/></symbol>
+        <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+        <symbol id="out" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+        <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H4v12h1"/></symbol>
+        <symbol id="code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5m-3-14-4 18"/></symbol>
+        <symbol id="chat" viewBox="0 0 24 24"><path d="M3 4h18v13H9l-6 4zM8 9v2m8-2v2"/></symbol>
+        <symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l13-8z"/></symbol>
+    </svg>
+    <a class="skip" href="#main">Skip to content</a>
+    <header>
+        <nav class="wrap" aria-label="Main">
+            <a class="brand" href="/sugarcane/">
+                <img src="/sugarcane/assets/icon.webp?v=80f723c760" alt="" width="48" height="48">
+                Sugarcane
+            </a>
+            <div class="nav-links">
+                <a href="/sugarcane/#canvas">Canvas</a>
+                <a href="/sugarcane/benchmarks" aria-current="page">Benchmarks</a>
+                <a href="/sugarcane/downloads">Downloads</a>
+            </div>
+            <div class="community">
+                <a href="https://github.com/castledking/Sugarcane"><svg aria-hidden="true"><use href="#code"/></svg><span>GitHub</span></a>
+                <a href="https://discord.gg/D6CeVTtJpF"><svg aria-hidden="true"><use href="#chat"/></svg><span>Discord</span></a>
+            </div>
+            <a class="back" href="/">
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6"/></svg>
+                Back to CASTLED CODEX
+            </a>
+        </nav>
+    </header>
+
+    <main id="main">
+        <section class="page-hero">
+            <div class="wrap">
+                <h1>Benchmarks</h1>
+                <p class="lead">What we measured, how we did it, and where Sugarcane made no difference. Each result says which edition it belongs to. The Paper edition is the one for your server. The Canvas edition has a <a href="/sugarcane/downloads#canvas">test version</a>.</p>
+                <nav class="jump" aria-label="On this page" style="display:flex;min-height:0;justify-content:flex-start">
+                    <a href="#crowds">Crowds</a><a href="#visibility">Underground</a><a href="#villagers">Villagers</a><a href="#redstone">Redstone</a><a href="#same">Same as vanilla</a><a href="#method">How we test</a>
+                </nav>
+            </div>
+        </section>
+
+        <section class="wrap topic" id="crowds" aria-labelledby="crowds-title">
+            <span class="edition">Canvas edition · test version</span>
+            <h2 id="crowds-title">Crowds in <em>one place</em></h2>
+            <p>Region threading runs distant places at the same time. A crowd is one region, so it still has to fit into one thread. Here two armies of bots fight in one spot.</p>
+            <h3>Against Folia</h3>
+            <p>Folia 26.3 is the newest Folia, so it runs an older Minecraft version than Sugarcane. This is Sugarcane build 16, with the means of two rounds on 27 December 2026.</p>
+            <p class="legend"><span class="folia">Folia 26.3</span><span class="cane">Sugarcane 26.4.1</span></p>
+            <div class="figures three" style="margin-top:1.4rem">
+                <figure class="figure">
+                    <h3>Moves seen per second</h3>
+                    <p>How often a player sees each other player move. Higher is better. About 11 to 15 means nothing is late, and larger fights move more.</p>
+                    <table class="chart" style="--max:15" aria-label="Moves seen per second">
+                    <tbody>
+                        <tr><th colspan="2" scope="rowgroup">100 players</th></tr>
+                        <tr><th scope="row">Folia</th><td><div class="plot"><span class="bar folia" style="--v:11.2" data-tip="Folia 26.3&#10;11.2 moves seen per second&#10;20.0 TPS&#10;Tick 15 ms on average, 55 ms at p95&#10;0.49 Mbit/s per player"></span><span class="value">11.2</span></div></td></tr>
+                        <tr><th scope="row">Sugarcane</th><td><div class="plot"><span class="bar cane" style="--v:11.6" data-tip="Sugarcane 26.4.1&#10;11.6 moves seen per second&#10;20.0 TPS&#10;Tick 4 ms on average, 8 ms at p95&#10;0.38 Mbit/s per player"></span><span class="value">11.6</span></div></td></tr>
+                        <tr><th colspan="2" scope="rowgroup">250 players</th></tr>
+                        <tr><th scope="row">Folia</th><td><div class="plot"><span class="bar folia" style="--v:3.9" data-tip="Folia 26.3&#10;3.9 moves seen per second&#10;19.6 TPS&#10;Tick 21 ms on average, 76 ms at p95&#10;0.97 Mbit/s per player"></span><span class="value">3.9</span></div></td></tr>
+                        <tr><th scope="row">Sugarcane</th><td><div class="plot"><span class="bar cane" style="--v:13.8" data-tip="Sugarcane 26.4.1&#10;13.8 moves seen per second&#10;20.0 TPS&#10;Tick 15 ms on average, 24 ms at p95&#10;1.12 Mbit/s per player"></span><span class="value">13.8</span></div></td></tr>
+                        <tr><th colspan="2" scope="rowgroup">500 players</th></tr>
+                        <tr><th scope="row">Folia</th><td><div class="plot"><span class="bar folia" style="--v:0.6" data-tip="Folia 26.3&#10;0.6 moves seen per second&#10;11.4 TPS&#10;Tick 86 ms on average, 315 ms at p95&#10;0.44 Mbit/s per player"></span><span class="value">0.6</span></div></td></tr>
+                        <tr><th scope="row">Sugarcane</th><td><div class="plot"><span class="bar cane" style="--v:14.7" data-tip="Sugarcane 26.4.1&#10;14.7 moves seen per second&#10;20.0 TPS&#10;Tick 27 ms on average, 37 ms at p95&#10;2.31 Mbit/s per player"></span><span class="value">14.7</span></div></td></tr>
+                    </tbody>
+                </table>
+                </figure>
+                <figure class="figure">
+                    <h3>Slow ticks, in milliseconds</h3>
+                    <p>95% of all ticks were faster than this. Lower is better.</p>
+                    <table class="chart limit" style="--max:320;--limit:50" aria-label="95th percentile of the tick time, in milliseconds">
+                    <tbody>
+                        <tr><th colspan="2" scope="rowgroup">100 players</th></tr>
+                        <tr><th scope="row">Folia</th><td><div class="plot"><span class="bar folia" style="--v:55" data-tip="Folia 26.3&#10;11.2 moves seen per second&#10;20.0 TPS&#10;Tick 15 ms on average, 55 ms at p95&#10;0.49 Mbit/s per player"></span><span class="value">55</span></div></td></tr>
+                        <tr><th scope="row">Sugarcane</th><td><div class="plot"><span class="bar cane" style="--v:8" data-tip="Sugarcane 26.4.1&#10;11.6 moves seen per second&#10;20.0 TPS&#10;Tick 4 ms on average, 8 ms at p95&#10;0.38 Mbit/s per player"></span><span class="value">8</span></div></td></tr>
+                        <tr><th colspan="2" scope="rowgroup">250 players</th></tr>
+                        <tr><th scope="row">Folia</th><td><div class="plot"><span class="bar folia" style="--v:76" data-tip="Folia 26.3&#10;3.9 moves seen per second&#10;19.6 TPS&#10;Tick 21 ms on average, 76 ms at p95&#10;0.97 Mbit/s per player"></span><span class="value">76</span></div></td></tr>
+                        <tr><th scope="row">Sugarcane</th><td><div class="plot"><span class="bar cane" style="--v:24" data-tip="Sugarcane 26.4.1&#10;13.8 moves seen per second&#10;20.0 TPS&#10;Tick 15 ms on average, 24 ms at p95&#10;1.12 Mbit/s per player"></span><span class="value">24</span></div></td></tr>
+                        <tr><th colspan="2" scope="rowgroup">500 players</th></tr>
+                        <tr><th scope="row">Folia</th><td><div class="plot"><span class="bar folia" style="--v:315" data-tip="Folia 26.3&#10;0.6 moves seen per second&#10;11.4 TPS&#10;Tick 86 ms on average, 315 ms at p95&#10;0.44 Mbit/s per player"></span><span class="value">315</span></div></td></tr>
+                        <tr><th scope="row">Sugarcane</th><td><div class="plot"><span class="bar cane" style="--v:37" data-tip="Sugarcane 26.4.1&#10;14.7 moves seen per second&#10;20.0 TPS&#10;Tick 27 ms on average, 37 ms at p95&#10;2.31 Mbit/s per player"></span><span class="value">37</span></div></td></tr>
+                    </tbody>
+                </table>
+                    <span class="limit-name">50 ms, the limit for 20 TPS</span>
+                </figure>
+                <figure class="figure">
+                    <h3>TPS</h3>
+                    <p>20 is the most a server can reach.</p>
+                    <table class="chart" style="--max:20" aria-label="Ticks per second">
+                    <tbody>
+                        <tr><th colspan="2" scope="rowgroup">100 players</th></tr>
+                        <tr><th scope="row">Folia</th><td><div class="plot"><span class="bar folia" style="--v:20.0" data-tip="Folia 26.3&#10;11.2 moves seen per second&#10;20.0 TPS&#10;Tick 15 ms on average, 55 ms at p95&#10;0.49 Mbit/s per player"></span><span class="value">20.0</span></div></td></tr>
+                        <tr><th scope="row">Sugarcane</th><td><div class="plot"><span class="bar cane" style="--v:20.0" data-tip="Sugarcane 26.4.1&#10;11.6 moves seen per second&#10;20.0 TPS&#10;Tick 4 ms on average, 8 ms at p95&#10;0.38 Mbit/s per player"></span><span class="value">20.0</span></div></td></tr>
+                        <tr><th colspan="2" scope="rowgroup">250 players</th></tr>
+                        <tr><th scope="row">Folia</th><td><div class="plot"><span class="bar folia" style="--v:19.6" data-tip="Folia 26.3&#10;3.9 moves seen per second&#10;19.6 TPS&#10;Tick 21 ms on average, 76 ms at p95&#10;0.97 Mbit/s per player"></span><span class="value">19.6</span></div></td></tr>
+                        <tr><th scope="row">Sugarcane</th><td><div class="plot"><span class="bar cane" style="--v:20.0" data-tip="Sugarcane 26.4.1&#10;13.8 moves seen per second&#10;20.0 TPS&#10;Tick 15 ms on average, 24 ms at p95&#10;1.12 Mbit/s per player"></span><span class="value">20.0</span></div></td></tr>
+                        <tr><th colspan="2" scope="rowgroup">500 players</th></tr>
+                        <tr><th scope="row">Folia</th><td><div class="plot"><span class="bar folia" style="--v:11.4" data-tip="Folia 26.3&#10;0.6 moves seen per second&#10;11.4 TPS&#10;Tick 86 ms on average, 315 ms at p95&#10;0.44 Mbit/s per player"></span><span class="value">11.4</span></div></td></tr>
+                        <tr><th scope="row">Sugarcane</th><td><div class="plot"><span class="bar cane" style="--v:20.0" data-tip="Sugarcane 26.4.1&#10;14.7 moves seen per second&#10;20.0 TPS&#10;Tick 27 ms on average, 37 ms at p95&#10;2.31 Mbit/s per player"></span><span class="value">20.0</span></div></td></tr>
+                    </tbody>
+                </table>
+                </figure>
+            </div>
+            <details class="numbers">
+                <summary>All numbers</summary>
+                <div class="scroll"><table class="table">
+                    <thead><tr><th>Players</th><th>Server</th><th class="n">Moves seen</th><th class="n">TPS</th><th class="n">Tick, mean</th><th class="n">Tick, p95</th><th class="n">Traffic per player</th></tr></thead>
+                    <tbody>
+                        <tr><td>100</td><th scope="row">Folia 26.3</th><td class="n">11.2</td><td class="n">20.0</td><td class="n">15 ms</td><td class="n">55 ms</td><td class="n">0.49 Mbit/s</td></tr>
+                        <tr><td>100</td><th scope="row">Sugarcane 26.4.1</th><td class="n">11.6</td><td class="n">20.0</td><td class="n">4 ms</td><td class="n">8 ms</td><td class="n">0.38 Mbit/s</td></tr>
+                        <tr><td>250</td><th scope="row">Folia 26.3</th><td class="n">3.9</td><td class="n">19.6</td><td class="n">21 ms</td><td class="n">76 ms</td><td class="n">0.97 Mbit/s</td></tr>
+                        <tr><td>250</td><th scope="row">Sugarcane 26.4.1</th><td class="n">13.8</td><td class="n">20.0</td><td class="n">15 ms</td><td class="n">24 ms</td><td class="n">1.12 Mbit/s</td></tr>
+                        <tr><td>500</td><th scope="row">Folia 26.3</th><td class="n">0.6</td><td class="n">11.4</td><td class="n">86 ms</td><td class="n">315 ms</td><td class="n">0.44 Mbit/s</td></tr>
+                        <tr><td>500</td><th scope="row">Sugarcane 26.4.1</th><td class="n">14.7</td><td class="n">20.0</td><td class="n">27 ms</td><td class="n">37 ms</td><td class="n">2.31 Mbit/s</td></tr>
+                    </tbody>
+                </table></div>
+            </details>
+            <p>At 250 players both servers keep up, but Folia’s network threads are full, so moves arrive in bursts and players see each other jump. At 500 players Folia drops to 11 TPS. Sugarcane also sends more per player there, because nothing is left waiting.</p>
+            <p>Compare the tick times at 100 players with care. The CPU was saving power during both of Folia’s rounds and ran about two and three times slower. We therefore repeated 250 and 500 players once with a CPU that never sleeps. Sugarcane held 20 TPS at both sizes, and Folia reached 17.9 and 7.4.</p>
+
+            <h3>From 9 to 20 TPS with 500 players</h3>
+            <p>Sugarcane before and after the changes of 26 December. The last step is one round for each, on a machine that was also doing other work. The older version ran twice, and this is its better run.</p>
+            <div class="figures">
+                <figure class="figure">
+                    <h3>Average tick in a fight, in milliseconds</h3>
+                    <p class="legend" style="margin-top:.9rem"><span class="before">Before</span><span class="cane">After</span></p>
+                    <table class="chart limit" style="--max:110;--limit:50" aria-label="Average tick in a fight, in milliseconds">
+                    <tbody>
+                        <tr><th colspan="2" scope="rowgroup">250 players</th></tr>
+                        <tr><th scope="row">Before</th><td><div class="plot"><span class="bar before" style="--v:29.3" data-tip="Before, 250 players fighting&#10;29.3 ms per tick&#10;20.0 TPS"></span><span class="value">29.3</span></div></td></tr>
+                        <tr><th scope="row">After</th><td><div class="plot"><span class="bar cane" style="--v:19.3" data-tip="After, 250 players fighting&#10;19.3 ms per tick&#10;20.0 TPS"></span><span class="value">19.3</span></div></td></tr>
+                        <tr><th colspan="2" scope="rowgroup">500 players</th></tr>
+                        <tr><th scope="row">Before</th><td><div class="plot"><span class="bar before" style="--v:106.4" data-tip="Before, 500 players fighting&#10;106.4 ms per tick&#10;9.4 TPS"></span><span class="value">106.4</span></div></td></tr>
+                        <tr><th scope="row">After</th><td><div class="plot"><span class="bar cane" style="--v:42.3" data-tip="After, 500 players fighting&#10;42.3 ms per tick&#10;20.0 TPS"></span><span class="value">42.3</span></div></td></tr>
+                    </tbody>
+                </table>
+                    <span class="limit-name">50 ms, the limit for 20 TPS</span>
+                </figure>
+                <figure class="figure">
+                    <h3>What this doesn’t cover</h3>
+                    <ul>
+                        <li><strong>Packet plugins.</strong> ProtocolLib, PacketEvents and ViaVersion look at every packet, so each one is encoded for every player again. Encoding once then took 500 players from about 8 to 10.5 TPS, instead of 9.5 to 14.</li>
+                        <li><strong>Proxies.</strong> Behind Velocity or BungeeCord the lag shield notices a slow player later, and the proxy usually compresses the chunks.</li>
+                        <li><strong>Real players.</strong> Bots send the same traffic as a game client, but everything ran on one computer.</li>
+                    </ul>
+                </figure>
+            </div>
+
+            <h3>One change at a time</h3>
+            <p>Each row compares the version just before a change with the one just after it.</p>
+            <div class="scroll"><table class="table stack">
+                <thead><tr><th>Change</th><th>Test</th><th class="n">Before</th><th class="n">After</th><th>Source</th></tr></thead>
+                <tbody>
+                        <tr><th scope="row">Locator bar once per tick<small>It was sent three times for every step of every player.</small></th><td class="wide">250 fighting<small>TPS</small></td><td class="n" data-name="Before">12.1</td><td class="n now" data-name="After">20.0</td><td class="wide"><a href="https://github.com/castledking/Sugarcane/commit/62c0a2c208">Code</a></td></tr>
+                        <tr><th scope="row">Only armor attributes that changed<small>Every hit sent all of them to everyone nearby.</small></th><td class="wide">250 fighting<small>Traffic per player, one round</small></td><td class="n" data-name="Before">1.52 Mbit/s</td><td class="n now" data-name="After">1.12 Mbit/s</td><td class="wide"><a href="https://github.com/castledking/Sugarcane/commit/2f9c4afd29">Code</a></td></tr>
+                        <tr><th scope="row">Packets encoded once<small>They were encoded again for each viewer.</small></th><td class="wide">500 fighting<small>CPU cores used by the network threads</small></td><td class="n" data-name="Before">3.4</td><td class="n now" data-name="After">1.0</td><td class="wide"><a href="https://github.com/castledking/Sugarcane/commit/878a6a9600">Code</a></td></tr>
+                        <tr><th scope="row">Lag shield<small>Slow connections get fewer moves and particles, never fewer blocks or chat.</small></th><td class="wide">25 of 250 players on 400 kbit/s<small>Players who timed out, one round</small></td><td class="n" data-name="Before">25</td><td class="n now" data-name="After">0</td><td class="wide"><a href="https://github.com/castledking/Sugarcane/commit/c8bdc84474">Code</a></td></tr>
+                        <tr><th scope="row">Chunks compressed on worker threads<small>A chunk that is sent again unchanged is not compressed again.</small></th><td class="wide">250 flying over terrain<small>CPU cores used by the whole server</small></td><td class="n" data-name="Before">3.3</td><td class="n now" data-name="After">2.1</td><td class="wide"><a href="https://github.com/castledking/Sugarcane/commit/b372137a46">Code</a></td></tr>
+                        <tr><th scope="row">Every viewer checked once per tick<small>Together with fewer advancement checks and chunk packets filled on several threads.</small></th><td class="wide">500 fighting<small>TPS</small></td><td class="n" data-name="Before">9.4</td><td class="n now" data-name="After">20.0</td><td class="wide"><a href="https://github.com/castledking/Sugarcane/commit/b16864a940">Code</a></td></tr>
+                </tbody>
+            </table></div>
+            <p>Compressing on worker threads has a price when a region is already at its limit. On a busy CPU, 250 flying players went from 20 to 17 TPS, while the typical ping fell from about 190 ms to 0.</p>
+            <a class="text-link" href="https://github.com/castledking/Sugarcane/blob/canvas/26.4.1/dev/crowd/README.md">The full report, with every round <svg aria-hidden="true"><use href="#out"/></svg></a>
+        </section>
+
+        <section class="wrap topic" id="visibility" aria-labelledby="visibility-title">
+            <span class="edition">Canvas 26.4.1 · development builds · 1 January 2027</span>
+            <h2 id="visibility-title">The cost of <em>hiding a base</em></h2>
+            <p>At 80 bots in one underground region, the visibility update cut average tick time by <strong>50%</strong>, from <strong>54.83 to 27.37 ms</strong> with all six filters on. The region went from 18.0 to 20.0 TPS. With the extra filters off, the updated build averaged 2.79 ms.</p>
+            <p>Paper Anti-Xray mode 1 stayed on throughout. <strong>Off</strong> is the optimized build with Sugarcane’s extra filters disabled. <strong>On before</strong> and <strong>On now</strong> compare the original and optimized builds with the same protections for ores, entities, block entities, structures, rooms and effects.</p>
+            <p class="legend"><span class="before">Off</span><span class="folia">On before</span><span class="cane">On now</span></p>
+            <div class="figures" style="margin-top:1.4rem">
+                <figure class="figure">
+                    <h3>Average tick time in ms</h3>
+                    <p>MSPT means milliseconds per tick for the occupied region. Lower is better.</p>
+                    <table class="chart limit" style="--max:60;--limit:50" aria-label="Underground visibility before and after optimization, average tick time in ms">
+                    <tbody>
+                        <tr><th scope="rowgroup" colspan="2">24 players</th></tr>
+                        <tr><th scope="row" style="width:5.25rem">Off</th><td><div class="plot"><span class="bar before" style="--v:1.94" data-tip="24 players · Off&#10;Mean 1.94 ms · p95 4.24 ms&#10;20.0 TPS · 1,020 samples"></span><span class="value">1.94</span></div></td></tr>
+                        <tr><th scope="row" style="width:5.25rem">On before</th><td><div class="plot"><span class="bar folia" style="--v:19.45" data-tip="24 players · On before&#10;Mean 19.45 ms · p95 26.72 ms&#10;20.0 TPS · 1,020 samples"></span><span class="value">19.45</span></div></td></tr>
+                        <tr><th scope="row" style="width:5.25rem">On now</th><td><div class="plot"><span class="bar cane" style="--v:11.65" data-tip="24 players · On now&#10;Mean 11.65 ms · p95 22.41 ms&#10;20.0 TPS · 1,020 samples"></span><span class="value">11.65</span></div></td></tr>
+                        <tr><th scope="rowgroup" colspan="2">48 players</th></tr>
+                        <tr><th scope="row" style="width:5.25rem">Off</th><td><div class="plot"><span class="bar before" style="--v:1.88" data-tip="48 players · Off&#10;Mean 1.88 ms · p95 3.02 ms&#10;20.0 TPS · 1,020 samples"></span><span class="value">1.88</span></div></td></tr>
+                        <tr><th scope="row" style="width:5.25rem">On before</th><td><div class="plot"><span class="bar folia" style="--v:33.50" data-tip="48 players · On before&#10;Mean 33.50 ms · p95 44.19 ms&#10;20.0 TPS · 1,020 samples"></span><span class="value">33.50</span></div></td></tr>
+                        <tr><th scope="row" style="width:5.25rem">On now</th><td><div class="plot"><span class="bar cane" style="--v:15.58" data-tip="48 players · On now&#10;Mean 15.58 ms · p95 18.58 ms&#10;20.0 TPS · 1,020 samples"></span><span class="value">15.58</span></div></td></tr>
+                        <tr><th scope="rowgroup" colspan="2">80 players</th></tr>
+                        <tr><th scope="row" style="width:5.25rem">Off</th><td><div class="plot"><span class="bar before" style="--v:2.79" data-tip="80 players · Off&#10;Mean 2.79 ms · p95 4.54 ms&#10;20.0 TPS · 1,019 samples"></span><span class="value">2.79</span></div></td></tr>
+                        <tr><th scope="row" style="width:5.25rem">On before</th><td><div class="plot"><span class="bar folia" style="--v:54.83" data-tip="80 players · On before&#10;Mean 54.83 ms · p95 58.84 ms&#10;18.0 TPS · 928 samples"></span><span class="value">54.83</span></div></td></tr>
+                        <tr><th scope="row" style="width:5.25rem">On now</th><td><div class="plot"><span class="bar cane" style="--v:27.37" data-tip="80 players · On now&#10;Mean 27.37 ms · p95 30.99 ms&#10;20.0 TPS · 1,020 samples"></span><span class="value">27.37</span></div></td></tr>
+                    </tbody>
+                    </table>
+                    <span class="limit-name">50 ms per tick for 20 TPS</span>
+                </figure>
+                <figure class="figure">
+                    <h3>Slow ticks in ms (p95)</h3>
+                    <p>95% of tick samples took this long or less. Lower is better.</p>
+                    <table class="chart limit" style="--max:60;--limit:50" aria-label="Underground visibility before and after optimization, slow ticks in ms (p95)">
+                    <tbody>
+                        <tr><th scope="rowgroup" colspan="2">24 players</th></tr>
+                        <tr><th scope="row" style="width:5.25rem">Off</th><td><div class="plot"><span class="bar before" style="--v:4.24" data-tip="24 players · Off&#10;Mean 1.94 ms · p95 4.24 ms&#10;20.0 TPS · 1,020 samples"></span><span class="value">4.24</span></div></td></tr>
+                        <tr><th scope="row" style="width:5.25rem">On before</th><td><div class="plot"><span class="bar folia" style="--v:26.72" data-tip="24 players · On before&#10;Mean 19.45 ms · p95 26.72 ms&#10;20.0 TPS · 1,020 samples"></span><span class="value">26.72</span></div></td></tr>
+                        <tr><th scope="row" style="width:5.25rem">On now</th><td><div class="plot"><span class="bar cane" style="--v:22.41" data-tip="24 players · On now&#10;Mean 11.65 ms · p95 22.41 ms&#10;20.0 TPS · 1,020 samples"></span><span class="value">22.41</span></div></td></tr>
+                        <tr><th scope="rowgroup" colspan="2">48 players</th></tr>
+                        <tr><th scope="row" style="width:5.25rem">Off</th><td><div class="plot"><span class="bar before" style="--v:3.02" data-tip="48 players · Off&#10;Mean 1.88 ms · p95 3.02 ms&#10;20.0 TPS · 1,020 samples"></span><span class="value">3.02</span></div></td></tr>
+                        <tr><th scope="row" style="width:5.25rem">On before</th><td><div class="plot"><span class="bar folia" style="--v:44.19" data-tip="48 players · On before&#10;Mean 33.50 ms · p95 44.19 ms&#10;20.0 TPS · 1,020 samples"></span><span class="value">44.19</span></div></td></tr>
+                        <tr><th scope="row" style="width:5.25rem">On now</th><td><div class="plot"><span class="bar cane" style="--v:18.58" data-tip="48 players · On now&#10;Mean 15.58 ms · p95 18.58 ms&#10;20.0 TPS · 1,020 samples"></span><span class="value">18.58</span></div></td></tr>
+                        <tr><th scope="rowgroup" colspan="2">80 players</th></tr>
+                        <tr><th scope="row" style="width:5.25rem">Off</th><td><div class="plot"><span class="bar before" style="--v:4.54" data-tip="80 players · Off&#10;Mean 2.79 ms · p95 4.54 ms&#10;20.0 TPS · 1,019 samples"></span><span class="value">4.54</span></div></td></tr>
+                        <tr><th scope="row" style="width:5.25rem">On before</th><td><div class="plot"><span class="bar folia" style="--v:58.84" data-tip="80 players · On before&#10;Mean 54.83 ms · p95 58.84 ms&#10;18.0 TPS · 928 samples"></span><span class="value">58.84</span></div></td></tr>
+                        <tr><th scope="row" style="width:5.25rem">On now</th><td><div class="plot"><span class="bar cane" style="--v:30.99" data-tip="80 players · On now&#10;Mean 27.37 ms · p95 30.99 ms&#10;20.0 TPS · 1,020 samples"></span><span class="value">30.99</span></div></td></tr>
+                    </tbody>
+                    </table>
+                    <span class="limit-name">50 ms per tick for 20 TPS</span>
+                </figure>
+            </div>
+            <div class="scroll" role="region" aria-label="Underground tick time and rate" tabindex="0">
+                <table class="table" aria-label="Underground tick time and rate">
+                    <thead><tr><th scope="col">Players</th><th class="n" scope="col">MSPT off</th><th class="n" scope="col">MSPT on before</th><th class="n" scope="col">MSPT on now</th><th class="n" scope="col">Change with filters</th><th class="n" scope="col">TPS off</th><th class="n" scope="col">TPS on before</th><th class="n" scope="col">TPS on now</th></tr></thead>
+                    <tbody>
+                        <tr><th scope="row">24</th><td class="n">1.94</td><td class="n">19.45</td><td class="n">11.65</td><td class="n">−7.80 ms</td><td class="n">20.0</td><td class="n">20.0</td><td class="n">20.0</td></tr>
+                        <tr><th scope="row">48</th><td class="n">1.88</td><td class="n">33.50</td><td class="n">15.58</td><td class="n">−17.92 ms</td><td class="n">20.0</td><td class="n">20.0</td><td class="n">20.0</td></tr>
+                        <tr><th scope="row">80</th><td class="n">2.79</td><td class="n">54.83</td><td class="n">27.37</td><td class="n">−27.46 ms</td><td class="n">20.0</td><td class="n">18.0</td><td class="n">20.0</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p>At 80 players, 98.9% of tick samples exceeded 50 ms before the update. That fell to 0.2% with the optimized filters. The bots shared one crowded region. Players spread across the world can run on different region threads.</p>
+            <p>CPU speed varied most at 24 players. With the optimized filters on, the same calibration task took 27.5 microseconds in one round and 102.3 in the other. That helps explain why some ticks at 24 players took longer than at 48. See both rounds and the separate CPU check below.</p>
+            <h3>What changed</h3>
+            <p>The server remembers which blocks it has checked during each player’s scan. It skips a ray when the entire space between the viewer and the block is clear. Otherwise it checks from the target back toward the eye and uses the original ray test for uncertain cases. The cache takes 64 KiB per active underground viewer and starts fresh each tick.</p>
+            <p>We kept the same range and check budgets. Two Minecraft clients recorded the same results on both Canvas builds across 18 stages, including sealed rooms, open doors, glass, light, hidden entities and chunk reloads.</p>
+            <details class="numbers">
+                <summary>Both rounds and test setup</summary>
+                <p style="margin-top:.9rem;max-width:47rem">Each cell shows average MSPT in the first and second rounds. Both builds used the same walking route and server settings. CPU speed and background activity varied on the shared desktop.</p>
+            <div class="scroll" role="region" aria-label="MSPT by round" tabindex="0">
+                <table class="table" aria-label="MSPT by round">
+                    <thead><tr><th scope="col">Players</th><th class="n" scope="col">Original off</th><th class="n" scope="col">Original on</th><th class="n" scope="col">Optimized off</th><th class="n" scope="col">Optimized on</th></tr></thead>
+                    <tbody>
+                        <tr><th scope="row">24</th><td class="n">1.26 / 1.35</td><td class="n">17.08 / 21.82</td><td class="n">1.27 / 2.61</td><td class="n">7.84 / 15.46</td></tr>
+                        <tr><th scope="row">48</th><td class="n">1.92 / 1.79</td><td class="n">34.30 / 32.70</td><td class="n">1.86 / 1.89</td><td class="n">15.50 / 15.67</td></tr>
+                        <tr><th scope="row">80</th><td class="n">2.48 / 2.65</td><td class="n">54.63 / 55.04</td><td class="n">2.49 / 3.09</td><td class="n">27.22 / 27.53</td></tr>
+                    </tbody>
+                </table>
+            </div>
+                <ul>
+                    <li>Each build ran in four fresh server processes. The first round ran off, then on. The second reversed the order. Each server went from 24 to 48 to 80 connected bots.</li>
+                    <li>Each bot sent 20 moves per second through one of eight furnished corridors at Y = −60. We checked player counts, positions and movement. Mob spawning and structure generation were off.</li>
+                    <li>The underground scan used a 32-block range, a ceiling of Y = 48 and 4,096 checks per player per tick. Selective masking used a 64-block range and 256 checks. View and simulation distances were both 8 chunks.</li>
+                    <li>The server used 12 logical CPUs on a Core i7-12700KF with OpenJDK 25 and a 3,600 MiB heap. Bots used the other 8 logical CPUs over loopback.</li>
+                    <li>After a 3-second settling period and 14 seconds of walking, we kept complete five-second region reports inside each 30-second measurement. The rerun yielded 6,119 tick samples, about 50 seconds of readings per setting and player count across two rounds.</li>
+                    <li>We pooled samples by build, setting and player count for the mean and 95th percentile. Reports can include partial ticks at their boundaries. TPS uses the actual region tick count divided by elapsed time. We calculated changes before rounding.</li>
+                    <li>These measurements cover the combined filters while walking. They exclude joining, generating new terrain and running a production plugin stack.</li>
+                </ul>
+            </details>
+            <details class="numbers">
+                <summary>What happened on four logical CPUs?</summary>
+                <p style="margin-top:.9rem;max-width:47rem">CPU speed varied between runs. For each build we ran one more off/on pair on four logical CPUs, one per physical core. Low-priority work kept these CPUs awake. A separate compilation ran during part of the optimized check. Other work used an estimated 1.7 to 10.2 CPU cores across its six measurements. Treat this as a separate check under variable load. The main charts exclude these samples.</p>
+            <div class="scroll" role="region" aria-label="Four-CPU check" tabindex="0">
+                <table class="table" aria-label="Four-CPU check">
+                    <thead><tr><th scope="col">Players</th><th class="n" scope="col">MSPT off</th><th class="n" scope="col">MSPT on before</th><th class="n" scope="col">MSPT on now</th><th class="n" scope="col">Change with filters</th><th class="n" scope="col">TPS off</th><th class="n" scope="col">TPS on before</th><th class="n" scope="col">TPS on now</th></tr></thead>
+                    <tbody>
+                        <tr><th scope="row">24</th><td class="n">2.43</td><td class="n">18.08</td><td class="n">11.17</td><td class="n">−6.91 ms</td><td class="n">20.0</td><td class="n">20.0</td><td class="n">20.0</td></tr>
+                        <tr><th scope="row">48</th><td class="n">3.30</td><td class="n">33.99</td><td class="n">16.27</td><td class="n">−17.72 ms</td><td class="n">20.0</td><td class="n">20.0</td><td class="n">20.0</td></tr>
+                        <tr><th scope="row">80</th><td class="n">2.74</td><td class="n">55.48</td><td class="n">28.17</td><td class="n">−27.32 ms</td><td class="n">20.0</td><td class="n">17.8</td><td class="n">20.0</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            </details>
+            <div class="resource-links">
+                <a class="text-link" href="/sugarcane/data/underground-optimized.csv" download>Optimized runs (CSV) <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+                <a class="text-link" href="/sugarcane/data/underground-optimized.json">Optimized samples (JSON) <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+                <a class="text-link" href="/sugarcane/data/underground-visibility.csv" download>Original runs (CSV) <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+                <a class="text-link" href="/sugarcane/data/underground-visibility.json">Original samples (JSON) <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+            </div>
+        </section>
+
+        <section class="wrap topic" id="villagers" aria-labelledby="villagers-title">
+            <span class="edition released">Paper edition · since build 11</span>
+            <h2 id="villagers-title">A trading hall with <em>1,080 villagers</em></h2>
+            <p>900 villagers in a hall, plus 60 iron golem farms that scare theirs with a zombie. Three quarters of each tick went into villager brains. Build 11 walks through the same steps in the same order, with less searching in between.</p>
+            <div class="figures">
+                <figure class="figure">
+                    <h3>Average tick, in milliseconds</h3>
+                    <p>Minecraft 26.3. Lower is better.</p>
+                    <p class="legend" style="margin-top:1.1rem"><span class="before">Build 10</span><span class="cane">Build 11</span></p>
+                    <table class="chart" style="--max:20" aria-label="Average tick with 1,080 villagers, in milliseconds">
+                    <tbody>
+                        <tr><th colspan="2" scope="rowgroup">By day</th></tr>
+                        <tr><th scope="row">Build 10</th><td><div class="plot"><span class="bar before" style="--v:18.1" data-tip="Build 10, by day&#10;18.1 ms per tick&#10;1,080 villagers"></span><span class="value">18.1</span></div></td></tr>
+                        <tr><th scope="row">Build 11</th><td><div class="plot"><span class="bar cane" style="--v:13.3" data-tip="Build 11, by day&#10;13.3 ms per tick&#10;1,080 villagers"></span><span class="value">13.3</span></div></td></tr>
+                        <tr><th colspan="2" scope="rowgroup">At night</th></tr>
+                        <tr><th scope="row">Build 10</th><td><div class="plot"><span class="bar before" style="--v:15.7" data-tip="Build 10, at night&#10;15.7 ms per tick&#10;1,080 villagers"></span><span class="value">15.7</span></div></td></tr>
+                        <tr><th scope="row">Build 11</th><td><div class="plot"><span class="bar cane" style="--v:11.1" data-tip="Build 11, at night&#10;11.1 ms per tick&#10;1,080 villagers"></span><span class="value">11.1</span></div></td></tr>
+                    </tbody>
+                </table>
+                </figure>
+                <figure class="figure">
+                    <h3>Same villagers, same farms</h3>
+                    <ul>
+                        <li>The farms made the same number of iron golems.</li>
+                        <li>A test runs the new code next to a copy of the vanilla loops and compares every start, tick and stop.</li>
+                        <li>A villager that panics in the middle of a tick reacts as in vanilla. Golem farms depend on that.</li>
+                    </ul>
+                    <p class="foot">This compares Sugarcane with its own older build. We haven’t measured it against Paper yet.</p>
+                </figure>
+            </div>
+            <a class="text-link" href="https://github.com/castledking/Sugarcane-paper/releases/tag/build-11">Release notes of build 11 <svg aria-hidden="true"><use href="#out"/></svg></a>
+        </section>
+
+        <section class="wrap topic" id="redstone" aria-labelledby="redstone-title">
+            <span class="edition">Canvas edition · test version</span>
+            <h2 id="redstone-title">Redstone with <em>less garbage</em></h2>
+            <p>300 redstone clocks with 3,000 dust in one region. Most of the memory went into short-lived objects for block updates. Update order stays the same.</p>
+            <div class="figures">
+                <figure class="figure">
+                    <h3>CPU time per tick, in milliseconds</h3>
+                    <p>Of the threads that run the regions. Lower is better.</p>
+                    <table class="chart" style="--max:17" aria-label="CPU time per tick, in milliseconds">
+                    <tbody>
+                        <tr><th scope="row">Before</th><td><div class="plot"><span class="bar before" style="--v:15.4" data-tip="Before&#10;15.4 ms of CPU time per tick&#10;19.3 MB of new memory per tick&#10;300 clocks"></span><span class="value">15.4</span></div></td></tr>
+                        <tr><th scope="row">After</th><td><div class="plot"><span class="bar cane" style="--v:8.9" data-tip="After&#10;8.9 ms of CPU time per tick&#10;6.1 MB of new memory per tick&#10;300 clocks"></span><span class="value">8.9</span></div></td></tr>
+                    </tbody>
+                </table>
+                </figure>
+                <figure class="figure">
+                    <h3>New memory per tick, in megabytes</h3>
+                    <p>What Java has to clean up again. Lower is better.</p>
+                    <table class="chart" style="--max:21" aria-label="New memory per tick, in megabytes">
+                    <tbody>
+                        <tr><th scope="row">Before</th><td><div class="plot"><span class="bar before" style="--v:19.3" data-tip="Before&#10;15.4 ms of CPU time per tick&#10;19.3 MB of new memory per tick&#10;300 clocks"></span><span class="value">19.3</span></div></td></tr>
+                        <tr><th scope="row">After</th><td><div class="plot"><span class="bar cane" style="--v:6.1" data-tip="After&#10;8.9 ms of CPU time per tick&#10;6.1 MB of new memory per tick&#10;300 clocks"></span><span class="value">6.1</span></div></td></tr>
+                    </tbody>
+                </table>
+                </figure>
+            </div>
+            <p>If a plugin listens to block physics events, those events are still created as before and you save less.</p>
+            <a class="text-link" href="https://github.com/castledking/Sugarcane/blob/canvas/26.4.1/docs/performance-audit.md">What we looked at, including what we left alone <svg aria-hidden="true"><use href="#out"/></svg></a>
+        </section>
+
+        <section class="wrap topic" id="same" aria-labelledby="same-title">
+            <span class="edition">Canvas edition · test version</span>
+            <h2 id="same-title">Where all servers <em>are equal</em></h2>
+            <p>For farms and cannons, the same result matters more than a faster one. All four ran Minecraft 26.4.1 with two CPU threads.</p>
+            <div class="scroll" style="margin-top:1.75rem"><table class="table named">
+                <thead><tr><th>Test</th><th class="n">Vanilla</th><th class="n">Paper</th><th class="n">Canvas</th><th class="n">Sugarcane</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">One TNT on stone<small>Blocks destroyed, three runs each. Also the same blocks</small></th><td class="n">9</td><td class="n">9</td><td class="n">9</td><td class="n now">9</td></tr>
+                    <tr><th scope="row">49 TNT on 49 platforms<small>Blocks destroyed, of 17,787</small></th><td class="n">441</td><td class="n">441</td><td class="n">441</td><td class="n now">441</td></tr>
+                    <tr><th scope="row">3,200 observer clocks<small>TPS. Nobody slowed down, so this is a tie</small></th><td class="n">20.0</td><td class="n">20.0</td><td class="n">20.0</td><td class="n now">20.0</td></tr>
+                </tbody>
+            </table></div>
+            <h3>Not measured</h3>
+            <ul>
+                <li><strong>Purpur, Leaf, ShreddedPaper, UniverseSpigot and FlameMC.</strong> We had no version for Minecraft 26.4.1 when we tested, and we don’t copy numbers from other projects.</li>
+                <li><strong>TNT duplication, cannons and golems per hour</strong> on the Canvas edition. A crater shows that explosions match. It doesn’t show that a cannon’s timing does.</li>
+            </ul>
+            <a class="text-link" href="https://github.com/castledking/Sugarcane/tree/canvas/26.4.1/docs/benchmarks">Results as JSON <svg aria-hidden="true"><use href="#out"/></svg></a>
+        </section>
+
+        <section class="wrap topic" id="method" aria-labelledby="method-title">
+            <h2 id="method-title">How we test</h2>
+            <p>The <a href="#visibility">underground test</a> has its own walking route, heap size and sampling method, listed with the results above.</p>
+            <ul>
+                <li><strong>Machine.</strong> A desktop with a Core i7-12700KF. In the crowd fights the server gets 12 threads and 8 GB of memory, and the bots run on the other 8 threads.</li>
+                <li><strong>Settings.</strong> Server defaults, a flat world, view distance 8 and compression on. There is no real network in between.</li>
+                <li><strong>Fight bots.</strong> Each sends 20 moves per second whatever the server does, walks to the nearest enemy, circles it and hits it about every 0.65 seconds. Damage, knockback and armor wear are normal.</li>
+                <li><strong>Fair rounds.</strong> Compared versions run under the same conditions. Most crowd results are the mean of two rounds in opposite order, and single rounds are marked.</li>
+                <li><strong>No result without proof.</strong> A run only counts if the clocks really ticked, the bots really moved and the server didn’t lose track of anyone.</li>
+            </ul>
+            <p style="margin-top:1.1rem">Your own server will give other numbers. Compare the differences, and test with your plugins.</p>
+            <div class="resource-links">
+                <a class="text-link" href="https://github.com/castledking/Sugarcane/blob/canvas/26.4.1/dev/crowd/README.md">Run the crowd test yourself <svg aria-hidden="true"><use href="#out"/></svg></a>
+                <a class="text-link" href="/sugarcane/data/crowd-fight.json">Raw crowd results <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+            </div>
+        </section>
+    </main>
+    <footer>
+        <div class="wrap">
+            <a class="brand" href="/"><img src="/assets/logo.svg" alt="" width="28" height="28">castled.codes</a>
+            <a href="/sugarcane/downloads">Downloads</a>
+            <a href="/sugarcane/benchmarks">Benchmarks</a>
+            <a href="https://github.com/castledking/Sugarcane">Source</a>
+            <a href="https://discord.gg/D6CeVTtJpF">Discord</a>
+            <a href="#main">Back to top ↑</a>
+            <small>Sugarcane is not affiliated with Mojang Studios or Microsoft.</small>
+        </div>
+    </footer>
+</body>
+</html>
