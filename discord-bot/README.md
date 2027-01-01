@@ -5,9 +5,10 @@ announced version. A `**Latest release:** [icon] <project> <version>` line shows
 time. Selecting a project returns a private Download button. Discord select options cannot
 open URLs directly, so the button is required. The Subscribe button manages DM subscriptions separately.
 
-Downloads prefer Modrinth's **Versions** tab, skipping the project description and documentation. Axion
-uses its own downloads page. CMB Paperized uses GitHub releases because its configured Modrinth project
-currently returns 404. Spigot links are excluded. Unannounced projects show **No release yet**.
+The download picker sends Axion users to the combined Codeberg release and CMB users to
+MC Foundry. The `!axion` command includes separate MC Foundry links for the clients and Paper,
+and `!cmb` includes Hangar. Other projects with Modrinth listings link to the **Versions** tab.
+Spigot links are excluded. Unannounced projects show **No release yet**.
 
 Project configuration lives in `projects.json`. Icons are application-owned Discord emojis, so they don't
 need guild emoji slots or the Use External Emojis permission. Shared custom emoji ID tags are stored as

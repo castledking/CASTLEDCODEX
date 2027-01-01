@@ -1,15 +1,12 @@
 import { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
 import { projects } from './config.js';
 
-// `!command` -> project hint. `github`/`modrinth` are null when that platform
-// is not offered (Axion and Pandora are GitHub-only).
+// Projects with multiple marketplace listings share their release links with the picker.
 export const HINTS = {
   axion: {
     name: 'Axion',
     icon: 'https://castled.codes/assets/axion-icon.png',
-    github: 'https://github.com/castledking/axion/releases',
-    download: 'https://castled.codes/axion/dl',
-    modrinth: null,
+    links: projects.axion.download_links,
   },
   pandora: {
     name: 'Pandora Launcher',
@@ -67,8 +64,7 @@ export const HINTS = {
   cmb: {
     name: 'CMB Paperized',
     icon: 'https://castled.codes/assets/cmb.png',
-    github: 'https://github.com/castledking/Cinchs_Missing_Blocks_Paperized/releases',
-    modrinth: 'https://modrinth.com/plugin/cinchs-missing-blocks-paperized',
+    links: projects.cinchs_missing_blocks_paperized.download_links,
   },
 };
 
@@ -83,6 +79,9 @@ function buildHintReply(key) {
     .setDescription(`Get **${hint.name}** from the following platforms:`);
 
   const row = new ActionRowBuilder();
+  for (const { label, url } of hint.links || []) {
+    row.addComponents(new ButtonBuilder().setLabel(label).setStyle(ButtonStyle.Link).setURL(url));
+  }
   if (hint.github) {
     row.addComponents(
       new ButtonBuilder()

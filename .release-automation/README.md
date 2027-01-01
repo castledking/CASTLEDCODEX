@@ -1,9 +1,10 @@
 # Release Automation
 
-This directory contains the controller-side release tooling used by
-`.github/workflows/plugin-release.yml` for:
+The manual [release workflow](../.github/workflows/plugin-release.yml) supports these projects.
 
 - Allium
+- Axion and AxionPaper, together or separately
+- Cinch's Missing Blocks Paperized (CMB)
 - CrowBar
 - GPExpansion
 - GriefPrevention3D
@@ -13,10 +14,39 @@ This directory contains the controller-side release tooling used by
 - PandoraLauncher-Enhanced
 - Sugarcane
 
-Run the workflow manually from GitHub Actions, choose a repository and version,
-and optionally select a source ref. The workflow checks out the public repository,
-builds its release artifacts, reads the controller-owned release notes, and creates
-or updates the public GitHub release.
+Choose a repository and enter the version without a leading `v`. The workflow
+uses this repository’s release notes and sends files to the destinations
+configured for that project.
+
+## MC Foundry
+
+| Selection | Files | Destinations |
+| --- | --- | --- |
+| Axion | `Axion-Fabric-<version>.jar` and `Axion-NeoForge-<version>.jar` | [Axion](https://mc-foundry.com/p/axion) |
+| AxionPaper | `AxionPaper-v<version>.jar` | [Axion Paper](https://mc-foundry.com/p/axion-paper) |
+| Cinchs_Missing_Blocks_Paperized | `cmb-<version>.jar` | [MC Foundry](https://mc-foundry.com/p/cinchs-missing-blocks-paperized) and [Hangar](https://hangar.papermc.io/Towkio/CinchsMissingBlocksPaperized) |
+
+For Axion, publish a stable [Codeberg release](https://codeberg.org/castledking/Axion/releases)
+tagged `v<version>`. Attach the three universal jars and include the output of
+`sha256sum *.jar` in the release body. Leave the workflow’s source ref blank or
+enter that exact tag. **Axion + AxionPaper** handles the Paper plugin first,
+then submits both clients as one version with Fabric as the default download.
+The individual selections let you retry one listing. The workflow reads the
+public release directly, so it needs no Codeberg runner or write token.
+
+For CMB, the workflow checks the version in `gradle.properties` and runs
+`./gradlew :build` on the selected GitHub ref. Both destinations receive the
+same plugin jar. Toggle **publish_foundry** and **publish_hangar** independently.
+The GitHub release, Modrinth, CurseForge and SpigotMC switches have no effect on
+these three projects.
+
+Add notes for each selection under `docs/Axion`, `docs/AxionPaper` or
+`docs/CMB` as `v<version>.md`. Use **dry_run** to check the files and notes
+without uploading. The [publisher](src/foundry-release.js) verifies jar metadata,
+the expected Codeberg downloads and any supplied SHA-256 checksums. It checks
+the target project before sending a live upload. If the
+[MC Foundry API](https://mc-foundry.com/dev-docs) reports `version_exists`,
+the workflow preserves the existing files. Other failures stop the job.
 
 ## Allium
 
@@ -262,22 +292,20 @@ tagged asset when replacing an already cached mirror. Other rows keep their site
 
 ## Release Notes
 
-Release notes live in this controller repository at:
+The workflow reads `docs/<project>/v<version>.md`. For example, a combined
+Axion 0.3.0 release requires both `docs/Axion/v0.3.0.md` and
+`docs/AxionPaper/v0.3.0.md`. CMB 1.0.6 uses `docs/CMB/v1.0.6.md`.
 
-```text
-docs/<project>/v<version>.md
-```
-
-For example, Axion `0.2.9` reads `docs/Axion/v0.2.9.md`. Axion and Chess releases fail when their
-matching notes file is missing; other projects retain the existing fallback note behavior.
-
-The first line is the release title. Every publisher strips it from the changelog body, so the
-heading is not duplicated on GitHub, Modrinth, SpigotMC, or Hangar.
-
-The workflow stages only `v<version>.md`. Every publisher for that release uses the same
-combined changelog.
+The first line supplies the release title. Publishers use the remaining lines
+as the changelog body.
 
 ## Required Secrets
+
+Store the per-project MC Foundry tokens as `AXION_FOUNDRY_TOKEN`,
+`AXIONPAPER_FOUNDRY_TOKEN` and `CMB_FOUNDRY_TOKEN`. Each job receives
+only its own token during the upload step. CMB uses `HANGAR_API_KEY` for
+Hangar. The [project configuration](src/spigot-resource-ids.json) holds
+public project IDs and filenames.
 
 - `RELEASE_GITHUB_TOKEN`: fine-grained token with contents write access to the
   public repositories.
@@ -295,6 +323,5 @@ combined changelog.
 
 ## Versioning
 
-Enter versions without the `v` prefix. The workflow creates public GitHub
-releases with the tag `v<version>`, while marketplace version numbers remain
-unprefixed.
+Enter versions without the `v` prefix. For projects that use GitHub releases,
+the standard tag is `v<version>`. Marketplace version numbers stay unprefixed.

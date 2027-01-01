@@ -9,6 +9,9 @@ on:
         type: choice
         options:
           - Allium
+          - Axion + AxionPaper
+          - Axion
+          - AxionPaper
           - CrowBar
           - Allium + CrowBar
           - GPExpansion
@@ -38,7 +41,7 @@ on:
         default: ''
         type: string
       ref:
-        description: Branch, tag, or commit to release. Leave blank for that repo's default release branch.
+        description: Source branch, tag or commit. Axion and AxionPaper always use the matching Codeberg release tag.
         required: false
         type: string
       dry_run:
@@ -47,17 +50,22 @@ on:
         default: false
         type: boolean
       create_github_release:
-        description: Create or update the public GitHub release.
+        description: Create or update the public GitHub release. Ignored for Axion, AxionPaper and CMB.
+        required: false
+        default: true
+        type: boolean
+      publish_foundry:
+        description: Publish Axion or AxionPaper from Codeberg, or CMB from its GitHub source, to MC Foundry.
         required: false
         default: true
         type: boolean
       publish_modrinth:
-        description: Publish to Modrinth. GriefPrevention3D 20+ uses platform-specific listings. Ignored for Axion.
+        description: Publish to Modrinth. GriefPrevention3D 20+ uses platform-specific listings. Ignored for Axion, AxionPaper and CMB.
         required: false
         default: true
         type: boolean
       publish_spigot:
-        description: Publish to SpigotMC. Ignored for Axion, CrowBar and SugarTab.
+        description: Publish to SpigotMC. Ignored for Axion, AxionPaper, CMB, CrowBar and SugarTab.
         required: false
         default: true
         type: boolean
@@ -97,7 +105,7 @@ on:
         default: false
         type: boolean
       publish_hangar:
-        description: Publish to Hangar. Ignored for Axion, CrowBar and SugarTab.
+        description: Publish to Hangar, including CMB. Ignored for Axion, AxionPaper, CrowBar and SugarTab.
         required: false
         default: true
         type: boolean
@@ -148,9 +156,8 @@ jobs:
             "SugarTab companion")
               matrix=$(jq -cn --arg version "$VERSION" '[{repository: "SugarTab", version: $version, companion: true}]')
               ;;
-            Axion)
-              echo "::error::Axion releases are disabled while the source repository is unavailable."
-              exit 1
+            "Axion + AxionPaper")
+              matrix=$(jq -cn --arg version "$VERSION" '[{repository: "AxionPaper", version: $version}, {repository: "Axion", version: $version}]')
               ;;
             *)
               matrix=$(jq -cn --arg repo "$REPOSITORY" --arg version "$VERSION" '[{repository: $repo, version: $version}]')
@@ -169,6 +176,10 @@ jobs:
     env:
       REPO_NAME: ${{ matrix.repository }}
       VERSION: ${{ matrix.version }}
+      BUILD_REQUESTED: >-
+        ${{ (matrix.repository == 'Cinchs_Missing_Blocks_Paperized' && (inputs.publish_foundry || inputs.publish_hangar))
+          || (matrix.repository != 'Cinchs_Missing_Blocks_Paperized' && (inputs.create_github_release
+            || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar)) }}
       COMPANION: ${{ matrix.companion && 'true' || 'false' }}
       # Sugarcane tags its releases build-<N> and SugarTab's companion companion-v<version>; every other project uses v<version>.
       RELEASE_TAG: ${{ matrix.repository == 'Sugarcane' && format('build-{0}', matrix.version) || matrix.companion && format('companion-v{0}', matrix.version) || format('v{0}', matrix.version) }}
@@ -207,11 +218,18 @@ jobs:
               echo "cache=gradle" >> "$GITHUB_OUTPUT"
               echo "docs_name=Allium" >> "$GITHUB_OUTPUT"
               ;;
-            Axion)
-              echo "default_ref=main" >> "$GITHUB_OUTPUT"
-              echo "java=25" >> "$GITHUB_OUTPUT"
-              echo "cache=gradle" >> "$GITHUB_OUTPUT"
-              echo "docs_name=Axion" >> "$GITHUB_OUTPUT"
+            Axion|AxionPaper)
+              if [[ -n "$REQUESTED_REF" && "$REQUESTED_REF" != "$RELEASE_TAG" ]]; then
+                echo "::error::Use the Codeberg release tag $RELEASE_TAG or leave ref empty."
+                exit 1
+              fi
+              echo "docs_name=$REPO_NAME" >> "$GITHUB_OUTPUT"
+              echo "default_ref=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+              if [[ "$REPO_NAME" == "Axion" ]]; then
+                echo "foundry_secret=AXION_FOUNDRY_TOKEN" >> "$GITHUB_OUTPUT"
+              else
+                echo "foundry_secret=AXIONPAPER_FOUNDRY_TOKEN" >> "$GITHUB_OUTPUT"
+              fi
               ;;
             CrowBar)
               echo "default_ref=main" >> "$GITHUB_OUTPUT"
@@ -251,6 +269,7 @@ jobs:
               echo "cache=gradle" >> "$GITHUB_OUTPUT"
               # The repository is named after the mod; the release notes live in docs/CMB.
               echo "docs_name=CMB" >> "$GITHUB_OUTPUT"
+              echo "foundry_secret=CMB_FOUNDRY_TOKEN" >> "$GITHUB_OUTPUT"
               ;;
             Stall)
               echo "default_ref=main" >> "$GITHUB_OUTPUT"
@@ -290,6 +309,7 @@ jobs:
           fi
 
       - name: Checkout public repo
+        if: ${{ matrix.repository != 'Axion' && matrix.repository != 'AxionPaper' }}
         uses: actions/checkout@v4
         with:
           repository: ${{ env.REPO_OWNER }}/${{ env.REPO_NAME }}
@@ -298,7 +318,7 @@ jobs:
           persist-credentials: false
 
       - name: Install release automation dependencies
-        if: ${{ matrix.repository != 'Axion' && matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' }}
+        if: ${{ matrix.repository != 'Axion' && matrix.repository != 'AxionPaper' && matrix.repository != 'Cinchs_Missing_Blocks_Paperized' && matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' }}
         run: npm ci --prefix .release-automation
 
       - name: Set up JDK 8 (for legacy verification and Allium Fabric 1.14)
@@ -326,7 +346,7 @@ jobs:
           java-version: '21'
 
       - name: Set up JDK
-        if: ${{ matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' && (inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar) }}
+        if: ${{ steps.config.outputs.java != '' && env.BUILD_REQUESTED == 'true' }}
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -338,19 +358,6 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "9.5.1"
-
-      # setup-java's gradle cache covers ~/.gradle but not ~/.m2, where
-      # build-axion.sh prefetches Mod Menu so mavenLocal() resolves it. Without
-      # this, every release re-downloads all seven Mod Menu versions from
-      # TerraformersMC Maven, which intermittently times out or returns 502.
-      - name: Cache Mod Menu prefetch
-        if: ${{ matrix.repository == 'Axion' && (inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar) }}
-        uses: actions/cache@v4
-        with:
-          path: ~/.m2/repository/com/terraformersmc
-          key: ${{ runner.os }}-modmenu-${{ hashFiles(format('{0}/build-axion.sh', env.TARGET_DIR)) }}
-          restore-keys: |
-            ${{ runner.os }}-modmenu-
 
       - name: Checkout GriefPrevention3D dependency
         if: ${{ matrix.repository == 'GPExpansion' && (inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar) }}
@@ -400,7 +407,7 @@ jobs:
 
       - name: Build release artifacts
         id: build
-        if: ${{ matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' && (inputs.create_github_release || inputs.publish_modrinth || inputs.publish_spigot || inputs.publish_curseforge || inputs.publish_hangar) }}
+        if: ${{ steps.config.outputs.java != '' && env.BUILD_REQUESTED == 'true' }}
         shell: bash
         working-directory: ${{ env.TARGET_DIR }}
         env:
@@ -408,9 +415,9 @@ jobs:
           CROWBAR_RELEASE_SHA256: ${{ inputs.crowbar_release_sha256 }}
           CREATE_GITHUB_RELEASE: ${{ inputs.create_github_release }}
           REUSE_GP3D_RELEASE_JAR: ${{ inputs.reuse_gp3d_release_jar }}
-          GH_TOKEN: ${{ (inputs.reuse_allium_release_jars || inputs.reuse_gp3d_release_jar) && (secrets.RELEASE_GITHUB_TOKEN || github.token) || '' }}
+          GH_TOKEN: ${{ ((matrix.repository == 'Allium' && inputs.reuse_allium_release_jars) || (matrix.repository == 'GriefPrevention3D' && inputs.reuse_gp3d_release_jar)) && (secrets.RELEASE_GITHUB_TOKEN || github.token) || '' }}
           # GP3D and Allium inject their FastStats project tokens into their jars at build time.
-          FASTSTATS_TOKEN: ${{ matrix.repository == 'Allium' && secrets.FASTSTATS_TOKEN_ALLIUM || secrets.FASTSTATS_TOKEN }}
+          FASTSTATS_TOKEN: ${{ matrix.repository == 'Allium' && (secrets.FASTSTATS_TOKEN_ALLIUM || secrets.FASTSTATS_TOKEN) || matrix.repository == 'GriefPrevention3D' && secrets.FASTSTATS_TOKEN || '' }}
           ALLIUM_JDK_PATHS: ${{ steps.jdk8.outputs.path }},${{ steps.jdk17.outputs.path }},${{ steps.jdk21.outputs.path }}
         # Keep expressions out of this script and pass values through env: GitHub rejects the whole
         # workflow when a script that contains one is longer than 21,000 characters.
@@ -438,19 +445,18 @@ jobs:
           fi
           case "$release_source" in
             Cinchs_Missing_Blocks_Paperized)
-              # The jar bundles a pack generated from the pinned upstream mod, so this is not
-              # just a compile: it fetches the mod and Mojang's client jar, generates ~4,000
-              # files and bundles them. Needs python3 with PyYAML and Pillow.
-              python3 -m pip install --disable-pip-version-check pyyaml pillow
-              ./gradlew build --no-daemon
-              # Not cmb-<version>-sources.jar, and never the un-shaded anything else.
+              # The committed CraftEngine pack ships inside the plugin. Build only the plugin.
+              [[ "$(sed -n 's/^version=//p' gradle.properties)" == "$VERSION" ]] || {
+                echo "::error::CMB gradle.properties does not match $VERSION"
+                exit 1
+              }
+              ./gradlew :build --no-daemon
               jar="build/libs/cmb-${VERSION}.jar"
               if [ ! -f "$jar" ]; then
                 echo "::error::$jar not found after the build"
                 exit 1
               fi
-              cp "$jar" "$assets_dir/cmb.jar"
-              echo "$jar" >> "$artifacts_file"
+              cp "$jar" "$assets_dir/"
               ;;
             Karasu)
               mvn install -DskipTests -B
@@ -635,59 +641,6 @@ jobs:
               # Keep Allium-Paper-${VERSION}.jar as the primary jar for Hangar and SpigotMC
               # while GitHub Releases gets all jars and Modrinth publishes per-platform releases.
               primary_jar_override="$assets_dir/Allium-Paper-${VERSION}.jar"
-              ;;
-            Axion)
-              declared_version=$(awk -F= '$1 == "mod_version" { print $2 }' gradle.properties)
-              if [ "$declared_version" != "$VERSION" ]; then
-                echo "::error::Axion gradle.properties declares v${declared_version}, but v${VERSION} was requested"
-                exit 1
-              fi
-
-              chmod +x gradlew build-axion.sh
-              ./build-axion.sh all
-
-              range_tags=(
-                "mc1.21-1.21.1"
-                "mc1.21.2-1.21.3"
-                "mc1.21.4"
-                "mc1.21.5"
-                "mc1.21.6-1.21.8"
-                "mc1.21.9-1.21.11"
-                "mc26.1.x"
-                "mc26.2.x"
-                "mc26.3.x"
-              )
-              # The Fabric jars moved to fabric/build/libs/ when Axion gained its
-              # NeoForge subproject; the root build/libs holds only the manifest.
-              for range_tag in "${range_tags[@]}"; do
-                mod_jar="fabric/build/libs/${range_tag}/Axion-v${VERSION}-${range_tag}.jar"
-                paper_jar="paper-plugin/build/libs/${range_tag}/AxionPaper-v${VERSION}-${range_tag}.jar"
-                for artifact in "$mod_jar" "$paper_jar"; do
-                  if [ ! -f "$artifact" ]; then
-                    echo "::error::Missing Axion release artifact: $artifact"
-                    exit 1
-                  fi
-                  cp "$artifact" "$assets_dir/"
-                done
-              done
-
-              # NeoForge exists for the 1.21.6+ ranges only: there is no NeoForge
-              # for 1.21.9 (the series jumps 21.8.x -> 21.10.x) and none for any
-              # 26.x. The download page reads these names out of the release
-              # manifest, so a missing upload leaves its buttons pointing nowhere.
-              neoforge_dirs=(
-                "mc1.21.6-1.21.8"
-                "mc1.21.9-1.21.10"
-                "mc1.21.11"
-              )
-              for neoforge_dir in "${neoforge_dirs[@]}"; do
-                neoforge_jar="neoforge/build/libs/${neoforge_dir}/AxionNeoForge-v${VERSION}-${neoforge_dir}.jar"
-                if [ ! -f "$neoforge_jar" ]; then
-                  echo "::error::Missing Axion release artifact: $neoforge_jar"
-                  exit 1
-                fi
-                cp "$neoforge_jar" "$assets_dir/"
-              done
               ;;
             CrowBar)
               declared_version=$(sed -n 's/^mod_version=//p' gradle.properties)
@@ -963,7 +916,7 @@ jobs:
           notes_dir="$RUNNER_TEMP/release-notes"
           mkdir -p "$notes_dir"
 
-          docs_dir="$TARGET_DIR/../docs/${{ steps.config.outputs.docs_name }}"
+          docs_dir="$GITHUB_WORKSPACE/docs/${{ steps.config.outputs.docs_name }}"
           source_notes="$docs_dir/v${VERSION}.md"
           if [ "$COMPANION" = "true" ]; then
             source_notes="$docs_dir/${RELEASE_TAG}.md"
@@ -972,7 +925,7 @@ jobs:
 
           if [ -f "$source_notes" ]; then
             cp "$source_notes" "$notes_path"
-          elif [ "$REPO_NAME" = "Axion" ] || [ "$REPO_NAME" = "Chess" ] || [ "$REPO_NAME" = "PandoraLauncher-Enhanced" ] || [ "$REPO_NAME" = "Sugarcane" ] || [ "$REPO_NAME" = "SugarTab" ]; then
+          elif [ -n "${{ steps.config.outputs.foundry_secret }}" ] || [ "$REPO_NAME" = "Chess" ] || [ "$REPO_NAME" = "PandoraLauncher-Enhanced" ] || [ "$REPO_NAME" = "Sugarcane" ] || [ "$REPO_NAME" = "SugarTab" ]; then
             echo "::error::Missing ${REPO_NAME} release notes: $source_notes"
             exit 1
           else
@@ -999,7 +952,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Create or update public GitHub release
-        if: ${{ inputs.create_github_release && !inputs.dry_run }}
+        if: ${{ inputs.create_github_release && !inputs.dry_run && matrix.repository != 'Axion' && matrix.repository != 'AxionPaper' && matrix.repository != 'Cinchs_Missing_Blocks_Paperized' }}
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.RELEASE_GITHUB_TOKEN }}
@@ -1079,15 +1032,7 @@ jobs:
             done
           fi
 
-          # Axion's GitHub releases are titled with the bare tag. The descriptive
-          # heading still drives the Discord embed and the castled.codes changelog,
-          # both of which read it independently of this step. Read the title from
-          # the environment so backticks/$() in release notes are never re-parsed
-          # by the shell.
           release_title="$NOTES_TITLE"
-          if [ "$REPO_NAME" = "Axion" ]; then
-            release_title="$RELEASE_TAG"
-          fi
 
           # The latest release of SugarTab stays the one with the mods, where players look for them.
           latest=()
@@ -1131,8 +1076,18 @@ jobs:
               "${assets[@]}"
           fi
 
+      - name: Publish to MC Foundry
+        id: foundry
+        if: ${{ inputs.publish_foundry && steps.config.outputs.foundry_secret != '' }}
+        env:
+          FOUNDRY_TOKEN: ${{ !inputs.dry_run && secrets[steps.config.outputs.foundry_secret] || '' }}
+          JAR_PATH: ${{ steps.build.outputs.primary_jar }}
+          NOTES_PATH: ${{ steps.notes.outputs.body_path }}
+          DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+        run: node .release-automation/src/foundry-release.js
+
       - name: Publish to Modrinth
-        if: ${{ (!inputs.dry_run || steps.build.outputs.gp3d_manifest != '') && matrix.repository != 'Axion' && matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' && inputs.publish_modrinth }}
+        if: ${{ (!inputs.dry_run || steps.build.outputs.gp3d_manifest != '') && matrix.repository != 'Axion' && matrix.repository != 'AxionPaper' && matrix.repository != 'Cinchs_Missing_Blocks_Paperized' && matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' && inputs.publish_modrinth }}
         env:
           MODRINTH_API_KEY: ${{ !inputs.dry_run && (secrets.MODRINTH_API_KEY || secrets.MODRINTH_TOKEN) || '' }}
           GP3D_RELEASE_MANIFEST: ${{ steps.build.outputs.gp3d_manifest }}
@@ -1150,11 +1105,11 @@ jobs:
           node .release-automation/src/modrinth-release.js
 
       - name: Build SpigotMC automation image
-        if: ${{ inputs.publish_spigot && matrix.repository != 'Axion' && matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' && matrix.repository != 'CrowBar' && matrix.repository != 'SugarTab' && matrix.repository != 'Cinchs_Missing_Blocks_Paperized' }}
+        if: ${{ inputs.publish_spigot && matrix.repository != 'Axion' && matrix.repository != 'AxionPaper' && matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' && matrix.repository != 'CrowBar' && matrix.repository != 'SugarTab' && matrix.repository != 'Cinchs_Missing_Blocks_Paperized' }}
         run: docker build -t castled-release-automation .release-automation
 
       - name: Publish to SpigotMC
-        if: ${{ inputs.publish_spigot && matrix.repository != 'Axion' && matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' && matrix.repository != 'CrowBar' && matrix.repository != 'SugarTab' && matrix.repository != 'Cinchs_Missing_Blocks_Paperized' }}
+        if: ${{ inputs.publish_spigot && matrix.repository != 'Axion' && matrix.repository != 'AxionPaper' && matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' && matrix.repository != 'CrowBar' && matrix.repository != 'SugarTab' && matrix.repository != 'Cinchs_Missing_Blocks_Paperized' }}
         env:
           SPIGOT_USERNAME: ${{ secrets.SPIGOT_USERNAME }}
           SPIGOT_PASSWORD: ${{ secrets.SPIGOT_PASSWORD }}
@@ -1197,7 +1152,7 @@ jobs:
           echo "SpigotMC release automation finished"
 
       - name: Upload SpigotMC debug artifacts
-        if: ${{ failure() && github.event.repository.private && inputs.publish_spigot && matrix.repository != 'Axion' && matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' && matrix.repository != 'CrowBar' && matrix.repository != 'SugarTab' && matrix.repository != 'Cinchs_Missing_Blocks_Paperized' }}
+        if: ${{ failure() && github.event.repository.private && inputs.publish_spigot && matrix.repository != 'Axion' && matrix.repository != 'AxionPaper' && matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' && matrix.repository != 'CrowBar' && matrix.repository != 'SugarTab' && matrix.repository != 'Cinchs_Missing_Blocks_Paperized' }}
         uses: actions/upload-artifact@v4
         with:
           name: spigot-debug
@@ -1225,7 +1180,7 @@ jobs:
           node .release-automation/src/curseforge-release.js
 
       - name: Publish to Hangar
-        if: ${{ inputs.publish_hangar && matrix.repository != 'Axion' && matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' && matrix.repository != 'CrowBar' && matrix.repository != 'SugarTab' && matrix.repository != 'Cinchs_Missing_Blocks_Paperized' }}
+        if: ${{ inputs.publish_hangar && matrix.repository != 'Axion' && matrix.repository != 'AxionPaper' && matrix.repository != 'PandoraLauncher-Enhanced' && matrix.repository != 'Sugarcane' && matrix.repository != 'CrowBar' && matrix.repository != 'SugarTab' }}
         env:
           HANGAR_API_KEY: ${{ secrets.HANGAR_API_KEY }}
           JAR_PATH: ${{ steps.build.outputs.primary_jar }}
@@ -1241,11 +1196,12 @@ jobs:
           node .release-automation/src/hangar-release.js
 
       - name: Send Discord notification
-        if: ${{ inputs.notify_discord && !inputs.dry_run }}
+        if: ${{ inputs.notify_discord && !inputs.dry_run && (steps.config.outputs.foundry_secret == '' || steps.foundry.outputs.status == 'uploaded' || (matrix.repository == 'Cinchs_Missing_Blocks_Paperized' && inputs.publish_hangar)) && !(inputs.repository == 'Axion + AxionPaper' && matrix.repository == 'AxionPaper') }}
         env:
           RELEASE_BOT_URL: ${{ secrets.RELEASE_BOT_URL }}
           RELEASE_BOT_SECRET: ${{ secrets.RELEASE_BOT_SECRET }}
           RELEASE_NOTES_PATH: ${{ steps.notes.outputs.path }}
+          PUBLISH_FOUNDRY: ${{ inputs.publish_foundry }}
           NOTES_TITLE: ${{ steps.notes.outputs.title }}
         shell: bash
         run: |
@@ -1260,10 +1216,21 @@ jobs:
           event_id="${REPO_NAME}-${RELEASE_TAG}"
           notes_path="$RELEASE_NOTES_PATH"
           title="$NOTES_TITLE"
-          body=$(tail -n +2 "$notes_path" | head -c 4000)
+          body=$(tail -n +2 "$notes_path")
+          body="${body:0:4000}"
           release_url="https://github.com/${REPO_OWNER}/${REPO_NAME}/releases/tag/${RELEASE_TAG}"
           download_url="$release_url"
-          if [ "$REPO_NAME" = "Chess" ]; then
+          if [[ "$REPO_NAME" == Axion || "$REPO_NAME" == AxionPaper ]]; then
+            project_id="axion"
+            release_url="https://codeberg.org/castledking/Axion/releases/tag/${RELEASE_TAG}"
+            download_url="$release_url"
+          elif [ "$REPO_NAME" = "Cinchs_Missing_Blocks_Paperized" ]; then
+            release_url="https://mc-foundry.com/p/cinchs-missing-blocks-paperized"
+            if [ "$PUBLISH_FOUNDRY" != "true" ]; then
+              release_url="https://hangar.papermc.io/Towkio/CinchsMissingBlocksPaperized/versions/${VERSION}"
+            fi
+            download_url="$release_url"
+          elif [ "$REPO_NAME" = "Chess" ]; then
             release_url="https://modrinth.com/plugin/chess-plugin/version/${VERSION}"
             download_url="https://modrinth.com/plugin/chess-plugin"
           elif [ "$REPO_NAME" = "PandoraLauncher-Enhanced" ]; then
@@ -1300,7 +1267,7 @@ jobs:
           echo "Discord notification sent to release bot"
 
       - name: Regenerate Axion changelog
-        if: ${{ inputs.notify_discord && !inputs.dry_run && matrix.repository == 'Axion' }}
+        if: ${{ inputs.notify_discord && !inputs.dry_run && steps.foundry.outputs.status == 'uploaded' && matrix.repository == 'Axion' }}
         env:
           RELEASE_BOT_URL: ${{ secrets.RELEASE_BOT_URL }}
           RELEASE_BOT_SECRET: ${{ secrets.RELEASE_BOT_SECRET }}

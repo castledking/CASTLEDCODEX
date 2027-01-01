@@ -32,11 +32,19 @@
       "github_repo": "Axion",
       "avatar_url": "https://castled.codes/assets/axion-icon.png",
       "color": 8489176,
-      "notes_url": "https://castled.codes/axion/changelog",
+      "notes_url": "https://codeberg.org/castledking/Axion/releases/tag/v{version}",
       "download_links": [
         {
-          "label": "Downloads",
-          "url": "https://castled.codes/axion/downloads"
+          "label": "Codeberg",
+          "url": "https://codeberg.org/castledking/Axion/releases"
+        },
+        {
+          "label": "Axion on MC Foundry",
+          "url": "https://mc-foundry.com/p/axion"
+        },
+        {
+          "label": "AxionPaper on MC Foundry",
+          "url": "https://mc-foundry.com/p/axion-paper"
         }
       ],
       "emoji": {
@@ -171,11 +179,15 @@
       "github_repo": "Cinchs_Missing_Blocks_Paperized",
       "avatar_url": "https://castled.codes/assets/cmb.png",
       "color": 14044403,
-      "notes_url": "https://modrinth.com/plugin/cinchs-missing-blocks-paperized/version/{version}",
+      "notes_url": "https://mc-foundry.com/p/cinchs-missing-blocks-paperized",
       "download_links": [
         {
-          "label": "GitHub",
-          "url": "https://github.com/castledking/Cinchs_Missing_Blocks_Paperized/releases/latest"
+          "label": "MC Foundry",
+          "url": "https://mc-foundry.com/p/cinchs-missing-blocks-paperized"
+        },
+        {
+          "label": "Hangar",
+          "url": "https://hangar.papermc.io/Towkio/CinchsMissingBlocksPaperized"
         }
       ],
       "emoji": {

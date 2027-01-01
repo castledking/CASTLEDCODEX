@@ -850,82 +850,79 @@
     ]
   },
   "Axion": {
-    "spigot": null,
-    "modrinth": [
-      {
-        "slug": "axion",
-        "project_id": "MDLGIzXd",
-        "game_versions": [
-          "1.21.5",
-          "1.21.6",
-          "1.21.7",
-          "1.21.8",
-          "1.21.9",
-          "1.21.10",
-          "1.21.11",
-          "26.1",
-          "26.1.1",
-          "26.1.2",
-          "26.2"
-        ],
-        "loaders": [
-          "fabric"
-        ],
-        "jar_pattern": "build/libs/*/Axion-v*.jar",
-        "dependencies": [
-          {
-            "dependency_type": "required",
-            "project_id": "Ha28R6CL"
-          },
-          {
-            "dependency_type": "required",
-            "project_id": "P7dR8mSH"
-          },
-          {
-            "dependency_type": "optional",
-            "project_id": "mOgUt4GM"
-          }
-        ]
-      },
-      {
-        "slug": "axion-paper-plugin",
-        "project_id": "PNXpecx6",
-        "game_versions": [
-          "1.21.5",
-          "1.21.6",
-          "1.21.7",
-          "1.21.8",
-          "1.21.9",
-          "1.21.10",
-          "1.21.11",
-          "26.1",
-          "26.1.1",
-          "26.1.2",
-          "26.2"
-        ],
-        "loaders": [
-          "paper"
-        ],
-        "jar_pattern": "paper-plugin/build/libs/*/AxionPaper-v*.jar",
-        "dependencies": [
-          {
-            "dependency_type": "optional",
-            "project_id": "pqVXF7b5"
-          },
-          {
-            "dependency_type": "optional",
-            "project_id": "O4o4mKaq"
-          },
-          {
-            "dependency_type": "optional",
-            "project_id": "DKY9btbd"
-          },
-          {
-            "dependency_type": "optional",
-            "project_id": "P7dR8mSH"
-          }
-        ]
-      }
+    "foundry": {
+      "project_id": "pl_VdLW0BRvudStl8m4",
+      "slug": "axion",
+      "artifacts": [
+        {
+          "name": "Axion-Fabric-{version}.jar",
+          "label": "Fabric"
+        },
+        {
+          "name": "Axion-NeoForge-{version}.jar",
+          "label": "NeoForge"
+        }
+      ]
+    },
+    "loaders": [
+      "fabric",
+      "neoforge"
+    ],
+    "game_versions": [
+      "1.21",
+      "1.21.1",
+      "1.21.2",
+      "1.21.3",
+      "1.21.4",
+      "1.21.5",
+      "1.21.6",
+      "1.21.7",
+      "1.21.8",
+      "1.21.9",
+      "1.21.10",
+      "1.21.11",
+      "26.1",
+      "26.1.1",
+      "26.1.2",
+      "26.2",
+      "26.3",
+      "26.4.1"
+    ]
+  },
+  "AxionPaper": {
+    "foundry": {
+      "project_id": "pl_bSXLq-G46P1UgWju",
+      "slug": "axion-paper",
+      "artifacts": [
+        {
+          "name": "AxionPaper-v{version}.jar",
+          "label": "Paper"
+        }
+      ]
+    },
+    "loaders": [
+      "paper"
+    ],
+    "game_versions": [
+      "1.21",
+      "1.21.1",
+      "1.21.2",
+      "1.21.3",
+      "1.21.4",
+      "1.21.5",
+      "1.21.6",
+      "1.21.7",
+      "1.21.8",
+      "1.21.9",
+      "1.21.10",
+      "1.21.11",
+      "26.1",
+      "26.1.1",
+      "26.1.2",
+      "26.2",
+      "26.3",
+      "26.4",
+      "26.4.1"
     ]
   },
   "Karasu": {
@@ -1002,23 +999,43 @@
     ]
   },
   "Cinchs_Missing_Blocks_Paperized": {
-    "modrinth": "cinchs-missing-blocks-paperized",
-    "modrinth_project_id": "wPFj1p2L",
-    "game_versions": [
-      "26.3"
-    ],
+    "foundry": {
+      "project_id": "pl_Yjw0gkedIGsscLDA",
+      "slug": "cinchs-missing-blocks-paperized",
+      "artifacts": [
+        {
+          "name": "cmb-{version}.jar",
+          "label": "Paper"
+        }
+      ]
+    },
     "loaders": [
       "paper",
       "purpur",
       "folia"
     ],
-    "jar_pattern": "build/libs/cmb-{version}.jar",
-    "dependencies": [
-      {
-        "dependency_type": "required",
-        "project_id": "tRX6FMfQ"
-      }
-    ]
+    "game_versions": [
+      "1.21.1",
+      "1.21.2",
+      "1.21.3",
+      "1.21.4",
+      "1.21.5",
+      "1.21.6",
+      "1.21.7",
+      "1.21.8",
+      "1.21.9",
+      "1.21.10",
+      "1.21.11",
+      "26.1",
+      "26.1.1",
+      "26.1.2",
+      "26.2",
+      "26.3"
+    ],
+    "hangar": {
+      "project_id": "CinchsMissingBlocksPaperized",
+      "channel": "Release"
+    }
   },
   "Stall": {
     "spigot": 139940,

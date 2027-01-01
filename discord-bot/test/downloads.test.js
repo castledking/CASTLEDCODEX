@@ -3,6 +3,7 @@ import test from 'node:test';
 import { MessageFlags } from 'discord.js';
 import { projectDownload } from '../src/downloads.js';
 import { projects } from '../src/config.js';
+import { handleHintCommand } from '../src/hint-command.js';
 
 process.env.DATABASE_PATH = ':memory:';
 const { stmts, db } = await import('../src/db.js');
@@ -27,7 +28,21 @@ test('downloads prefer the Modrinth versions tab and never use the documentation
   assert.equal(projectDownload({ ...fixture, download_links: fixture.download_links.slice(0, 1) }), null);
   assert.equal(projectDownload({ download_links: [] }, { release_url: 'https://spigotmc.org/resources/example.123/' }), null);
   assert.equal(projectDownload({ download_links: [{ url: 'javascript:alert(1)' }] }), null);
-  assert.deepEqual(projectDownload(projects.axion), { label: 'Downloads', url: 'https://castled.codes/axion/downloads' });
+  assert.deepEqual(projectDownload(projects.axion), { label: 'Codeberg', url: 'https://codeberg.org/castledking/Axion/releases' });
+  assert.deepEqual(projectDownload(projects.cinchs_missing_blocks_paperized), {
+    label: 'MC Foundry', url: 'https://mc-foundry.com/p/cinchs-missing-blocks-paperized',
+  });
+});
+
+test('Axion and CMB hint buttons link to the current release destinations', async () => {
+  for (const [command, urls] of [
+    ['!axion', ['https://codeberg.org/castledking/Axion/releases', 'https://mc-foundry.com/p/axion', 'https://mc-foundry.com/p/axion-paper']],
+    ['!cmb', ['https://mc-foundry.com/p/cinchs-missing-blocks-paperized', 'https://hangar.papermc.io/Towkio/CinchsMissingBlocksPaperized']],
+  ]) {
+    let result;
+    assert.equal(await handleHintCommand({ content: command, reply: data => { result = data; } }), true);
+    assert.deepEqual(result.components[0].toJSON().components.map(button => button.url), urls);
+  }
 });
 
 function selection(values) {
@@ -78,7 +93,7 @@ test('a project without an announced release has an honest label and a project d
   const click = selection(['stall']);
   assert.equal(await handleInteraction(click.interaction), true);
   assert.match(click.reply().content, /Stall · No release yet/);
-  assert.equal(click.reply().components[0].toJSON().components[0].url, 'https://modrinth.com/mod/Stall/versions');
+  assert.equal(click.reply().components[0].toJSON().components[0].url, 'https://modrinth.com/plugin/stall/versions');
 });
 
 test('Pandora Enhanced uses its custom icon in the latest release line, subscribe picker, and blue DM embed', async () => {
